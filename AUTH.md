@@ -165,7 +165,29 @@ default privileges grant it on creation. A `SECURITY DEFINER` function's own
 guard is therefore the only thing protecting it: `superuser_user_overview()` is
 anon-callable and safe only because it refuses a NULL user. On anything that
 should need a session, `REVOKE EXECUTE … FROM PUBLIC, anon` explicitly, as the
-publish functions do.
+publish functions do. Migration `20261112090000` did that for every
+`SECURITY DEFINER` function at once and changed the default, so this is now a
+second line rather than the only one.
+
+**A `NULL` caller is a stranger, not the server.** `current_user_id()` returns
+NULL for a signed-in session with no profile — the `unlinkedClerk` case above,
+which the role claim still calls `authenticated`. A guard written
+`IF _caller IS NOT NULL AND NOT <allowed> THEN RAISE` therefore asks nothing of
+exactly the caller it knows least about. Three functions did that until
+`20261130090000`: `bulk_delete_work_items` deleted any items by id (and
+`get_published_backlog` hands ids to anyone holding a public link),
+`build_organization_snapshot` read any organization whole, and
+`create_organization_backup` stored that snapshot. Ask the question of everyone
+except the server itself, which is inlined in each function as
+
+```sql
+auth.role() = 'service_role' OR (auth.jwt() IS NULL AND session_user <> 'authenticator')
+```
+
+— the service role key, or a session that did not arrive through the Data API
+(a migration, cron, the SQL editor). `restore_organization_backup` shows the
+shorter form where no server call exists: `IF _caller IS NULL OR NOT (…)`.
+`scripts/check-db-access.sql` fails the build on the old shape.
 
 ## Traps
 

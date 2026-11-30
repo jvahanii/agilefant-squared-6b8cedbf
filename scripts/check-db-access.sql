@@ -27,6 +27,22 @@ SELECT 'function' AS kind,
    AND p.proname NOT IN (SELECT name FROM allowed_for_anon)
 
 UNION ALL
+-- A caller the database cannot identify must be refused, not trusted. Three
+-- functions asked their permission question as "IF _caller IS NOT NULL AND NOT
+-- <allowed>", so a session with no profile row -- an unlinked Clerk account,
+-- whose role is still 'authenticated' -- fell straight through to the work and
+-- could delete or read any organisation (20261130090000). A function that tests
+-- for the server itself (session_user) has decided this deliberately and is
+-- left alone.
+SELECT 'function', p.oid::regprocedure::text,
+       'asks its permission question only when it can identify the caller, so a signed-in session with no profile skips it: test for the server itself instead, as 20261130090000 does' AS problem
+  FROM pg_proc p
+ WHERE p.pronamespace = 'public'::regnamespace
+   AND p.prosecdef
+   AND p.prosrc ~ '(_caller|_uid|_me|current_user_id\(\))\s+IS NOT NULL\s+AND\s+NOT'
+   AND p.prosrc !~ 'session_user'
+
+UNION ALL
 SELECT 'function', p.oid::regprocedure::text,
        'SECURITY DEFINER without a fixed search_path: add SET search_path TO ''public'''
   FROM pg_proc p

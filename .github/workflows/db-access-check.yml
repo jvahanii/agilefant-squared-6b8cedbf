@@ -1,10 +1,11 @@
 name: Database access check
 
-# Fails when signed-out visitors can reach more of the database than they are
-# meant to: a SECURITY DEFINER function they can call, a table without row
-# level security, a policy written for everyone, or a default that would make
-# new functions callable by everyone again. The rules and what each problem
-# means are in scripts/check-db-access.sql.
+# Fails when a caller can reach more of the database than they are meant to: a
+# SECURITY DEFINER function signed-out visitors can call, one that asks its
+# permission question only of callers it can identify (20261130090000), a table
+# without row level security, a policy written for everyone, or a default that
+# would make new functions callable by everyone again. The rules and what each
+# problem means are in scripts/check-db-access.sql.
 #
 # On 2026-11-12 two functions turned out to let anyone holding the public key
 # change data (20261112090000). They had come in with ordinary migrations; this
