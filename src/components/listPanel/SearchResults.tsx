@@ -13,8 +13,8 @@ import { useSnoozeStore } from "@/store/snoozeStore";
 import { useBacklogStatusesStore, getEffectiveStatusesForTree } from "@/store/backlogStatusesStore";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useWorkItemTotalMinutes } from "@/lib/timeTotals";
-import { nothingFound, type ItemMatch, type Ranges } from "@/lib/itemSearch";
-import { IconizedTitle } from "@/components/IconizedTitle";
+import { nothingFound, type ItemMatch } from "@/lib/itemSearch";
+import { IconizedTitle, MarkedTitle } from "@/components/IconizedTitle";
 import type { WorkItem } from "@/types/models";
 import { formatDuration } from "../TimeLogDialog";
 import { ItemMenu, type ItemActions } from "../workItemRow/ItemMenu";
@@ -25,30 +25,6 @@ import { DRAG_THRESHOLD_PX_SQUARED, whenRowReady } from "../workItemRow/rowShare
 import type { ItemPlace } from "./itemPlaces";
 import type { ItemSearch, SearchResult } from "./useItemSearch";
 import type { ListFilters } from "./useListFilters";
-
-/** A name with the places the search found its words marked. */
-function MarkedTitle({ title, ranges }: { title: string; ranges: Ranges }) {
-  const merged: Array<[number, number]> = [];
-  for (const [from, to] of [...ranges].sort((a, b) => a[0] - b[0])) {
-    const last = merged[merged.length - 1];
-    if (last && from <= last[1]) last[1] = Math.max(last[1], to);
-    else merged.push([from, to]);
-  }
-  if (merged.length === 0) return <IconizedTitle title={title} />;
-  const parts: React.ReactNode[] = [];
-  let at = 0;
-  merged.forEach(([from, to], i) => {
-    if (from > at) parts.push(<IconizedTitle key={`t${i}`} title={title.slice(at, from)} />);
-    parts.push(
-      <mark key={`m${i}`} className="bg-primary/20 text-foreground rounded-sm px-0 not-italic">
-        {title.slice(from, to)}
-      </mark>,
-    );
-    at = to;
-  });
-  if (at < title.length) parts.push(<IconizedTitle key="rest" title={title.slice(at)} />);
-  return <>{parts}</>;
-}
 
 /**
  * A result's stars and deadline, before its name as on its row in the list,
