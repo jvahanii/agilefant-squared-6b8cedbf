@@ -1,19 +1,24 @@
 /**
  * The bar that offers to reload into a newer build.
  *
- * It has to stay silent unless the site really is running something else. Two
+ * It has to stay silent unless the site really is running something else. Three
  * ways it used to be able to lie: a development server has no build file at all,
- * and the SPA fallback answers that missing file with `index.html` and a status
- * 200 — which looks exactly like a successful request for a new version.
+ * the SPA fallback answers that missing file with `index.html` and a status
+ * 200 — which looks exactly like a successful request for a new version — and
+ * the same commit built a second time carries a new timestamp, which the bar
+ * read as a new version. And once raised and waved away it had to stay away,
+ * including after the browser has thrown the tab out and built it again.
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, cleanup } from "@testing-library/react";
 
 import { UpdateBanner } from "@/components/UpdateBanner";
 import type { BuildInfo, BuildNavigator } from "@/lib/appVersion";
 
 const CURRENT: BuildInfo = { commit: "aaa111", builtAt: "2026-10-14T12:00:00.000Z" };
 const NEWER: BuildInfo = { commit: "bbb222", builtAt: "2026-10-14T12:30:00.000Z" };
+/** The same code as CURRENT, built again: a deploy retried, or a cache purge. */
+const REBUILT: BuildInfo = { commit: CURRENT.commit, builtAt: "2026-10-14T13:00:00.000Z" };
 
 const jsonResponse = (body: unknown) => ({
   ok: true,
@@ -56,6 +61,7 @@ const settle = async () => {
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   window.history.replaceState(null, "", "/");
 });
 
@@ -101,6 +107,36 @@ describe("UpdateBanner", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     await settle();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("keeps a dismissed bar down after the tab is reloaded", async () => {
+    serve(jsonResponse(NEWER));
+    render(<UpdateBanner current={CURRENT} navigator={nav()} />);
+    await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+    // What a phone browser does to a background tab it has evicted: the
+    // component is built again from nothing, so only stored state survives.
+    cleanup();
+    render(<UpdateBanner current={CURRENT} navigator={nav()} />);
+    await settle();
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("says nothing when the site rebuilt the very same commit", async () => {
+    serve(jsonResponse(REBUILT));
+    render(<UpdateBanner current={CURRENT} navigator={nav()} />);
+    await settle();
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("goes by the timestamp when one end names no commit", async () => {
+    serve(jsonResponse({ commit: "unknown", builtAt: REBUILT.builtAt }));
+    render(<UpdateBanner current={CURRENT} navigator={nav()} />);
+
+    await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
   });
 
   it("forces a fresh document on the first update click", async () => {

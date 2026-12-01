@@ -15,6 +15,34 @@ import { Button } from "@/components/ui/button";
 import { useAppVersion } from "@/hooks/useAppVersion";
 import { APP_BUILD, browserNavigator, reloadIntoNewBuild, type BuildInfo, type BuildNavigator } from "@/lib/appVersion";
 
+/**
+ * Which build was dismissed, in this browser. One key, holding one `builtAt`
+ * and overwritten by the next dismissal, so nothing accumulates and nothing
+ * needs expiring: any build other than the one named raises the bar again.
+ *
+ * It has to outlive the page. Dismissal used to be component state alone, and a
+ * phone browser that evicts a background tab remounts the component on return
+ * with that state gone — so a bar you had already waved away came back, over and
+ * over, which is exactly where this was noticed.
+ */
+const DISMISSED_KEY = "agilefant.updateBanner.dismissed";
+
+function dismissedBefore(): string | null {
+  try {
+    return localStorage.getItem(DISMISSED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberDismissed(builtAt: string): void {
+  try {
+    localStorage.setItem(DISMISSED_KEY, builtAt);
+  } catch {
+    // Private windows: the bar comes back, which is no worse than before.
+  }
+}
+
 interface UpdateBannerProps {
   navigator?: BuildNavigator;
   current?: BuildInfo;
@@ -22,9 +50,14 @@ interface UpdateBannerProps {
 
 export function UpdateBanner({ navigator = browserNavigator, current = APP_BUILD }: UpdateBannerProps = {}) {
   const live = useAppVersion(current);
-  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const [dismissedFor, setDismissedFor] = useState<string | null>(dismissedBefore);
 
   if (!live || dismissedFor === live.builtAt) return null;
+
+  const dismiss = () => {
+    setDismissedFor(live.builtAt);
+    rememberDismissed(live.builtAt);
+  };
 
   return (
     <div
@@ -42,7 +75,7 @@ export function UpdateBanner({ navigator = browserNavigator, current = APP_BUILD
           variant="ghost"
           aria-label="Dismiss"
           className="h-9 w-9 shrink-0"
-          onClick={() => setDismissedFor(live.builtAt)}
+          onClick={dismiss}
         >
           <X className="h-4 w-4" />
         </Button>

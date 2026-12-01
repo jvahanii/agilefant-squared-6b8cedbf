@@ -56,14 +56,34 @@ export async function fetchLiveBuild(): Promise<BuildInfo | null> {
 }
 
 /**
+ * Whether a commit is one we can compare at all. The constant is not injected
+ * under the test runner, and `version.json` from an older deploy may not name
+ * one, so both ends can be a placeholder rather than a revision.
+ */
+function namesACommit(commit: string): boolean {
+  return commit !== "" && commit !== "unknown";
+}
+
+/**
  * Whether the live build is not the one on screen.
  *
  * Deliberately "different" rather than "later": a rollback that leaves your open
  * tab running something the site no longer serves is just as much a dead end,
- * and the bar is the only way back onto what everyone else is seeing.
+ * and the bar is the only way back onto what everyone else is seeing. A rollback
+ * lands on another commit, so the commit comparison below still catches it.
+ *
+ * The timestamp alone is not enough to go on. `builtAt` is minted fresh at every
+ * build (vite.config.ts), so a rebuild of the very same commit — a failed deploy
+ * retried, a cache purge, a Lovable republish — produced a new timestamp and
+ * raised the bar over code that had not changed by one byte. The asset names are
+ * content-hashed, so there was nothing for the reload to fetch either. When both
+ * ends name a commit and it is the same commit, the site is serving what the tab
+ * is already running, whatever the timestamps say.
  */
 export function isNewerBuild(live: BuildInfo, current: BuildInfo = APP_BUILD): boolean {
-  return live.builtAt !== current.builtAt;
+  if (live.builtAt === current.builtAt) return false;
+  if (namesACommit(live.commit) && namesACommit(current.commit)) return live.commit !== current.commit;
+  return true;
 }
 
 /**
