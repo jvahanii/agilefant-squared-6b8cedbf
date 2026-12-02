@@ -22,7 +22,10 @@ function renderLanding() {
 describe("Landing", () => {
   it("says what Agilefant is in one heading", () => {
     renderLanding();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/every list you have/i);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Agilefant is an open source, free Jira alternative.",
+    );
+    expect(screen.getByText(/every list you have, in one app/i)).toBeTruthy();
   });
 
   it("offers both a sign-up and a sign-in from the header", () => {
