@@ -5,6 +5,7 @@ import { useAppStore } from "@/store/appStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { starterShape } from "@/components/listPanel/startPresets";
 import { noItems } from "@/components/listPanel/useOrgIsEmpty";
+import { addApplicationsTree } from "@/lib/jobApplicationsTree";
 
 /**
  * The starter tree of an account that has nothing else (startPresets.ts):
@@ -65,10 +66,17 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
       const opened = () => useListCopyStore.setState({ copying: false });
       // Looked at before the copy arrives, which makes a second tree.
       const starter = untouchedStarter();
+      // A new account: nothing of its own yet, so it came for the ads.
+      const fresh = noItems(useAppStore.getState().workItems);
       copyPublishedList(token, orgId)
         .then(async (res) => {
           if (cancelled) return opened();
           let added = res.added;
+          // Beside the ads, a tree for the applications (lib/jobApplicationsTree.ts).
+          // Without it the copy still stands, so a failure is only logged.
+          if (fresh && !res.existing) {
+            await addApplicationsTree(orgId).catch((e: Error) => console.error("addApplicationsTree:", e.message));
+          }
           // The list opens with its first batch; the rest follow behind it,
           // so a new account lands in the list rather than in an empty one.
           // The copy switches ratings on, and deadlines when the list has them.

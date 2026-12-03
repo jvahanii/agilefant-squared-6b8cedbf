@@ -14,6 +14,8 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 const toast = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
+const addApplicationsTree = vi.fn(async () => "apps");
+vi.mock("@/lib/jobApplicationsTree", () => ({ addApplicationsTree: (...args: unknown[]) => addApplicationsTree(...(args as [])) }));
 
 import { claimSync, hasListToCopy, PENDING_COPY_HOURS, PENDING_COPY_KEY, rememberListToCopy, SYNC_EVERY_MS, takeListToCopy, useListCopyStore } from "@/lib/listCopy";
 import { usePublishedListCopies } from "@/hooks/usePublishedListCopies";
@@ -29,6 +31,7 @@ beforeEach(() => {
   localStorage.clear();
   rpc.mockReset();
   toast.mockReset();
+  addApplicationsTree.mockClear();
 });
 
 describe("the request to copy", () => {
@@ -124,6 +127,44 @@ describe("in the app", () => {
     expect(toast.mock.calls.some(([t]) => t.title === "The list is in your account")).toBe(false);
     release();
     await waitFor(() => expect(toast.mock.calls.some(([t]) => t.title === "The list is in your account")).toBe(true));
+  });
+
+  it("gives a new account a tree for its applications too, before the reload", async () => {
+    rememberListToCopy(TOKEN);
+    useAppStore.setState({ workItems: {} } as never);
+    rpc.mockResolvedValue({ data: { treeId: "t", backlogId: "b", added: 3, existing: false }, error: null });
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(addApplicationsTree).toHaveBeenCalledWith(ORG);
+    expect(addApplicationsTree.mock.invocationCallOrder[0]).toBeLessThan(reload.mock.invocationCallOrder[0]);
+  });
+
+  it("adds no applications tree to an account that has work, or that had the list already", async () => {
+    rememberListToCopy(TOKEN);
+    useAppStore.setState({ workItems: { i1: { id: "i1", backlogAssignments: {} } } } as never);
+    rpc.mockResolvedValue({ data: { treeId: "t", backlogId: "b", added: 3, existing: false }, error: null });
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+
+    toast.mockReset();
+    rememberListToCopy(TOKEN);
+    useAppStore.setState({ workItems: {} } as never);
+    rpc.mockResolvedValue({ data: { treeId: "t", backlogId: "b", added: 0, existing: true }, error: null });
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(addApplicationsTree).not.toHaveBeenCalled();
+  });
+
+  it("keeps the copy when the applications tree cannot be made", async () => {
+    rememberListToCopy(TOKEN);
+    useAppStore.setState({ workItems: {} } as never);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    addApplicationsTree.mockRejectedValueOnce(new Error("no"));
+    rpc.mockResolvedValue({ data: { treeId: "t", backlogId: "b", added: 3, existing: false }, error: null });
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(toast.mock.calls[0][0]).toMatchObject({ title: "The list is in your account" });
+    quiet.mockRestore();
   });
 
   it("stops waiting when the copy fails", async () => {
