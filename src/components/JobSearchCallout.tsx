@@ -55,7 +55,7 @@ export function JobSearchCallout({ token }: { token: string }) {
         <p className="text-muted-foreground">
           Copy this list into your own account and it keeps itself up to date: new ads are added as they appear
           here, and the ads you have already marked, edited or applied for stay as they are. Move the ones you're
-          really into to your own prioritised list. Free forever.
+          really into to your own prioritised lists. Free forever.
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button type="button" size="sm" onClick={copy}>
