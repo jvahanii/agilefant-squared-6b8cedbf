@@ -33,7 +33,7 @@ describe("the applications tree", () => {
     const treeId = await addApplicationsTree(ORG);
     expect(treeId).toMatch(new RegExp(`^${ORG}::bt-[0-9a-f]{8}$`));
     expect(written.map((w) => w.table)).toEqual(["backlog_trees", "backlogs"]);
-    expect(written[0].rows).toEqual({ id: treeId, name: "Job applications", rank: 2, organization_id: ORG });
+    expect(written[0].rows).toEqual({ id: treeId, name: "My jobs", rank: 2, organization_id: ORG });
     const lists = written[1].rows as { name: string; rank: number; tree_id: string; ratings_enabled: boolean; parent_id: null; id: string }[];
     expect(lists.map((l) => l.name)).toEqual(["Apply to these", "Applied, waiting", "Ongoing processes", "Rejected"]);
     expect(lists.map((l) => l.rank)).toEqual([0, 1, 2, 3]);
@@ -43,7 +43,7 @@ describe("the applications tree", () => {
   });
 
   it("is not made twice", async () => {
-    trees = [{ name: "Job applications", rank: 0 }];
+    trees = [{ name: "My jobs", rank: 0 }];
     expect(await addApplicationsTree(ORG)).toBeNull();
     expect(written).toEqual([]);
   });

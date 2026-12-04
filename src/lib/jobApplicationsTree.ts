@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
  * copy, so the ads keep their stars when they move here.
  */
 export const APPLICATIONS = {
-  tree: "Job applications",
+  tree: "My jobs",
   lists: ["Apply to these", "Applied, waiting", "Ongoing processes", "Rejected"],
 } as const;
 
