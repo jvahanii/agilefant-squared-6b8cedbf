@@ -46,7 +46,7 @@ svg{display:block}
 <div class="wrap">
 <h1>Talentloom IQ</h1>
 <div class="bar">
-  <label>Tyyppi<select id="mode"><option value="mix">Sekoitus</option><option value="num">Numerosarjat</option><option value="nl">Numero- ja kirjainsarjat</option><option value="let">Kirjainsarjat</option><option value="vis">Kuviotäydennykset</option><option value="snake">Kiemurtelevat jonot</option></select></label>
+  <label>Tyyppi<select id="mode"><option value="mix">Sekoitus</option><option value="num">Numerosarjat</option><option value="nl">Numero- ja kirjainsarjat</option><option value="let">Kirjainsarjat</option><option value="vis">Kuviotäydennykset</option><option value="snake">Kiemurtelevat jonot</option><optgroup label="Matrigma"><option value="matorig">Matrigma: harjoitustestin tehtävät</option><option value="mat">Matrigma: uudet tehtävät</option></optgroup></select></label>
   <label>Vaikeus<select id="level"><option value="1">1 Helppo</option><option value="2" selected>2 Keskitaso</option><option value="3">3 Vaikea</option><option value="0">Sekoitus (1–3)</option></select></label>
   <label>Jatkettavat luvut<select id="count"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
   <label>Aikaraja<select id="limit"><option value="0">Ei rajaa</option><option value="15">15 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option></select></label>
@@ -1177,14 +1177,566 @@ function genSnake3(level){
   }
   return genSnake3(level);
 }
+/*MATRIGMA-START*/
+// Matrigma: 3×3-matriisi, josta puuttuu yksi ruutu, ja kuusi vaihtoehtoa.
+// Jokainen perhe ottaa valinnaisen fx-asetuksen; mgFixed-luettelo käyttää sitä harjoitustestin tehtävien uudelleenpiirtämiseen.
+const mgN=n=>Math.round(n*10)/10;
+const MGFILL=['var(--bg)','#B4B2A9','var(--ink)','url(#mgW)','url(#mgD)','url(#mgG)'];
+const MGFN=['valkoinen','harmaa','musta','aaltokuvioitu','pisteinen','ruudukkokuvioitu'];
+const mgSt=(f,w)=>'fill:'+(f===undefined||f===null?'none':MGFILL[f])+';stroke:var(--ink);stroke-width:'+(w||2)+';stroke-linejoin:round';
+const mgL=(x1,y1,x2,y2,w,dash)=>'<line x1="'+mgN(x1)+'" y1="'+mgN(y1)+'" x2="'+mgN(x2)+'" y2="'+mgN(y2)+'" style="stroke:var(--ink);stroke-width:'+(w||2)+(dash?';stroke-dasharray:2 3;stroke-linecap:round':'')+'"/>';
+const mgP=(pts,f,w)=>'<polygon points="'+pts.map(p=>mgN(p[0])+','+mgN(p[1])).join(' ')+'" style="'+mgSt(f,w)+'"/>';
+const mgC=(x,y,r,f,w)=>'<circle cx="'+mgN(x)+'" cy="'+mgN(y)+'" r="'+mgN(r)+'" style="'+mgSt(f,w)+'"/>';
+const mgR=(x,y,w,h,f,sw)=>'<rect x="'+mgN(x)+'" y="'+mgN(y)+'" width="'+mgN(w)+'" height="'+mgN(h)+'" style="'+mgSt(f,sw)+'"/>';
+const mgRot=(s,deg)=>deg%360?'<g transform="rotate('+deg+' 40 40)">'+s+'</g>':s;
+const mgReg=(n,cx,cy,r,a0)=>{const a=[];for(let i=0;i<n;i++){const t=(a0+360*i/n)*Math.PI/180;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return a;};
+const mgCell=s=>({mg:s});
+const mgPerm=()=>shuffle([0,1,2]);
+const mgList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ja '+a[a.length-1];
+// Pieni tai iso muoto: 0 neliö, 1 ympyrä, 2 kolmio, 3 vinoneliö, 4 kuusikulmio, 5 viisikulmio, 6 viisisakarainen tähti, 7 pyöristetty neliö, 8 kuusisakarainen tähti, 9 ellipsi
+const MGSN=['neliö','ympyrä','kolmio','vinoneliö','kuusikulmio','viisikulmio','viisisakarainen tähti','pyöristetty neliö','kuusisakarainen tähti','ellipsi'];
+function mgShape(k,cx,cy,r,f,w){
+  w=w||1.6;
+  if(k===0)return mgR(cx-r*0.85,cy-r*0.85,r*1.7,r*1.7,f,w);
+  if(k===1)return mgC(cx,cy,r,f,w);
+  if(k===2)return mgP(mgReg(3,cx,cy+r*0.18,r*1.12,-90),f,w);
+  if(k===3)return mgP(mgReg(4,cx,cy,r*1.1,-90),f,w);
+  if(k===4)return mgP(mgReg(6,cx,cy,r,0),f,w);
+  if(k===5)return mgP(mgReg(5,cx,cy+r*0.08,r,-90),f,w);
+  if(k===6||k===8){const n=k===6?5:6,a=[];for(let i=0;i<2*n;i++){const t=(-90+180*i/n)*Math.PI/180,rr=i%2?r*0.48:r*1.1;a.push([cx+rr*Math.cos(t),cy+rr*Math.sin(t)]);}return mgP(a,f,w);}
+  if(k===7)return '<rect x="'+mgN(cx-r*0.85)+'" y="'+mgN(cy-r*0.85)+'" width="'+mgN(r*1.7)+'" height="'+mgN(r*1.7)+'" rx="'+mgN(r*0.4)+'" style="'+mgSt(f,w)+'"/>';
+  return '<ellipse cx="'+mgN(cx)+'" cy="'+mgN(cy)+'" rx="'+mgN(r*0.55)+'" ry="'+mgN(r)+'" transform="rotate(35 '+mgN(cx)+' '+mgN(cy)+')" style="'+mgSt(f,w)+'"/>';
+}
+// Kokoaa tehtävän: near-vaihtoehdot (lähellä oikeaa) ensin, sitten muut. qi = puuttuvan ruudun indeksi.
+function mgFinish(cells,ans,near,far,fam,ex,qi){
+  if(qi===undefined)qi=8;
+  const seen=new Set([keyOf(ans)]),opts=[];
+  const add=x=>{const k=keyOf(x);if(!seen.has(k)&&opts.length<5){seen.add(k);opts.push(x);}};
+  const nr=shuffle(near);nr.slice(0,4).forEach(add);shuffle(far||[]).forEach(add);nr.forEach(add);
+  if(opts.length<5)return null;
+  const all=shuffle([ans].concat(opts)),grid=cells.slice();grid[qi]={q:1};
+  return{kind:'vis',mat:1,fam:'Matrigma: '+fam,grid:grid,options:all,ci:all.indexOf(ans),explain:ex};
+}
+const mgRows=f=>{const c=[];for(let r=0;r<3;r++)for(let k=0;k<3;k++)c.push(f(r,k));return c;};
+
+// 1. Nuolet: nuolityyppi latinalaisena neliönä, määrä rivin tai sarakkeen mukaan.
+function mgArrowSvg(types,vert){
+  const n=types.length;let s='';
+  types.forEach((t,i)=>{
+    const y=40+(i-(n-1)/2)*12;
+    s+=mgL(14,y,66,y,1.6);
+    const head=(x,d)=>mgP([[x,y],[x-7*d,y-3.6],[x-7*d,y+3.6]],2,1);
+    if(t===0||t===1)s+=head(66,1);
+    if(t===0||t===2)s+=head(14,-1);
+  });
+  return vert?mgRot(s,90):s;
+}
+function mgArrows(level,fx){
+  fx=fx||{};
+  const vert=fx.vert!==undefined?fx.vert:Math.random()<0.3,perm=fx.perm||mgPerm(),a=fx.a||pick([1,2]),nBy=fx.nBy||pick(['r','c']);
+  const typ=(r,c)=>perm[(c+a*r)%3],cnt=(r,c)=>1+(nBy==='r'?r:c);
+  const mk=(t,n,v)=>mgCell(mgArrowSvg(Array(n).fill(t),v===undefined?vert:v));
+  const cells=mgRows((r,c)=>mk(typ(r,c),cnt(r,c)));
+  const t=typ(2,2),n=cnt(2,2),near=[],far=[];
+  [0,1,2,3].forEach(t2=>[1,2,3].forEach(n2=>{if(t2!==t||n2!==n)(t2===t||n2===n?near:far).push(mk(t2,n2));}));
+  if(n>1){const m=Array(n).fill(t);m[rnd(0,n-1)]=(t+rnd(1,2))%3;near.push(mgCell(mgArrowSvg(m,vert)));}
+  far.push(mk(t,n,!vert));
+  const TN=vert?['molempiin suuntiin','alas','ylös']:['molempiin suuntiin','oikealle','vasemmalle'];
+  const ex='Jokaisella rivillä ja jokaisessa sarakkeessa on kerran kukin nuolityyppi ('+mgList(perm.map(x=>TN[x]))+'). Nuolten määrä kasvaa '+(nBy==='r'?'riveittäin':'sarakkeittain')+': 1, 2, 3. Rivi 3, sarake 3: '+n+' nuolta '+TN[t]+'.';
+  return mgFinish(cells,cells[8],near,far,'nuolet',ex);
+}
+
+// 2. Nelikulmiot ja lävistäjät: jokaisella rivillä kukin muoto ja kukin lävistäjävaihtoehto kerran.
+const MGQ=[[[25,22],[55,22],[55,58],[25,58]],[[14,22],[48,22],[66,58],[32,58]],[[32,22],[66,22],[48,58],[14,58]]];
+const MGQN=['neliö','vasemmalle kallistuva suunnikas','oikealle kallistuva suunnikas'];
+const MGDN=['lävistäjä vasemmasta yläkulmasta oikeaan alakulmaan','lävistäjä vasemmasta alakulmasta oikeaan yläkulmaan','molemmat lävistäjät','ei lävistäjää'];
+function mgQuadSvg(sh,dg){const q=MGQ[sh];let s=mgP(q,null,1.6);if(dg===0||dg===2)s+=mgL(q[0][0],q[0][1],q[2][0],q[2][1],1.4);if(dg===1||dg===2)s+=mgL(q[3][0],q[3][1],q[1][0],q[1][1],1.4);return s;}
+function mgParaDiag(level,fx){
+  fx=fx||{};
+  const S=fx.S||[mgPerm(),mgPerm(),mgPerm()],D=fx.D||[mgPerm(),mgPerm(),mgPerm()];
+  const mk=(s,d)=>mgCell(mgQuadSvg(s,d));
+  const cells=mgRows((r,c)=>mk(S[r][c],D[r][c]));
+  const s=S[2][2],d=D[2][2],near=[],far=[];
+  [0,1,2].forEach(s2=>[0,1,2,3].forEach(d2=>{if(s2!==s||d2!==d)(s2===s||d2===d?near:far).push(mk(s2,d2));}));
+  const ex='Jokaisella rivillä on kerran neliö ja kumpikin suunnikas sekä kerran kukin lävistäjävaihtoehto (yksi kumpaankin suuntaan ja molemmat). Riviltä 3 puuttuvat vielä '+MGQN[s]+' ja vaihtoehto "'+MGDN[d]+'", joten oikea on '+MGQN[s]+', jossa on '+MGDN[d]+'.';
+  return mgFinish(cells,cells[8],near,far,'nelikulmiot ja lävistäjät',ex);
+}
+
+// 3. Iso ja pieni: kolme asetelmaa latinalaisena neliönä, pienen kuvion muoto rivin mukaan.
+const MGBN=['iso neliö vasemmalla ja pieni kuvio oikealla','pieni kuvio neliön sisällä ylhäällä','pieni kuvio vasemmalla ja iso neliö oikealla'];
+function mgBSSvg(cf,k){
+  let s=mgR(12,12,56,56,1,1.4);
+  if(cf===0)s+=mgR(17,49,13,13,0,1.4)+mgShape(k,60,55.5,3.6,0,1.3);
+  else if(cf===1)s+=mgR(33.5,16,13,13,0,1.4)+mgShape(k,40,22.5,3.6,0,1.3);
+  else s+=mgShape(k,22,55.5,3.6,0,1.3)+mgR(50,49,13,13,0,1.4);
+  return s;
+}
+function mgBigSmall(level,fx){
+  fx=fx||{};
+  const perm=fx.perm||mgPerm(),a=fx.a||pick([1,2]);
+  let K=fx.K;if(!K){do{K=[0,1,2].map(()=>pick([0,1,2,3]));}while(K[0]===K[1]&&K[1]===K[2]);}
+  const cf=(r,c)=>perm[(c+a*r)%3],mk=(f,k)=>mgCell(mgBSSvg(f,k));
+  const cells=mgRows((r,c)=>mk(cf(r,c),K[r]));
+  const f=cf(2,2),k=K[2],near=[],far=[];
+  [0,1,2].forEach(f2=>[0,1,2,3].forEach(k2=>{if(f2!==f||k2!==k)(f2===f||k2===k?near:far).push(mk(f2,k2));}));
+  const ex='Kolme asetelmaa ('+MGBN.join('; ')+') esiintyvät kerran jokaisella rivillä ja jokaisessa sarakkeessa. Pienen kuvion muoto määräytyy rivin mukaan. Rivi 3, sarake 3: '+MGBN[f]+', ja pieni kuvio on '+MGSN[k]+'.';
+  return mgFinish(cells,cells[8],near,far,'iso ja pieni',ex);
+}
+
+// 4. Kolme pistettä: suunta sarakkeen (tai rivin) mukaan, väritys latinalaisena neliönä.
+const MGON=['vaakasuora','vinottain vasemmalta ylhäältä','vinottain vasemmalta alhaalta','pystysuora'];
+const MGPN=['kaikki valkoisia','keskimmäinen musta','päät mustia','kaikki mustia'];
+function mgDotsSvg(o,p){
+  const d=[[1,0],[0.707,0.707],[0.707,-0.707],[0,1]][o],cl=[[0,0,0],[0,2,0],[2,0,2],[2,2,2]][p];
+  return [-1,0,1].map((k,i)=>mgC(40+k*15*d[0],40+k*15*d[1],4.2,cl[i],1.3)).join('');
+}
+function mgDotsX(p){const cl=[[0,0,0],[0,2,0],[2,0,2],[2,2,2]][p];return [[-1,-1],[1,-1],[0,0],[-1,1],[1,1]].map((v,i)=>mgC(40+v[0]*11,40+v[1]*11,4.2,i===2?cl[1]:cl[0],1.3)).join('');}
+function mgThreeDots(level,fx){
+  fx=fx||{};
+  const O=fx.O||shuffle([0,1,2,3]).slice(0,3),P=fx.P||shuffle([0,1,2,3]).slice(0,3),a=fx.a||pick([1,2]),oBy=fx.oBy||pick(['c','c','r']);
+  const or=(r,c)=>O[oBy==='c'?c:r],pt=(r,c)=>P[(c+a*r)%3],mk=(o,p)=>mgCell(mgDotsSvg(o,p));
+  const cells=mgRows((r,c)=>mk(or(r,c),pt(r,c)));
+  const o=or(2,2),p=pt(2,2),near=[],far=[];
+  [0,1,2,3].forEach(o2=>[0,1,2,3].forEach(p2=>{if(o2!==o||p2!==p)(o2===o||p2===p?near:far).push(mk(o2,p2));}));
+  far.push(mgCell(mgDotsX(p)));
+  const ex='Pisteiden suunta määräytyy '+(oBy==='c'?'sarakkeen':'rivin')+' mukaan ('+mgList(O.map(x=>MGON[x]))+'). Värityksiä on kolme ('+mgList(P.map(x=>MGPN[x]))+'), ja kukin esiintyy kerran jokaisella rivillä ja sarakkeessa. Rivi 3, sarake 3: '+MGON[o]+' rivi, '+MGPN[p]+'.';
+  return mgFinish(cells,cells[8],near,far,'kolme pistettä',ex);
+}
+
+// 5. Päällekkäin: kolmas kuvio on kahden ensimmäisen yhdistelmä (kaikki osat tai vain eroavat osat).
+const MGEN=['neliö','ympyrä','vinoneliö','pystyristi','vinoristi','pieni ympyrä keskellä'];
+function mgOverSvg(set){
+  const h=i=>set.indexOf(i)>=0;let s='';
+  if(h(0))s+=mgR(14,14,52,52,null,1.4);
+  if(h(1))s+=mgC(40,40,26,null,1.4);
+  if(h(2))s+=mgP([[40,14],[66,40],[40,66],[14,40]],null,1.4);
+  if(h(3))s+=mgL(40,14,40,66,1.4)+mgL(14,40,66,40,1.4);
+  if(h(4))s+=mgL(14,14,66,66,1.4)+mgL(66,14,14,66,1.4);
+  if(h(5))s+=mgC(40,40,5,0,1.4);
+  return s;
+}
+const mgSetOr=(a,b)=>sortSet(a.concat(b)),mgSetXor=(a,b)=>sortSet(a.filter(x=>b.indexOf(x)<0).concat(b.filter(x=>a.indexOf(x)<0)));
+const mgOverlap=(a,b)=>a.some(x=>b.indexOf(x)>=0);
+function mgOverlay(level,fx){
+  fx=fx||{};
+  const mode=fx.mode||(level===1?'or':pick(['or','xor','xor']));
+  const op=mode==='or'?mgSetOr:mgSetXor,alt=mode==='or'?mgSetXor:mgSetOr;
+  let R=fx.R;
+  if(!R){
+    for(let g=0;g<200;g++){
+      R=[0,1,2].map(()=>{const a=sortSet(shuffle([0,1,2,3,4,5]).slice(0,rnd(1,3)));const b=sortSet(shuffle([0,1,2,3,4,5]).slice(0,rnd(1,3)));return [a,b];});
+      const ok=R.every(x=>keyOf(x[0])!==keyOf(x[1])&&op(x[0],x[1]).length>0)&&(mgOverlap(R[0][0],R[0][1])||mgOverlap(R[1][0],R[1][1]))&&mgOverlap(R[2][0],R[2][1])&&(mode==='or'||R.every(x=>mgOverlap(x[0],x[1])));
+      if(ok)break;R=null;
+    }
+    if(!R)return null;
+  }
+  const mk=s=>mgCell(mgOverSvg(s));
+  const cells=[];R.forEach(x=>{cells.push(mk(x[0]),mk(x[1]),mk(op(x[0],x[1])));});
+  const ans=op(R[2][0],R[2][1]),near=[mk(alt(R[2][0],R[2][1])),mk(R[2][0]),mk(R[2][1])],far=[];
+  ans.forEach(x=>{if(ans.length>1)near.push(mk(ans.filter(y=>y!==x)));});
+  [0,1,2,3,4,5].forEach(x=>{if(ans.indexOf(x)<0)far.push(mk(sortSet(ans.concat([x]))));});
+  const ex=(mode==='or'?'Rivin kolmas kuvio saadaan yhdistämällä kaksi ensimmäistä: kaikki niiden osat näkyvät siinä.':'Rivin kolmas kuvio saadaan yhdistämällä kaksi ensimmäistä, mutta osat, jotka ovat molemmissa, häviävät.')+' Rivi 3, sarake 3: '+mgList(ans.map(x=>MGEN[x]))+'.';
+  return mgFinish(cells,cells[8],near,far,mode==='or'?'kuvioiden yhdistäminen':'yhteiset osat häviävät',ex);
+}
+
+// 6. Poikkiviiva: pituus sarakkeen mukaan, paikka (alku, keskellä, loppu) kerran joka rivillä, pääviivan suunta rivin mukaan.
+const MGLN=['lyhyt','keskipitkä','pitkä'];
+function mgTBarSvg(hor,pos,len,dbl){
+  const L=[12,26,52][len],p=[14,40,66][pos];
+  let s=mgL(14,40,66,40,1.6)+mgL(p,40-L/2,p,40+L/2,1.6);
+  if(dbl)s+=mgL(80-p,40-L/2,80-p,40+L/2,1.6);
+  return hor?s:mgRot(s,90);
+}
+function mgTBar(level,fx){
+  fx=fx||{};
+  const H=fx.H||[0,1,2].map(()=>Math.random()<0.5),Lc=fx.Lc||mgPerm(),P=fx.P||[mgPerm(),mgPerm(),mgPerm()];
+  const mk=(h,p,l,d)=>mgCell(mgTBarSvg(h,p,l,d));
+  const cells=mgRows((r,c)=>mk(H[r],P[r][c],Lc[c]));
+  const h=H[2],p=P[2][2],l=Lc[2],near=[],far=[];
+  [0,1,2].forEach(p2=>[0,1,2].forEach(l2=>{if(p2!==p||l2!==l)(p2===p||l2===l?near:far).push(mk(h,p2,l2));}));
+  near.push(mk(!h,p,l));if(p!==1)near.push(mk(h,p,l,true));far.push(mk(!h,2-p,l));
+  const PN=h?['vasemmassa päässä','keskellä','oikeassa päässä']:['yläpäässä','keskellä','alapäässä'];
+  const ex='Poikkiviivan pituus määräytyy sarakkeen mukaan ('+mgList(Lc.map(x=>MGLN[x]))+'), ja jokaisella rivillä poikkiviiva on kerran kummassakin päässä ja kerran keskellä. Rivin 3 pääviiva on '+(h?'vaakasuora':'pystysuora')+', ja siltä puuttuu vielä poikkiviiva '+PN[p]+'. Oikea on siis '+MGLN[l]+' poikkiviiva '+PN[p]+'.';
+  return mgFinish(cells,cells[8],near,far,'poikkiviiva',ex);
+}
+
+// 7. Risti: vaaka- ja pystypalkin värit latinalaisina neliöinä, tummempi palkki päällimmäisenä.
+const MGCN=['valkoinen','harmaa','musta'];
+function mgCrossSvg(h,v,front){const H=mgR(10,32,60,16,h,1.4),V=mgR(32,10,16,60,v,1.4);return front==='h'?V+H:H+V;}
+function mgCross(level,fx){
+  fx=fx||{};
+  const P=fx.P||mgPerm(),a=fx.a||pick([1,2]),sh=fx.sh||pick([1,2]);
+  const hc=(r,c)=>P[(c+a*r)%3],vc=(r,c)=>P[((c+a*r)%3+sh)%3];
+  const mk=(h,v,f)=>mgCell(mgCrossSvg(h,v,f||(h>v?'h':'v')));
+  const cells=mgRows((r,c)=>mk(hc(r,c),vc(r,c)));
+  const h=hc(2,2),v=vc(2,2),near=[mk(h,v,h>v?'v':'h'),mk(v,h)],far=[];
+  [0,1,2].forEach(h2=>[0,1,2].forEach(v2=>{if(h2!==v2&&(h2!==h||v2!==v))(h2===h||v2===v?near:far).push(mk(h2,v2));}));
+  [0,1,2].forEach(x=>far.push(mk(x,x,'h')));
+  const ex='Vaakapalkin väri ja pystypalkin väri esiintyvät kumpikin kerran jokaisella rivillä ja jokaisessa sarakkeessa, ja tummempi palkki on aina päällimmäisenä. Rivi 3, sarake 3: vaakapalkki '+MGCN[h]+', pystypalkki '+MGCN[v]+', '+(h>v?'vaakapalkki':'pystypalkki')+' päällä.';
+  return mgFinish(cells,cells[8],near,far,'risti ja värit',ex);
+}
+
+// 8. Pistehaarat: sarakkeittain kumpaankin haaraan tulee piste lisää, rivi määrää kulman koon ja ylimääräisen pisteen.
+function mgArmSvg(big,R,D){
+  const rr=b=>b?7.5:3.8;let s='',x=22,y=22;
+  R.forEach((b,i)=>{const prev=i?rr(R[i-1]):rr(big);x+=prev+rr(b)+3;s+=mgC(x,22,rr(b),1,1.3);});
+  D.forEach((b,i)=>{const prev=i?rr(D[i-1]):rr(big);y+=prev+rr(b)+3;s+=mgC(22,y,rr(b),1,1.3);});
+  return s+mgC(22,22,rr(big),1,1.3);
+}
+function mgDotArms(level,fx){
+  fx=fx||{};
+  const S=fx.S||[pick([0,1]),pick([0,1])];
+  let Rw=fx.Rw;
+  if(!Rw){do{Rw=[0,1,2].map(()=>({big:pick([0,1]),ext:pick(['','','r','d'])}));}while(new Set(Rw.map(x=>x.big+x.ext)).size<3);}
+  const mk=(big,c,ext,sw)=>{const base=S.slice(0,c);let R=base.slice(),D=base.slice();if(ext==='r')R.push(0);if(ext==='d')D.push(0);if(ext==='rb')R.push(1);if(ext==='db')D.push(1);if(sw){const t=R;R=D;D=t;}return mgCell(mgArmSvg(big,R,D));};
+  const cells=mgRows((r,c)=>mk(Rw[r].big,c,Rw[r].ext));
+  const w=Rw[2],near=[],far=[];
+  ['','r','d','rb','db'].forEach(e=>{if(e!==w.ext)near.push(mk(w.big,2,e));});
+  near.push(mk(1-w.big,2,w.ext));far.push(mk(w.big,1,w.ext),mk(1-w.big,1,w.ext));
+  if(w.ext)far.push(mk(w.big,2,w.ext,true));
+  const SN=b=>b?'iso':'pieni',EX={'':'ei ylimääräistä pistettä','r':'ylimääräinen pieni piste oikean haaran päässä','d':'ylimääräinen pieni piste alas menevän haaran päässä'};
+  const ex='Jokaisessa sarakkeessa kumpaankin haaraan tulee yksi piste lisää (ensin '+SN(S[0])+', sitten '+SN(S[1])+'). Rivi määrää kulmapisteen koon ja sen, onko jossakin haarassa ylimääräinen pieni piste. Rivi 3, sarake 3: '+SN(w.big)+' kulmapiste, kaksi pistettä kummassakin haarassa, '+EX[w.ext]+'.';
+  return mgFinish(cells,cells[8],near,far,'pistehaarat',ex);
+}
+
+// 9. Säteet: yhtenäinen viiva jää, kaksi katkoviivaa kumoavat toisensa, katkoviiva + yhtenäinen = yhtenäinen.
+const MGRAY=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+const MGRN=['ylös','yläoikealle','oikealle','alaoikealle','alas','alavasemmalle','vasemmalle','ylävasemmalle'];
+function mgSegSvg(st){let s=mgR(12,12,56,56,null,1.6);st.forEach((v,k)=>{if(v)s+=mgL(40,40,40+28*MGRAY[k][0],40+28*MGRAY[k][1],1.3,v===2);});return s;}
+const mgSegC=(a,b)=>a===1||b===1?1:a===2&&b===2?0:a===2||b===2?2:0;
+function mgSegments(level,fx){
+  fx=fx||{};
+  let R=fx.R;
+  const rndSt=()=>{let a;do{a=[0,1,2,3,4,5,6,7].map(()=>{const x=Math.random();return x<0.45?0:x<0.75?1:2;});}while(a.filter(Boolean).length<2);return a;};
+  const has=(x,p,q)=>x[0].some((v,k)=>(v===p&&x[1][k]===q)||(v===q&&x[1][k]===p));
+  if(!R){
+    for(let g=0;g<300;g++){
+      R=[0,1,2].map(()=>[rndSt(),rndSt()]);
+      if((has(R[0],2,2)||has(R[1],2,2))&&(has(R[0],1,2)||has(R[1],1,2))&&(has(R[2],2,2)||has(R[2],1,2))&&R[2][0].map((v,k)=>mgSegC(v,R[2][1][k])).some(Boolean)&&(!has(R[2],2,0)||has(R[0],2,0)||has(R[1],2,0)))break;
+      R=null;
+    }
+    if(!R)return null;
+  }
+  const mk=s=>mgCell(mgSegSvg(s)),comb=(a,b,f)=>a.map((v,k)=>(f||mgSegC)(v,b[k]));
+  const cells=[];R.forEach(x=>{cells.push(mk(x[0]),mk(x[1]),mk(comb(x[0],x[1])));});
+  const ans=comb(R[2][0],R[2][1]),near=[],far=[];
+  near.push(mk(comb(R[2][0],R[2][1],(a,b)=>a===1||b===1?1:a===2||b===2?2:0)));
+  near.push(mk(comb(R[2][0],R[2][1],(a,b)=>a===2||b===2?(a===2&&b===2?0:2):(a||b))));
+  near.push(mk(comb(R[2][0],R[2][1],(a,b)=>a||b?1:0)));
+  for(let k=0;k<8;k++){const t=ans.slice();t[k]=ans[k]===0?pick([1,2]):ans[k]===1?pick([0,2]):pick([0,1]);far.push(mk(t));}
+  const desc=ans.map((v,k)=>v?(v===1?'yhtenäinen ':'katkoviiva ')+MGRN[k]:null).filter(Boolean);
+  const ex='Rivin kaksi ensimmäistä kuviota yhdistetään. Yhtenäinen viiva jää aina näkyviin, kaksi katkoviivaa samassa kohdassa kumoavat toisensa, ja katkoviiva yhtenäisen viivan kanssa näkyy yhtenäisenä. Yksinäinen katkoviiva jää katkoviivaksi. Rivi 3, sarake 3: '+mgList(desc)+'.';
+  return mgFinish(cells,cells[8],near,far,'säteiden yhdistäminen',ex);
+}
+
+// 10. Neljännesruudukko: sarakkeittain yksi viivasuunta katoaa yhä useammasta neljänneksestä, riveittäin toinen.
+const MGQDN=['vasen ylä','oikea ylä','vasen ala','oikea ala'];
+function mgGQSvg(q){let s='';q.forEach((b,i)=>{const x=[14,42,14,42][i],y=[14,14,42,42][i];s+=mgR(x,y,24,24,null,1.3);for(let k=1;k<4;k++){if(b&1)s+=mgL(x,y+6*k,x+24,y+6*k,1);if(b&2)s+=mgL(x+6*k,y,x+6*k,y+24,1);}});return s;}
+function mgGridQuads(level,fx){
+  fx=fx||{};
+  const oc=fx.oc||shuffle([0,1,2,3]),orr=fx.or||shuffle([0,1,2,3]),cb=fx.cb||pick([1,2]),rb=3-cb;
+  const val=(r,c)=>[0,1,2,3].map(q=>{let b=3;if(oc.slice(0,c).indexOf(q)>=0)b&=~cb;if(orr.slice(0,r).indexOf(q)>=0)b&=~rb;return b;});
+  const mk=v=>mgCell(mgGQSvg(v));
+  const cells=mgRows((r,c)=>mk(val(r,c)));
+  const ans=val(2,2),near=[],far=[cells[5],cells[7],cells[4]];
+  for(let q=0;q<4;q++)for(let b=0;b<4;b++)if(b!==ans[q]){const t=ans.slice();t[q]=b;(q===oc[0]||q===oc[1]||q===orr[0]||q===orr[1]?near:far).push(mk(t));}
+  const LN=b=>b===1?'vaakaviivat':'pystyviivat',QN=b=>b===3?'ruudukko':b===1?'vain vaakaviivat':b===2?'vain pystyviivat':'tyhjä';
+  const ex='Sarakkeittain '+LN(cb)+' katoavat yhä useammasta neljänneksestä ('+MGQDN[oc[0]]+', sitten myös '+MGQDN[oc[1]]+'), ja riveittäin '+LN(rb)+' katoavat ('+MGQDN[orr[0]]+', sitten myös '+MGQDN[orr[1]]+'). Puuttuvassa ruudussa molemmat poistot yhdistyvät: '+[0,1,2,3].map(q=>MGQDN[q]+' '+QN(ans[q])).join(', ')+'.';
+  return mgFinish(cells,cells[8],near,far,'neljännesruudukko',ex);
+}
+
+// Kaikki vastaukset, jotka jokin viisareiden kiertosääntö sallii (viisarit ovat samannäköisiä).
+function mgClockSols(rows){
+  const m8=x=>((x%8)+8)%8,sk=(a,b)=>Math.min(a,b)+','+Math.max(a,b),out=new Set();
+  for(let d0=0;d0<8;d0++)for(let d1=0;d1<8;d1++)for(let e0=0;e0<8;e0++)for(let e1=0;e1<8;e1++){
+    const fits=(row,full)=>{const res=[];[[row[0][0],row[0][1]],[row[0][1],row[0][0]]].forEach(ab=>{const a=ab[0],b=ab[1];if(sk(m8(a+d0),m8(b+e0))!==sk(row[1][0],row[1][1]))return;const c3=sk(m8(a+d0+d1),m8(b+e0+e1));if(full&&c3!==sk(row[2][0],row[2][1]))return;res.push(c3);});return res;};
+    if(!fits(rows[0],true).length||!fits(rows[1],true).length)continue;
+    fits(rows[2],false).forEach(x=>out.add(x));
+  }
+  return out;
+}
+// 11. Kellon viisarit: kaksi viisaria kääntyy sarakkeesta toiseen joka rivillä samalla tavalla.
+function mgClockSvg(a,b){const hs=a===b?[a]:[Math.min(a,b),Math.max(a,b)];let s=mgC(40,40,28,null,1.4);hs.forEach(k=>{const t=k*Math.PI/4;s+=mgL(40,40,40+28*Math.sin(t),40-28*Math.cos(t),1.4);});return s;}
+const mgStepN=d=>{d=((d%8)+8)%8;return d===0?'ei käänny':d===4?'kääntyy 180°':d<4?'kääntyy '+(d*45)+'° myötäpäivään':'kääntyy '+((8-d)*45)+'° vastapäivään';};
+function mgClock(level,fx){
+  fx=fx||{};
+  const u=level>=3?1:2,m8=x=>((x%8)+8)%8;
+  let A0=fx.A0,B0=fx.B0,da=fx.da,db=fx.db,ok=false;
+  if(!A0){
+    const st=()=>pick(u===1?[1,2,3,4,-1,-2,-3]:[2,4,-2]);
+    for(let g=0;g<100;g++){
+      A0=[0,1,2].map(()=>rnd(0,7/u|0)*u);B0=[0,1,2].map(()=>rnd(0,7/u|0)*u);
+      if(level===1){const x=st(),y=st();da=[x,x];db=[y,y];}else{da=[st(),st()];db=[st(),st()];}
+      if(m8(da[0])===m8(db[0])&&m8(da[1])===m8(db[1]))continue;
+      const keys=new Set([0,1,2].map(r=>[A0[r],B0[r]].sort().join()));if(keys.size<3)continue;
+      const vA=(r,c)=>m8(A0[r]+(c>0?da[0]:0)+(c>1?da[1]:0)),vB=(r,c)=>m8(B0[r]+(c>0?db[0]:0)+(c>1?db[1]:0));
+      if(mgClockSols([0,1,2].map(r=>[0,1,2].map(c=>[vA(r,c),vB(r,c)]))).size===1){ok=true;break;}
+    }
+    if(!ok)return null;
+  }
+  const A=(r,c)=>m8(A0[r]+(c>0?da[0]:0)+(c>1?da[1]:0)),B=(r,c)=>m8(B0[r]+(c>0?db[0]:0)+(c>1?db[1]:0));
+  const mk=(a,b)=>mgCell(mgClockSvg(m8(a),m8(b)));
+  const cells=mgRows((r,c)=>mk(A(r,c),B(r,c)));
+  const a=A(2,2),b=B(2,2),near=[],far=[cells[5],cells[7]];
+  [-2,2,4].forEach(d=>{near.push(mk(a+d,b));near.push(mk(a,b+d));});
+  [-1,1].forEach(d=>far.push(mk(a+d,b),mk(a,b+d)));
+  far.push(mk(a+2,b+2),mk(a-2,b-2),mk(-a,-b),mk(a+4,b+4));
+  const ex='Kaksi viisaria kääntyy sarakkeesta toiseen jokaisella rivillä samalla tavalla. Ensimmäinen viisari '+(da[0]===da[1]?mgStepN(da[0])+' joka askeleella':mgStepN(da[0])+' ja sitten '+mgStepN(da[1]).replace('kääntyy ',''))+', toinen '+(db[0]===db[1]?mgStepN(db[0])+' joka askeleella':mgStepN(db[0])+' ja sitten '+mgStepN(db[1]).replace('kääntyy ',''))+'. Päällekkäiset viisarit näkyvät yhtenä viivana. Rivi 3, sarake 3: viisarit '+(a===b?MGRN[a]:MGRN[Math.min(a,b)]+' ja '+MGRN[Math.max(a,b)])+'.';
+  return mgFinish(cells,cells[8],near,far,'kellon viisarit',ex);
+}
+
+// 12. Sisäkkäiset kehät: pintojen kiertävä järjestys siirtyy sarakkeittain ja riveittäin.
+function mgRingSvg(t){return mgC(40,40,30,t[0],1.3)+mgC(40,40,21,t[1],1.3)+mgC(40,40,11,t[2],1.3);}
+function mgRings(level,fx){
+  fx=fx||{};
+  const mk=t=>mgCell(mgRingSvg(t));
+  let cells,ans,ex;
+  if(fx.cells){cells=fx.cells.map(mk);ans=fx.cells[8];ex=fx.ex;}
+  else{
+    const T=shuffle([0,3,4,5]),p=pick([1,3]),q=pick([1,2,3]);
+    const tri=s=>[T[s%4],T[(s+1)%4],T[(s+2)%4]];
+    const sh=(r,c)=>(p*c+q*r)%4;
+    cells=mgRows((r,c)=>mk(tri(sh(r,c))));ans=tri(sh(2,2));
+    const SN=x=>({0:'valkoinen',3:'aaltokuvio',4:'pisteet',5:'ruudukko'})[x];
+    ex='Kehät ulkoa sisäänpäin noudattavat samaa kiertävää järjestystä ('+T.map(x=>MGFN[x]).join(' → ')+' → '+MGFN[T[0]]+'), ja kuviosta puuttuu aina yksi pinnoista. Uloin kehä siirtyy järjestyksessä '+p+' askelta sarakkeittain ja '+q+' askelta riveittäin. Rivi 3, sarake 3: '+ans.map(SN).join(', ')+' (ulkoa sisään).';
+  }
+  const near=[],far=[];
+  const perms=[[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  perms.forEach(pp=>{const t=pp.map(i=>ans[i]);if(!fx.cells||t.indexOf(0)!==ans.indexOf(0))near.push(mk(t));});
+  [0,3,4,5].forEach(x=>{if(ans.indexOf(x)<0)[0,1,2].forEach(i=>{const t=ans.slice();t[i]=x;far.push(mk(t));});});
+  return mgFinish(cells,cells[8],near,far,'sisäkkäiset kehät',ex);
+}
+
+// 13. Kolme kolmiota: värit liukuvat kiertävässä järjestyksessä.
+const MGT3=[[[26,12],[54,12],[40,38]],[[12,38],[40,38],[26,64]],[[40,38],[68,38],[54,64]]];
+const MGT3F=[0,1,2,3];
+function mgTri3Svg(cl){return cl.map((f,i)=>mgP(MGT3[i],MGT3F[f],1.3)).join('');}
+const MGT3N=['valkoinen','harmaa','musta','aaltokuvioitu'];
+function mgTri3(level,fx){
+  fx=fx||{};
+  const mk=t=>mgCell(mgTri3Svg(t));
+  let cells,ans,ex;
+  if(fx.cells){cells=fx.cells.map(mk);ans=fx.cells[8];ex=fx.ex;}
+  else{
+    let rows;
+    do{rows=[0,1,2].map(()=>({s:shuffle([0,1,2,3]),k:rnd(0,3)}));}while(new Set(rows.map(x=>x.s.join())).size<3);
+    const val=(r,c)=>{const o=rows[r];return [0,1,2].map(i=>o.s[(c+o.k+i)%4]);};
+    cells=mgRows((r,c)=>mk(val(r,c)));ans=val(2,2);
+    ex='Jokaisella rivillä värit liukuvat: seuraavassa kuviossa yläkolmio saa vasemman alakolmion värin, vasen alakolmio oikean alakolmion värin, ja oikeaan alakolmioon tulee se väri, joka edellisestä kuviosta puuttui. Rivi 3, sarake 3: ylhäällä '+MGT3N[ans[0]]+', vasemmalla alhaalla '+MGT3N[ans[1]]+', oikealla alhaalla '+MGT3N[ans[2]]+'.';
+  }
+  const near=[],far=[];
+  [[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].forEach(pp=>near.push(mk(pp.map(i=>ans[i]))));
+  [0,1,2,3].forEach(x=>{if(ans.indexOf(x)<0)[0,1,2].forEach(i=>{const t=ans.slice();t[i]=x;far.push(mk(t));});});
+  return mgFinish(cells,cells[8],near,far,'kolme kolmiota',ex);
+}
+
+// 14. Rastien määrä: lukumäärät noudattavat laskusääntöä riveittäin.
+function mgXSvg(n){
+  const sl=shuffle([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]).slice(0,n).sort((a,b)=>a-b);
+  return sl.map(i=>{const x=16+(i%4)*16+rnd(-3,3),y=16+Math.floor(i/4)*16+rnd(-3,3);return mgL(x-4,y-4,x+4,y+4,1.4)+mgL(x+4,y-4,x-4,y+4,1.4);}).join('')+'<desc>'+n+'</desc>';
+}
+const MGXR={sum:{f:(a,b)=>a+b,t:'Kolmannen sarakkeen määrä on kahden ensimmäisen summa.'},diff:{f:(a,b)=>a-b,t:'Kolmannen sarakkeen määrä on ensimmäisen ja toisen erotus.'},avg:{f:(a,b)=>2*a-b,t:'Ensimmäisen sarakkeen määrä on kahden muun keskiarvo.'}};
+function mgCountX(level,fx){
+  fx=fx||{};
+  let rule=fx.rule,rows=fx.rows;
+  const okRow=(x,k)=>MGXR[k].f(x[0],x[1])===x[2];
+  if(!rows){
+    rule=pick(level===1?['sum','diff']:['sum','diff','avg']);
+    for(let g=0;g<300;g++){
+      rows=[0,1,2].map(()=>{const a=rnd(1,8),b=rnd(1,8);return [a,b,MGXR[rule].f(a,b)];});
+      if(rows.every(x=>x[2]>=1&&x[2]<=9)&&['sum','diff','avg'].filter(k=>okRow(rows[0],k)&&okRow(rows[1],k)).length===1)break;
+      rows=null;
+    }
+    if(!rows)return null;
+  }
+  const qi=fx.qi===undefined?8:fx.qi,mk=n=>mgCell(mgXSvg(n));
+  const cells=[];rows.forEach(x=>x.forEach(n=>cells.push(mk(n))));
+  const n=rows[2][qi-6],near=[],far=[];
+  [-2,-1,1,2].forEach(d=>{if(n+d>=1&&n+d<=10)near.push(mk(n+d));});
+  [-3,3,4].forEach(d=>{if(n+d>=1&&n+d<=10)far.push(mk(n+d));});
+  const ex='Laske rastit. '+MGXR[rule].t+' Rivi 1: '+rows[0].join(', ')+'. Rivi 2: '+rows[1].join(', ')+'. Rivillä 3 puuttuvaan ruutuun tulee '+n+' rastia.';
+  return mgFinish(cells,cells[qi],near,far,'rastien määrä',ex,qi);
+}
+
+// 15. Kasvava kuvio: koko muuttuu tasaisesti lukujärjestyksessä.
+function mgGrow(level,fx){
+  fx=fx||{};
+  const k=fx.k!==undefined?fx.k:pick([1,0,3,4]),grow=fx.grow!==undefined?fx.grow:Math.random()<0.75;
+  const rad=i=>grow?4+i*3.2:30-i*3.2;
+  const mk=r=>mgCell(mgShape(k,40,40,r,2,1));
+  const cells=[];for(let i=0;i<9;i++)cells.push(mk(rad(i)));
+  const near=[mk(rad(7)),mk(rad(6)),mgCell(mgShape((k+1)%5,40,40,rad(8),2,1))],far=[mk(rad(4)),mgCell(mgShape(k,40,40,rad(8),0,1.6)),mk(rad(5)),mgCell(mgShape((k+2)%5,40,40,rad(8),2,1))];
+  const ex='Musta '+MGSN[k]+' '+(grow?'kasvaa':'pienenee')+' tasaisesti ruudusta toiseen lukujärjestyksessä (vasemmalta oikealle, ylhäältä alas). Viimeiseen ruutuun tulee '+(grow?'suurin':'pienin')+' '+MGSN[k]+'.';
+  return mgFinish(cells,cells[8],near,far,'kasvava kuvio',ex);
+}
+
+// 16. Sisäkkäiset vaihtavat paikkaa: A(B), B, B(A).
+function mgNestSvg(o,i){return i<0?mgShape(o,40,40,9,null,1.6):mgShape(o,40,40,26,null,1.6)+mgShape(i,40,40,8,null,1.6);}
+function mgNest(level,fx){
+  fx=fx||{};
+  let pairs=fx.pairs;
+  if(!pairs){do{pairs=[0,1,2].map(()=>shuffle([0,1,2,3,4]).slice(0,2));}while(new Set(pairs.map(x=>x.join())).size<3);}
+  const qi=fx.qi===undefined?8:fx.qi,mk=(o,i)=>mgCell(mgNestSvg(o,i));
+  const cells=[];pairs.forEach(p=>{cells.push(mk(p[0],p[1]),mk(p[1],-1),mk(p[1],p[0]));});
+  const A=pairs[2][0],B=pairs[2][1],ans=cells[qi],near=[],far=[];
+  const cand=[mk(A,B),mk(B,A),mk(A,-1),mk(B,-1),mk(A,A),mk(B,B)];
+  cand.forEach(x=>near.push(x));[0,1,2,3,4].forEach(x=>{if(x!==A&&x!==B){far.push(mk(x,A),mk(B,x),mk(x,B));}});
+  const ex='Jokaisella rivillä ensimmäisessä kuviossa on iso muoto ja sen sisällä pieni muoto. Keskimmäisessä on pelkkä pieni muoto, ja kolmannessa muodot ovat vaihtaneet paikkaa. Rivillä 3 iso '+MGSN[A]+' ja pieni '+MGSN[B]+', joten puuttuva on '+(qi===6?'iso '+MGSN[A]+', jonka sisällä pieni '+MGSN[B]:qi===7?'pelkkä pieni '+MGSN[B]:'iso '+MGSN[B]+', jonka sisällä pieni '+MGSN[A])+'.';
+  return mgFinish(cells,ans,near,far,'sisäkkäiset vaihtavat paikkaa',ex,qi);
+}
+
+// 17. Kaaret: mustan ja harmaan kaaren aukot kiertyvät eri suuntiin.
+function mgArc(r,g,col,w){
+  const a1=(g*45+45)*Math.PI/180,a2=(g*45-45)*Math.PI/180,p=a=>[40+r*Math.sin(a),40-r*Math.cos(a)],s=p(a1),e=p(a2);
+  return '<path d="M'+mgN(s[0])+','+mgN(s[1])+' A'+r+','+r+' 0 1 1 '+mgN(e[0])+','+mgN(e[1])+'" style="fill:none;stroke:'+col+';stroke-width:'+w+';stroke-linecap:round"/>';
+}
+function mgArcSvg(g1,g2){return mgArc(26,g1,'var(--ink)',3.2)+mgArc(18,g2,'#8a8a8a',3.2)+mgC(40,40,3.2,2,0.5);}
+function mgArcs(level,fx){
+  fx=fx||{};
+  const m8=x=>((x%8)+8)%8;
+  let s1=fx.s1,s2=fx.s2,b1=fx.b1,b2=fx.b2;
+  if(s1===undefined){do{s1=pick([-2,-1,1,2]);s2=pick([-2,-1,1,2]);}while(s1===s2);b1=[0,1,2].map(()=>rnd(0,7));b2=[0,1,2].map(()=>rnd(0,7));}
+  const qi=fx.qi===undefined?8:fx.qi;
+  const G1=(r,c)=>m8(b1[r]+s1*c),G2=(r,c)=>m8(b2[r]+s2*c),mk=(a,b)=>mgCell(mgArcSvg(m8(a),m8(b)));
+  const cells=mgRows((r,c)=>mk(G1(r,c),G2(r,c)));
+  const r=Math.floor(qi/3),c=qi%3,a=G1(r,c),b=G2(r,c),near=[],far=[];
+  [-1,1,2].forEach(d=>{near.push(mk(a+d,b));near.push(mk(a,b+d));});
+  far.push(mk(a+2,b+2),mk(a-1,b-1),mk(b,a),mk(a+4,b+4));
+  const SD=s=>Math.abs(s)*45+'° '+(s>0?'myötäpäivään':'vastapäivään');
+  const ex='Mustan kaaren aukko kiertyy '+SD(s1)+' ja harmaan kaaren aukko '+SD(s2)+' jokaisella askeleella oikealle. Puuttuvassa ruudussa mustan kaaren aukko osoittaa '+MGRN[a]+' ja harmaan '+MGRN[b]+'.';
+  return mgFinish(cells,cells[qi],near,far,'kiertyvät kaaret',ex,qi);
+}
+
+// 18. Kiertyvät kuviot: jokaisella sarakkeella oma kuvio, joka kääntyy 90° rivi kerrallaan; määrä vähenee.
+const MGGL={L:[[-6,-6],[6,-6],[6,-2],[-2,-2],[-2,6],[-6,6]],bolt:[[-2,-7],[5,-7],[1,-1],[5,-1],[-4,8],[-1,1],[-5,1]],flag:[[-5,-7],[-3,-7],[-3,-6],[5,-3],[-3,0],[-3,7],[-5,7]],trap:[[-7,4],[7,4],[3,-4],[-7,-4]]};
+const MGGN={L:'kulma',bolt:'salama',flag:'lippu',trap:'puolisuunnikas'};
+const MGSLOT=[[[40,40]],[[28,40],[52,40]],[[24,28],[56,28],[40,54]],[[28,28],[52,28],[28,52],[52,52]],[[22,24],[40,24],[58,24],[30,52],[50,52]],[[22,26],[40,26],[58,26],[22,52],[40,52],[58,52]],[[20,22],[40,22],[60,22],[20,44],[40,44],[60,44],[40,62]]];
+function mgGlyphSvg(g,rot,n,mir){
+  const sc=n<=2?1.7:n<=4?1.35:1.1;
+  return MGSLOT[n-1].map(p=>'<g transform="translate('+p[0]+' '+p[1]+') rotate('+rot+') scale('+(mir?-sc:sc)+' '+sc+')">'+mgP(MGGL[g],0,1.3/sc)+'</g>').join('');
+}
+function mgRotate(level,fx){
+  fx=fx||{};
+  const G=fx.G||shuffle(['L','bolt','flag','trap']).slice(0,3),base=fx.base||[0,1,2].map(()=>pick([0,90,180,270])),step=fx.step||pick([90,-90]);
+  const N=fx.N||(()=>{const n0=[0,1,2].map(()=>rnd(3,5));return [0,1,2].map(r=>n0.map(x=>x-r));})();
+  const rot=(r,c)=>((base[c]+step*r)%360+360)%360,mk=(c,ro,n,mi)=>mgCell(mgGlyphSvg(G[c],ro,n,mi));
+  const cells=mgRows((r,c)=>mk(c,rot(r,c),N[r][c]));
+  const ro=rot(2,2),n=N[2][2],near=[],far=[];
+  [90,180,270].forEach(d=>near.push(mk(2,(ro+d)%360,n)));
+  if(G[2]!=='L')near.push(mk(2,ro,n,true));[-1,1].forEach(d=>{if(n+d>=1&&n+d<=7)near.push(mk(2,ro,n+d));});
+  far.push(mk(2,(ro+180)%360,n+1>7?n:n+1),mk(2,(ro+90)%360,Math.max(1,n-1)));
+  const ex='Jokaisessa sarakkeessa on oma kuvionsa ('+G.map(x=>MGGN[x]).join(', ')+'), ja kuviot kääntyvät 90° '+(step>0?'myötäpäivään':'vastapäivään')+' rivi kerrallaan. Kuvioiden määrä '+(fx.N?'seuraa sarakkeen omaa sarjaa':'vähenee yhdellä rivi kerrallaan')+'. Puuttuvaan ruutuun tulee '+n+' × '+MGGN[G[2]]+' samaan asentoon käännettynä.';
+  return mgFinish(cells,cells[8],near,far,'kiertyvät kuviot',ex);
+}
+
+// 19. Peilisymmetria: ruudukko on symmetrinen pysty- ja vaakasuunnassa, keskiruutu on tyhjä.
+const mgMH=sg=>sg.map(s=>s.map(p=>[80-p[0],p[1]])),mgMV=sg=>sg.map(s=>s.map(p=>[p[0],80-p[1]])),mgTr=sg=>sg.map(s=>s.map(p=>[p[1],p[0]]));
+const mgSegKey=sg=>sg.map(s=>{const a=s.map(p=>mgN(p[0])+','+mgN(p[1]));return a.sort().join(' ');}).sort();
+function mgMirSvg(sg){let s=mgR(12,12,56,56,null,1.8);mgSegKey(sg).forEach(k=>{const p=k.split(' ').map(x=>x.split(',').map(Number));s+=mgL(p[0][0],p[0][1],p[1][0],p[1][1],1.6);});return s;}
+function mgMirror(level,fx){
+  fx=fx||{};
+  const EP=[12,26,40,54,68],frame=()=>{const s=rnd(0,3),t=pick(EP);return s===0?[t,12]:s===1?[68,t]:s===2?[t,68]:[12,t];};
+  const seg=()=>{let a,b;do{a=frame();b=frame();}while(a[0]===b[0]&&(a[0]===12||a[0]===68)||a[1]===b[1]&&(a[1]===12||a[1]===68));return [a,b];};
+  const same=(x,y)=>keyOf(mgSegKey(x))===keyOf(mgSegKey(y));
+  let TL=fx.TL,TM=fx.TM,ML=fx.ML;
+  if(!TL){
+    do{TL=[0,1].slice(0,rnd(1,2)).map(seg);}while(same(TL,mgMH(TL))||same(TL,mgMV(TL))||same(TL,mgTr(TL))||same(TL,mgMH(mgMV(TL))));
+    do{const m=[seg()];TM=m.concat(mgMH(m));}while(same(TM,mgMV(TM)));
+    do{const m=[seg()];ML=m.concat(mgMV(m));}while(same(ML,mgMH(ML))||same(ML,TM));
+  }
+  const g=[TL,TM,mgMH(TL),ML,null,mgMH(ML),mgMV(TL),mgMV(TM),mgMH(mgMV(TL))];
+  const qi=fx.qi===undefined?pick([0,2,6,8]):fx.qi,mk=sg=>mgCell(sg?mgMirSvg(sg):'');
+  const cells=g.map(mk),A=g[qi],near=[],far=[];
+  [mgMH(A),mgMV(A),mgMH(mgMV(A)),mgTr(A),mgTr(mgMH(A))].forEach(x=>near.push(mk(x)));
+  [g[1],g[3],g[5],g[7]].forEach(x=>far.push(mk(x)));
+  const PN=['vasen yläkulma','','oikea yläkulma','','','','vasen alakulma','','oikea alakulma'];
+  const ex='Ruudukko on peilisymmetrinen sekä pysty- että vaakasuunnassa: vastakkaiset reunaruudut ja kulmaruudut ovat toistensa peilikuvia. Puuttuva '+PN[qi]+' on '+(qi===0||qi===8?'oikean yläkulman ja vasemman alakulman':'vasemman yläkulman ja oikean alakulman')+' peilikuva.';
+  return mgFinish(cells,cells[qi],near,far,'peilisymmetria',ex,qi);
+}
+
+// 20. Sarakkeen muodot: jokaisessa sarakkeessa on aina samat muodot samoina määrinä, paikat vaihtelevat.
+function mgSetSvg(ms){
+  const items=[];ms.forEach(x=>{for(let i=0;i<x[1];i++)items.push(x[0]);});
+  const slots=shuffle([0,1,2,3,4,5,6,7,8]).slice(0,items.length);
+  return items.map((k,i)=>{const s=slots[i],x=20+(s%3)*20+rnd(-3,3),y=20+Math.floor(s/3)*20+rnd(-3,3);return mgShape(k,x,y,6,0,1.4);}).join('');
+}
+function mgSets(level,fx){
+  fx=fx||{};
+  const C=fx.C||(()=>{const ks=shuffle([0,1,2,3,4,5,6,7,8,9]);return [0,1,2].map(c=>{const t=ks.slice(c*3,c*3+3);const n=shuffle([[3,2,1],[4,2,1],[2,2,1],[3,1,1],[4,3,1]][rnd(0,4)]);return t.map((k,i)=>[k,n[i]]);});})();
+  const mk=ms=>mgCell(mgSetSvg(ms));
+  const cells=mgRows((r,c)=>mk(C[c]));
+  const ms=C[2],near=[],far=[];
+  ms.forEach((x,i)=>{
+    const a=ms.map(y=>y.slice());a[i][1]+=1;near.push(mk(a));
+    if(x[1]>1){const b=ms.map(y=>y.slice());b[i][1]-=1;near.push(mk(b));}
+    const o=C[rnd(0,1)][rnd(0,2)][0];if(ms.every(y=>y[0]!==o)){const d=ms.map(y=>y.slice());d[i][0]=o;near.push(mk(d));}
+  });
+  far.push(mk(C[0]),mk(C[1]));
+  const ex='Jokaisessa sarakkeessa on aina samat muodot samoina määrinä; vain niiden paikat vaihtelevat. Kolmannessa sarakkeessa: '+mgList(ms.map(x=>x[1]+' × '+MGSN[x[0]]))+'.';
+  return mgFinish(cells,cells[8],near,far,'sarakkeen muodot',ex);
+}
+
+// 21. Kolmion pinnat: musta pinta kiertää sarakkeittain, kolmas kuvio kokoaa pinnat kahdesta ensimmäisestä.
+const MGFA=[40,12],MGFB=[12,66],MGFC=[68,66],MGFP=[40,50];
+const MGFT=[0,1,2,3,4];
+function mgFaceSvg(L,R,B){return mgP([MGFA,MGFB,MGFP],MGFT[L],1.3)+mgP([MGFA,MGFC,MGFP],MGFT[R],1.3)+mgP([MGFB,MGFC,MGFP],MGFT[B],1.3);}
+function mgFaces(level,fx){
+  fx=fx||{};
+  const T=[0,1,3,4];
+  const Rw=fx.Rw||[0,1,2].map(()=>{const a=shuffle(T),b=shuffle(T);return {x1:a[0],y1:a[1],x2:b[0],y2:b[1]};});
+  const mk=(L,R,B)=>mgCell(mgFaceSvg(L,R,B));
+  const cells=[];Rw.forEach(w=>{cells.push(mk(2,w.x1,w.y1),mk(w.x2,2,w.y2),mk(w.x2,w.x1,2));});
+  const w=Rw[2],near=[mk(w.x1,w.x2,2),mk(w.y2,w.x1,2),mk(w.x2,w.y1,2),mk(w.x2,2,w.x1),mk(2,w.x1,w.x2)],far=[];
+  T.forEach(t=>{if(t!==w.x2)far.push(mk(t,w.x1,2));if(t!==w.x1)far.push(mk(w.x2,t,2));});
+  const TN=['valkoinen','harmaa','musta','aaltokuvioitu','pisteinen'];
+  const ex='Musta pinta on ensimmäisessä sarakkeessa vasemmalla, toisessa oikealla ja kolmannessa alhaalla. Kolmannen sarakkeen vasen pinta on sama kuin toisen sarakkeen vasen pinta ja oikea pinta sama kuin ensimmäisen sarakkeen oikea pinta. Rivi 3, sarake 3: vasen '+TN[w.x2]+', oikea '+TN[w.x1]+', ala musta.';
+  return mgFinish(cells,cells[8],near,far,'kolmion pinnat',ex);
+}
+
+const MGPOOLS={
+  1:[mgArrows,mgBigSmall,mgThreeDots,mgOverlay,mgTBar,mgGrow,mgNest,mgSets,mgCountX,mgParaDiag,mgCross],
+  2:[mgArrows,mgBigSmall,mgThreeDots,mgOverlay,mgTBar,mgNest,mgCountX,mgParaDiag,mgCross,mgDotArms,mgGridQuads,mgTri3,mgFaces,mgMirror,mgRotate,mgRings,mgClock,mgArcs],
+  3:[mgOverlay,mgOverlay,mgCross,mgDotArms,mgGridQuads,mgTri3,mgFaces,mgMirror,mgRotate,mgRings,mgClock,mgClock,mgSegments,mgSegments,mgArcs,mgCountX]
+};
+function genMat(level){for(let g=0;g<50;g++){const it=pick(MGPOOLS[level])(level);if(it)return it;}return mgArrows(1);}
+// Harjoitustestin tehtävät uudelleen piirrettyinä (samat säännöt, omat piirrokset ja vaihtoehdot).
+const MW=0,MV=3,MD=4,MG=5;
+const MGFIX=[
+  [mgGrow,1,{k:1,grow:true}],
+  [mgNest,1,{pairs:[[0,1],[2,0],[1,2]],qi:6}],
+  [mgArcs,2,{s1:-1,s2:1,b1:[1,6,3],b2:[6,1,4],qi:4}],
+  [mgCountX,2,{rule:'avg',rows:[[2,1,3],[4,6,2],[5,6,4]],qi:7}],
+  [mgRotate,2,{G:['L','trap','bolt'],base:[0,0,0],step:-90,N:[[5,3,3],[3,7,2],[2,4,1]]}],
+  [mgSets,1,{C:[[[2,4],[0,2],[1,1]],[[5,3],[6,1],[7,1]],[[4,4],[8,3],[9,1]]]}],
+  [mgMirror,2,{TL:[[[12,12],[68,31.6]]],TM:[[[12,46],[40,68]],[[68,46],[40,68]]],ML:[[[50,12],[68,40]],[[50,68],[68,40]]],qi:6}],
+  [mgArrows,1,{vert:false,perm:[0,1,2],a:2,nBy:'r'}],
+  [mgParaDiag,1,{S:[[0,1,2],[1,0,2],[2,1,0]],D:[[2,0,1],[0,1,2],[2,1,0]]}],
+  [mgBigSmall,1,{perm:[0,1,2],a:2,K:[1,1,0]}],
+  [mgThreeDots,1,{O:[0,1,2],P:[0,1,2],a:2,oBy:'c'}],
+  [mgOverlay,1,{mode:'or',R:[[[2],[1]],[[3],[0]],[[2,3],[0,1]]]}],
+  [mgTBar,1,{H:[true,false,false],Lc:[2,1,0],P:[[0,1,2],[2,1,0],[0,1,2]]}],
+  [mgCross,2,{P:[1,0,2],a:1,sh:1}],
+  [mgFaces,2,{Rw:[{x1:0,y1:1,x2:3,y2:1},{x1:1,y1:4,x2:3,y2:4},{x1:4,y1:0,x2:1,y2:3}]}],
+  [mgClock,3,{A0:[6,4,0],B0:[2,6,2],da:[4,-2],db:[2,4]}],
+  [mgRings,2,{cells:[[MW,MV,MG],[MD,MG,MW],[MV,MW,MD],[MD,MV,MW],[MG,MW,MV],[MW,MD,MG],[MG,MW,MD],[MW,MD,MV],[MV,MG,MW]],ex:'Jokaisessa kuviossa on kolme neljästä pinnasta (valkoinen, aaltokuvio, pisteet, ruudukko). Jokaisella rivillä kustakin kuviosta puuttuu eri kuvioitu pinta, ja valkoinen kehä on kerran ulkona, keskellä ja sisimpänä. Rivillä 3 puuttuvat jo ruudukko ja aaltokuvio, joten viimeisestä puuttuvat pisteet, ja valkoinen kehä on sisimpänä: ulkona aaltokuvio, keskellä ruudukko, sisällä valkoinen.'}],
+  [mgGridQuads,2,{oc:[3,2,0,1],or:[2,0,1,3],cb:1}],
+  [mgTri3,2,{cells:[[0,2,1],[0,1,3],[1,3,2],[1,3,0],[1,0,2],[0,2,3],[2,1,3],[2,3,0],[3,0,1]],ex:'Jokaisella rivillä kolmas kuvio saadaan toisesta: yläkolmio saa toisen kuvion vasemman alakolmion värin, vasen alakolmio oikean alakolmion värin, ja oikeaan alakolmioon tulee se väri, joka toisesta kuviosta puuttuu. Rivi 3, sarake 3: ylhäällä aaltokuvio, vasemmalla alhaalla valkoinen, oikealla alhaalla harmaa.'}],
+  [mgOverlay,2,{mode:'xor',R:[[[0,1,3],[0,1,4]],[[0,3,4,5],[4,5]],[[1,3,5],[1,4]]]}],
+  [mgTBar,1,{H:[true,false,false],Lc:[0,1,2],P:[[0,1,2],[0,1,2],[2,1,0]]}],
+  [mgSegments,3,{R:[[[2,1,2,0,2,1,0,0],[2,0,2,0,2,0,1,0]],[[1,0,0,1,1,0,0,1],[2,0,1,0,2,0,1,0]],[[1,1,2,1,1,1,0,1],[0,0,1,0,0,0,0,0]]]}],
+  [mgDotArms,2,{S:[0,1],Rw:[{big:1,ext:''},{big:0,ext:''},{big:1,ext:'d'}]}]
+];
+let mgIdx=0;
+function genMatFixed(){const f=MGFIX[mgIdx%MGFIX.length];const k=mgIdx%MGFIX.length;mgIdx++;for(let g=0;g<20;g++){const it=f[0](f[1],f[2]);if(it){it.matNo=(k+1)+'/'+MGFIX.length;return it;}}return genMat(2);}
+/*MATRIGMA-END*/
 const VPOOLS={1:[genHex,genSnake3,genSnake,genSnake2,genSqStack,genLayer,genQuad,genQuad2,genPyramid,genSquare,genScales,genTriCircle,genRowConst,genPointer,genCount,genGlyph,genAttr,genAttr,genTile2,genNest],2:[genHex,genSnake3,genHex,genSnake,genSnake2,genSqStack,genLayer,genQuad,genQuad2,genPyramid,genSquare,genScales,genTriCircle,genRowConst,genPointer,genCount,genLatinFig,genOverlay,genHalf,genGlyph,genFrame,genYMark,genShapeEdges,genAttr,genDotMove,genTile2,genPoly,genLines,genNest,genGridMove],3:[genHex,genSnake3,genHex,genSnake,genSnake2,genSqStack,genLayer,genQuad,genQuad2,genPyramid,genSquare,genScales,genTriCircle,genPointer,genCount,genLatinFig,genOverlay,genHalf,genGlyph,genFrame,genYMark,genShapeEdges,genOverlay,genAttr,genAttr,genTwoDots,genCombine,genDotMove,genTile3,genTile2,genPoly,genLines,genNest,genGridMove]};
 function genVis(level){return pick(VPOOLS[level])(level);}
-function genItem(mode,level,count){if(mode==="snake")return pick([genSnake,genSnake2,genSnake3,genSnake3,genSnake3])(level);if(mode==='nl')return genNum(level,Math.random()<0.2,count);if(mode==='let')return genNum(level,true,count);const m=mode==='mix'?pick(['num','vis']):mode;return m==='num'?genNum(level,false,count):genVis(level);}
+function genItem(mode,level,count){if(mode==='mat')return genMat(level);if(mode==='matorig')return genMatFixed();if(mode==="snake")return pick([genSnake,genSnake2,genSnake3,genSnake3,genSnake3])(level);if(mode==='nl')return genNum(level,Math.random()<0.2,count);if(mode==='let')return genNum(level,true,count);const m=mode==='mix'?pick(['num','vis']):mode;return m==='num'?genNum(level,false,count):genVis(level);}
 /*GEN-END*/
 
 function symSvg(sp){
   let g='';
-  const defs='<defs><pattern id="hatchP" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--bg)"/><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--ink);stroke-width:1.6"/></pattern><pattern id="vP" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" style="fill:var(--bg)"/><line x1="0" y1="0" x2="0" y2="9" style="stroke:var(--ink);stroke-width:1.8"/></pattern><pattern id="oP" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" style="fill:var(--bg)"/><line x1="0" y1="0" x2="9" y2="0" style="stroke:var(--ink);stroke-width:1.8"/></pattern><clipPath id="clipS"><rect x="9" y="9" width="62" height="62"/></clipPath></defs>';
+  const defs='<defs><pattern id="hatchP" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--bg)"/><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--ink);stroke-width:1.6"/></pattern><pattern id="vP" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" style="fill:var(--bg)"/><line x1="0" y1="0" x2="0" y2="9" style="stroke:var(--ink);stroke-width:1.8"/></pattern><pattern id="oP" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" style="fill:var(--bg)"/><line x1="0" y1="0" x2="9" y2="0" style="stroke:var(--ink);stroke-width:1.8"/></pattern><pattern id="mgW" width="12" height="7" patternUnits="userSpaceOnUse"><rect width="12" height="7" style="fill:var(--bg)"/><path d="M0,3.5 Q3,0.6 6,3.5 T12,3.5" style="fill:none;stroke:var(--ink);stroke-width:1.1"/></pattern><pattern id="mgD" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" style="fill:var(--bg)"/><circle cx="2.5" cy="2.5" r="0.9" style="fill:var(--ink)"/></pattern><pattern id="mgG" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style="fill:var(--bg)"/><path d="M0,0 H6 M0,0 V6" style="fill:none;stroke:var(--ink);stroke-width:0.9"/></pattern><clipPath id="clipS"><rect x="9" y="9" width="62" height="62"/></clipPath></defs>';
   const fillOf=(f,fm)=>f===2?'fill:var(--ink)':f===1?(fm==='h'?'fill:url(#hatchP)':fm==='v'?'fill:url(#vP)':fm==='o'?'fill:url(#oP)':fm==='d'?'fill:var(--bg)':'fill:#B4B2A9'):'fill:var(--bg)';
   const outline='stroke:var(--ink);stroke-width:2';
   const drawQd=q=>{
@@ -1353,7 +1905,8 @@ function symSvg(sp){
     if(q.d==='v')return P(kp?'40,10 70,40 40,70':'40,10 10,40 40,70');
     return P(kp?'55,25 70,40 40,70 25,55':'55,25 40,10 10,40 25,55');
   };
-  if(sp.q)g='<text x="40" y="52" text-anchor="middle" style="font-size:34px;fill:var(--muted)">?</text>';
+  if(sp.mg!==undefined&&!sp.q)g=sp.mg;
+  else if(sp.q)g='<text x="40" y="52" text-anchor="middle" style="font-size:34px;fill:var(--muted)">?</text>';
   else if(sp.tile){
     const o=8,S=64,c=32,Q=[[0,0],[c,0],[S,0],[S,c],[S,S],[c,S],[0,S],[0,c]];
     sp.tile.forEach((v,i)=>{
@@ -1525,7 +2078,7 @@ function newItem(){
   const lv=+$('level').value;
   const useLv=lv||rnd(1,3);item=genItem($('mode').value,useLv,+$('count').value);item.mixLv=lv?0:useLv;
   $('stage').style.display='block';$('err').textContent='';$('fb').innerHTML='';$('btns').innerHTML='';
-  $('hdr').textContent=(item.kind==='num'?'Sarja':item.kind==='snake'?'Kuviojono':item.kind==='bal'?'Vaaka':'Kuviotäydennys')+' · tehtävä '+(session.length+1);
+  $('hdr').textContent=(item.mat?'Matrigma'+(item.matNo?' '+item.matNo:''):item.kind==='num'?'Sarja':item.kind==='snake'?'Kuviojono':item.kind==='bal'?'Vaaka':'Kuviotäydennys')+' · tehtävä '+(session.length+1);
   sessionLine();
   if(item.kind==='num'){
     let h='<div style="margin-bottom:14px">';
@@ -1631,7 +2184,7 @@ function endSession(){
   showStats();
 }
 $('newbtn').onclick=()=>{
-  session=[];clearInterval(ttick);
+  session=[];clearInterval(ttick);mgIdx=0;
   const t=+$('total').value;
   deadline=t>0?Date.now()+t*1000:0;
   $('totaltimer').textContent='';
