@@ -43,6 +43,7 @@ body{margin:0} img{max-width:100%}
   --c-yourtube: #8b5cf6;
   --c-jql: #5b7bb5;
   --c-iq: #5b5bd6;
+  --c-ostos: #9c6644;
   --display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
   --body: "IBM Plex Sans", "Segoe UI", Roboto, Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -124,7 +125,7 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .track::before {
   content: ""; position: absolute; inset: 0;
   background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
-  background-size: calc(100% / 9) 100%;
+  background-size: calc(100% / 10) 100%;
 }
 .bar {
   position: absolute; top: 0.25rem; height: 1rem; min-width: 0.6rem;
@@ -135,7 +136,7 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
   border: 0.35rem solid transparent; border-left-color: var(--app, var(--fant)); border-right: 0;
 }
 .tl-months { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; margin-top: 0.35rem; }
-.months { display: grid; grid-template-columns: repeat(9, 1fr); font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.months { display: grid; grid-template-columns: repeat(10, 1fr); font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .months span { padding-left: 0.3rem; }
 .tl-note { margin: 0.9rem 0 0; font-size: var(--step--1); color: var(--muted); }
 
@@ -163,6 +164,8 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .tl-row:nth-child(6) { --app: var(--c-piharadikaali); }
 .tl-row:nth-child(7) { --app: var(--c-iq); }
 #talentloom-iq { --app: var(--c-iq); }
+#ostoslista { --app: var(--c-ostos); }
+.tl-row:nth-child(8) { --app: var(--c-ostos); }
 #agilefant-classic { --app: var(--c-agilefant); }
 .meta { display: grid; gap: 1rem; align-content: start; font-size: var(--step--1); }
 .dates { font-family: var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -300,6 +303,29 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .quote figcaption b { color: var(--ink); font-weight: 600; }
 .quote .tr { display: block; font-family: var(--mono); font-size: 0.68rem; margin-top: 0.15rem; }
 @media (max-width: 760px) { .ws-photos { grid-template-columns: minmax(0, 1fr); } }
+/* Workshop log and the featured quote */
+.ws-log { display: grid; gap: 0.6rem; }
+.ws-log ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; border-top: 1px solid var(--line); }
+.ws-log li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.75rem; align-items: baseline; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+.ws-log li b { font-family: var(--display); font-weight: 700; }
+.ws-log li span { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+.ws-log li.next b { color: var(--live); }
+.quote-feature {
+  margin: 0; display: grid; gap: 0.6rem; padding: 1.75rem 2rem; border-radius: 20px;
+  background: var(--fant); color: var(--fant-ink);
+}
+.quote-feature blockquote {
+  margin: 0; font-family: var(--display); font-weight: 800; letter-spacing: -0.02em;
+  font-size: clamp(1.6rem, 2.6vw + 0.8rem, 2.6rem); line-height: 1.12; text-wrap: balance;
+}
+.quote-feature figcaption { font-size: 0.9rem; }
+.quote-feature .tr { font-family: var(--mono); font-size: 0.72rem; margin-left: 0.4rem; opacity: 0.75; }
+@media (max-width: 860px) {
+  .ws-log ul { grid-template-columns: minmax(0, 1fr); }
+  .ws-log li { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  .quote-feature { padding: 1.25rem; }
+}
+
 
 /* LeSS Meetup Helsinki: three event cards */
 .meetups { display: grid; gap: 1.5rem; }
@@ -417,7 +443,19 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
       <p class="eyebrow">100+ participants so far</p>
     </div>
     <div class="ws">
-      <p class="ws-lead">A mixed team of people who aren't developers builds a real app together, around one screen, with AI as a teammate. Sessions run from a single afternoon to two days, hosted by companies such as DNA, Rovio, Finago and Marvel Consulting Group.</p>
+      <p class="ws-lead">A mixed team of people who aren't developers builds a real app together, around one screen, with AI as a teammate. Sessions run from a single afternoon to two days, hosted by companies such as Fintraffic, Halton, Rovio, DNA, Finago and Marvel Consulting Group.</p>
+      <div class="ws-log">
+        <p class="eyebrow">What we built where</p>
+        <ul>
+          <li><b>Fintraffic</b><span><a href="#ostoslista">Ostoslista</a>, simple access rights for Talentloom.org, and automated video editing for <a href="#piharadikaali">Piharadikaali</a></span></li>
+          <li><b>Halton</b><span>The HR application in <a href="#talentloom">Talentloom</a>, with job seekers on the team</span></li>
+          <li><b>Marvel Consulting Group</b><span>Skills mapping and the Org Topologies map in Talentloom, at Innovation Home</span></li>
+          <li><b>Finago</b><span>The Jira integration in <a href="#agilefant">Agilefant²</a></span></li>
+          <li><b>Rovio</b><span>Talentloom Pulse: surveys and structured interviews</span></li>
+          <li><b>DNA</b><span><a href="#keywi">Keywi</a> with summer trainees aged 14–17, and <a href="#tuubmix">Tuubmix</a></span></li>
+          <li class="next"><b>Next: 17–18 Dec</b><span><a href="#talentloom-iq">Talentloom IQ</a> joins Talentloom to open up aptitude tests (fully booked)</span></li>
+        </ul>
+      </div>
       <div class="ws-photos">
         <figure><img src="/portfolio-images/ws-marvel.jpg" alt="Workshop group in front of Talentloom's skills map, the trainer in a cowboy hat waving" width="960" height="720" loading="lazy"><figcaption>Mapping skills in Talentloom · Innovation Home, Marvel Consulting Group</figcaption></figure>
         <figure><img src="/portfolio-images/ws-rovio.jpg" alt="Workshop group cheering in front of Talentloom Pulse, holding Angry Birds plush toys" width="960" height="720" loading="lazy"><figcaption>Talentloom Pulse goes live · Rovio</figcaption></figure>
@@ -426,14 +464,18 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
         <figure><img src="/portfolio-images/ws-vacation.jpg" alt="Selfie of the trainer in a cowboy hat with a cheering group in front of Talentloom's work and vacations view" width="960" height="720" loading="lazy"><figcaption>Talentloom's work and vacations view</figcaption></figure>
         <figure><img src="/portfolio-images/ws-dna.jpg" alt="Workshop group with lanyards in front of the Tuubmix sign-in page" width="688" height="516" loading="lazy"><figcaption>Tuubmix goes live at tuubmix.com · DNA</figcaption></figure>
       </div>
+      <figure class="quote-feature"><blockquote>I learned more about AI in two days than I have in two years.</blockquote><figcaption><b>Susanna Turtiainen</b>, Service &amp; Customer Experience Manager<span class="tr">translated from Finnish</span></figcaption></figure>
       <div class="quotes">
-        <figure class="quote"><blockquote>I learned more about AI in two days than I have in two years.</blockquote><figcaption><b>Susanna Turtiainen</b>, Service &amp; Customer Experience Manager <span class="tr">translated from Finnish</span></figcaption></figure>
+        <figure class="quote"><blockquote>It is a completely different experience to vibe-code your own little applications with AI, alone in a dark room, than to build a software product demo together with stakeholders in a real business environment.</blockquote><figcaption><b>Maarit Kivioja</b>, Digital Product Leader, workshop at Halton</figcaption></figure>
         <figure class="quote"><blockquote>Nine people who didn't know each other. One machine. A shared goal. Two AI tools. Two days. The workshop wasn't just app development. It was a small organisational experiment.</blockquote><figcaption><b>Mikko Uosukainen</b>, Strategic Product &amp; Transformation Leader, workshop at Finago <span class="tr">translated from Finnish</span></figcaption></figure>
         <figure class="quote"><blockquote>People with almost zero coding skills built a working tool (almost) in two days. My biggest takeaway? You don't need to be a developer to build something real.</blockquote><figcaption><b>Anna Stroikina</b>, marketing student and intern, Marvel Consulting Group</figcaption></figure>
+        <figure class="quote"><blockquote>Two days of intensive AI development, where we could take our AI knowledge and understanding to the next level!</blockquote><figcaption><b>Juho Luoma</b>, strategy and business development, workshop at Fintraffic</figcaption></figure>
         <figure class="quote"><blockquote>Without your workshop I would never have got over the fence of disbelief and denial. Once you realise AI can be put to real work, AI really is a superpower!</blockquote><figcaption><b>Markku Luoto</b>, Chairman, Maritime Archaeological Society of Finland <span class="tr">translated from Finnish</span></figcaption></figure>
+        <figure class="quote"><blockquote>Two great days. For a layperson like me, it was a wonderful way into using AI to make software. Lots of ideas are already spinning in my head.</blockquote><figcaption><b>Annika Jurvanen</b>, Service Director, Fintraffic Raide <span class="tr">translated from Finnish</span></figcaption></figure>
         <figure class="quote"><blockquote>Very eye opening and inspiring, not to mention how much we learned about different AI tools and the stack, and the consequences of different approaches to team prompting.</blockquote><figcaption><b>Nina Jussilainen</b>, Senior Quality Manager, workshop at Rovio</figcaption></figure>
-        <figure class="quote"><blockquote>A great experience! I really got deep into how it all works, and it was inspiring for someone without a developer background.</blockquote><figcaption><b>Marjo-Riitta Mustonen</b>, M.Sc. (Econ.) <span class="tr">translated from Finnish</span></figcaption></figure>
+        <figure class="quote"><blockquote>A great, interesting and eye-opening day. I learned that it seems to be only your own thinking that limits what today's technology can do with AI.</blockquote><figcaption><b>Marko Puruskainen</b>, Pointsi Oy, workshop at Fintraffic <span class="tr">translated from Finnish</span></figcaption></figure>
         <figure class="quote"><blockquote>A really educational experience and a fun two days! It made me want to build more programs for myself to take care of all kinds of tasks.</blockquote><figcaption><b>Elina Falzon</b>, Head of Brand Performance, DNA <span class="tr">translated from Finnish</span></figcaption></figure>
+        <figure class="quote"><blockquote>A great experience! I really got deep into how it all works, and it was inspiring for someone without a developer background.</blockquote><figcaption><b>Marjo-Riitta Mustonen</b>, M.Sc. (Econ.) <span class="tr">translated from Finnish</span></figcaption></figure>
         <figure class="quote"><blockquote>I can't remember when it was last this much fun with a new group, working on something this interesting!</blockquote><figcaption><b>Kristiina Kiviniemi</b>, Service Production Manager, Apotti <span class="tr">translated from Finnish</span></figcaption></figure>
         <figure class="quote"><blockquote>It's wonderful that you help people learn AI hands-on and bring together people from different backgrounds. On your own it's really hard to keep your skills up if a job search drags on.</blockquote><figcaption><b>Anu Petäjä</b>, Commercial Leader <span class="tr">translated from Finnish</span></figcaption></figure>
         <figure class="quote"><blockquote>Learning up-to-date new skills at its best. The young people also made new friends and memories that will last. As a parent, a big thank you for making this experience possible!</blockquote><figcaption><b>Varpu Sneck-Lehtinen</b>, HR Business Partner, parent of a participant in the youth workshop <span class="tr">translated from Finnish</span></figcaption></figure>
@@ -487,19 +529,20 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
     </div>
     <div class="timeline">
       <div class="tl-grid" role="list">
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#agilefant">Agilefant²</a></span><div class="track"><span class="bar ongoing" style="left:8.36%;width:89.09%" title="24 Mar – 24 Nov 2026, ongoing"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#tuubmix">Tuubmix</a></span><div class="track"><span class="bar" style="left:23.27%;width:20.36%" title="4 May – 29 Jun 2026"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#yourtube">YourTube Feed</a></span><div class="track"><span class="bar" style="left:25.82%;width:9.09%" title="11 May – 5 Jun 2026"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#keywi">Keywi</a></span><div class="track"><span class="bar" style="left:36.36%;width:23.64%" title="9 Jun – 13 Aug 2026"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#talentloom">Talentloom</a></span><div class="track"><span class="bar ongoing" style="left:67.27%;width:30.18%" title="2 Sep – 24 Nov 2026, ongoing"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#piharadikaali">Piharadikaali</a></span><div class="track"><span class="bar ongoing" style="left:93.45%;width:3.64%" title="13 – 23 Nov 2026, ongoing"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#talentloom-iq">Talentloom IQ</a></span><div class="track"><span class="bar" style="left:86.91%;width:4.36%" title="26 Oct – 7 Nov 2026"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#agilefant">Agilefant²</a></span><div class="track"><span class="bar ongoing" style="left:7.52%;width:83.66%" title="24 Mar – 5 Dec 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#tuubmix">Tuubmix</a></span><div class="track"><span class="bar" style="left:20.92%;width:18.30%" title="4 May – 29 Jun 2026"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#yourtube">YourTube Feed</a></span><div class="track"><span class="bar" style="left:23.20%;width:8.17%" title="11 May – 5 Jun 2026"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#keywi">Keywi</a></span><div class="track"><span class="bar" style="left:32.68%;width:21.24%" title="9 Jun – 13 Aug 2026"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#talentloom">Talentloom</a></span><div class="track"><span class="bar ongoing" style="left:60.46%;width:30.39%" title="2 Sep – 4 Dec 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#piharadikaali">Piharadikaali</a></span><div class="track"><span class="bar ongoing" style="left:83.99%;width:5.56%" title="13 – 30 Nov 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#talentloom-iq">Talentloom IQ</a></span><div class="track"><span class="bar ongoing" style="left:78.10%;width:13.07%" title="26 Oct – 5 Dec 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#ostoslista">Ostoslista</a></span><div class="track"><span class="bar ongoing" style="left:90.85%;width:1.31%" title="4 – 8 Dec 2026, ongoing"></span></div></div>
       </div>
       <div class="tl-months" aria-hidden="true">
         <span></span>
-        <div class="months"><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span></div>
+        <div class="months"><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
       </div>
-      <p class="tl-note">Seven apps in nine months, three of them still in active development. Earlier work: the original Agilefant, 2006–2012, and Jira configurations, 2019–2021.</p>
+      <p class="tl-note">Eight apps in ten months, five of them still in active development. Earlier work: the original Agilefant, 2006–2012, and Jira configurations, 2019–2021.</p>
     </div>
   </section>
 
@@ -583,19 +626,43 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
         </div>
       </li>
 
+      <li class="project" id="ostoslista">
+        <div class="meta">
+          <span class="dates">Dec 2026 → now</span>
+          <span class="status">Live</span>
+          <ul class="stack"><li>JavaScript</li><li>PWA</li><li>Supabase</li><li>Vercel</li><li>Claude Code</li></ul>
+          <ul class="links">
+            <li><a href="https://www.ostoslista.app">ostoslista.app</a></li>
+            <li><a href="https://www.ostoslista.app/ohje.html">User guide</a></li>
+            <li><a href="https://github.com/jvahanii/kauppalista">Source (MIT)</a></li>
+          </ul>
+        </div>
+        <div class="story">
+          <h3>Ostoslista <span class="sub">The family shopping list, encrypted end to end.</span></h3>
+          <figure class="shot"><a href="https://www.ostoslista.app"><img src="/portfolio-images/ostoslista.jpg" alt="Ostoslista's pink sign-in page: a name field, a field for the household's secret link, a Start button and a note that lists are encrypted on the device" width="1280" height="800" loading="lazy"></a><figcaption>ostoslista.app</figcaption></figure>
+          <p>A shared shopping list for the whole household, in Finnish and English, on a computer, iPhone or Android. Everyone's changes show up within seconds. It was designed and first built in a two-day CollabAI workshop with Fintraffic's rail team, then rebuilt from scratch as a live demo at Rotary Club Eira.</p>
+          <ul class="points">
+            <li>Items sort themselves into departments guessed from the name, and follow the walking order of the store you pick.</li>
+            <li>Lists are encrypted on the device before they are saved. Only people with the household's secret link can read them, not the app's maker or the server's admins.</li>
+            <li>No usernames or passwords: a shared link invites family members, the same member can use several devices, and one person can belong to many households.</li>
+            <li>Shopping done saves each trip as a past list, and anything bought before is one tap away.</li>
+          </ul>
+        </div>
+      </li>
+
       <li class="project" id="talentloom">
         <div class="meta">
           <span class="dates">Sep 2026 → now</span>
           <span class="status">Live</span>
           <ul class="stack"><li>TypeScript</li><li>TanStack Start</li><li>Supabase</li><li>Vercel</li></ul>
           <ul class="links">
-            <li><a href="https://talentloom-chi.vercel.app">Open the app</a></li>
+            <li><a href="https://www.talentloom.org">talentloom.org</a></li>
             <li><a href="https://github.com/jvahanii/talentloom2">Source</a></li>
           </ul>
         </div>
         <div class="story">
           <h3>Talentloom <span class="sub">Better PeopleOps for everyone.</span></h3>
-          <figure class="shot"><a href="https://talentloom-chi.vercel.app"><img src="/portfolio-images/talentloom.jpg" alt="Talentloom landing page: 'Know who knows what, and who could learn it from whom', beside a skills matrix" width="1280" height="800" loading="lazy"></a><figcaption>talentloom-chi.vercel.app</figcaption></figure>
+          <figure class="shot"><a href="https://www.talentloom.org"><img src="/portfolio-images/talentloom.jpg" alt="Talentloom landing page: 'Know who knows what, and who could learn it from whom', beside a skills matrix" width="1280" height="800" loading="lazy"></a><figcaption>talentloom.org</figcaption></figure>
           <p>Free PeopleOps software that covers the whole path from finding a role to growing, organising and paying the people who fill it. Sign-in is by emailed code, with no passwords, and the job board, applications and survey links work without an account.</p>
           <dl class="modules">
             <div><dt>Hiring</dt><dd>A public job board with ads imported every morning, applications without an account, a candidate flow board from Applied to Hired, analytics and CSV import.</dd></div>
@@ -607,7 +674,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
             <div><dt>Work &amp; vacations</dt><dd>A shared absence calendar with national holidays, vacation days earned and left, custom absence kinds, and a change history that can't be edited.</dd></div>
             <div><dt>Pulse</dt><dd>Free surveys and structured interviews run in rounds. Personal links follow each person's answers over time and compare every round.</dd></div>
           </dl>
-          <p class="upcoming"><b>Next:</b> <a href="#talentloom-iq">Talentloom IQ</a>, the reasoning test trainer, is being rebuilt into Talentloom in a CollabAI workshop, December 2026.</p>
+          <p class="upcoming"><b>Next:</b> <a href="#talentloom-iq">Talentloom IQ</a>, the reasoning test trainer, is being rebuilt into Talentloom in a CollabAI workshop on 17–18 December 2026.</p>
           <p class="note">It started as a recruiting pipeline tracker. Each organisation's data is kept apart by row-level security in Postgres.</p>
         </div>
       </li>
@@ -637,7 +704,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
 
       <li class="project" id="talentloom-iq">
         <div class="meta">
-          <span class="dates">Oct → Nov 2026</span>
+          <span class="dates">Oct 2026 → now</span>
           <span class="status">Live</span>
           <ul class="stack"><li>JavaScript</li><li>SVG</li><li>Single HTML file</li><li>Offline</li></ul>
           <ul class="links">
@@ -652,8 +719,9 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
             <li>Three difficulty levels or a random mix, and 1–5 items to continue in each series.</li>
             <li>An optional time limit per task (15–90 s) or for the whole set (7 or 10 minutes).</li>
             <li>Statistics by puzzle type, kept in your browser.</li>
+            <li>A Matrigma section with practice items and freshly generated matrices.</li>
           </ul>
-          <p class="upcoming"><b>Next:</b> being rebuilt as part of <a href="#talentloom">Talentloom</a> in a CollabAI workshop, December 2026.</p>
+          <p class="upcoming"><b>Next:</b> being rebuilt as part of <a href="#talentloom">Talentloom</a> in a CollabAI workshop on 17–18 December 2026.</p>
         </div>
       </li>
 
@@ -684,13 +752,13 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
           <span class="status">Live</span>
           <ul class="stack"><li>TypeScript</li><li>TanStack Start</li><li>Supabase</li><li>Vercel</li></ul>
           <ul class="links">
-            <li><a href="https://s-st-sika.vercel.app">Open the app</a></li>
+            <li><a href="https://keywi.app">keywi.app</a></li>
             <li><a href="https://github.com/jvahanii/kawaiitracker">Source</a></li>
           </ul>
         </div>
         <div class="story">
           <h3>Keywi <span class="sub">Plan and track savings and income together.</span></h3>
-          <figure class="shot"><a href="https://s-st-sika.vercel.app"><img src="/portfolio-images/keywi.jpg" alt="Keywi landing page: 'Track savings and income across workstreams', with a smiling kiwi mascot" width="1280" height="800" loading="lazy"></a><figcaption>s-st-sika.vercel.app</figcaption></figure>
+          <figure class="shot"><a href="https://keywi.app"><img src="/portfolio-images/keywi.jpg" alt="Keywi landing page: 'Track savings and income across workstreams', with a smiling kiwi mascot" width="1280" height="800" loading="lazy"></a><figcaption>keywi.app</figcaption></figure>
           <p>Built with a team of 14–17-year-old summer trainees, as a better replacement for Boston Consulting Group's Key Impact Tracking tool. A shared savings and income tracker that works for one person, a household or a large organisation. Members join a workspace with an 8-character code and follow goals, monthly entries and progress charts together.</p>
           <ul class="points">
             <li>Multiple workspaces per person, with admin and member roles and an audit log.</li>
