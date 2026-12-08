@@ -13,6 +13,7 @@ type Handler = (msg: { payload: unknown }) => void;
 const opened: Array<{ name: string; config?: { config?: { private?: boolean } }; kind?: string; handler?: Handler }> = [];
 const status = vi.hoisted(() => ({ refuse: false }));
 const order = vi.hoisted(() => [] as string[]);
+const resyncs = vi.hoisted(() => [] as unknown[][]);
 
 vi.mock("@/integrations/supabase/client", () => {
   const channel = (name: string, config?: { config?: { private?: boolean } }) => {
@@ -42,6 +43,7 @@ vi.mock("@/integrations/supabase/client", () => {
 
 vi.mock("@/lib/realtimeHealth", () => ({
   noteVisibilityChange: () => {},
+  requestResync: (...args: unknown[]) => resyncs.push(args),
   subscribeWithHealth: (build: () => unknown, onStatus?: (s: string, e?: Error) => void) => {
     build();
     if (status.refuse) {
@@ -83,6 +85,7 @@ function Host() {
 beforeEach(() => {
   opened.length = 0;
   order.length = 0;
+  resyncs.length = 0;
   calls = [];
   status.refuse = false;
   setLiveUpdatesByBroadcast(true);
@@ -147,6 +150,12 @@ describe("live updates by broadcast", () => {
   it("reload what is sent without its contents", () => {
     applyBroadcastChange({ table: "published_links", op: "DELETE" }, "org");
     expect(calls).toEqual(["publishedLinksReload()"]);
+  });
+
+  it("read everything again, even in a hidden tab, when a backup was restored", () => {
+    applyBroadcastChange({ table: "organization_restored", op: "UPDATE", row: { organization_id: "partner" } }, "org");
+    expect(resyncs).toEqual([["organization restored", { full: true, whileHidden: true }]]);
+    expect(calls).toEqual([]);
   });
 
   it("apply a snooze from the person's own channel", async () => {

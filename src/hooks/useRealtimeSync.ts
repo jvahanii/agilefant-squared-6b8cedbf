@@ -12,7 +12,7 @@ import { useBacklogStatusesStore } from '@/store/backlogStatusesStore';
 import { useSnoozeStore } from '@/store/snoozeStore';
 import { useFinancialsStore } from '@/store/financialsStore';
 import { useTargetsStore } from '@/store/targetsStore';
-import { noteVisibilityChange, subscribeWithHealth } from '@/lib/realtimeHealth';
+import { noteVisibilityChange, requestResync, subscribeWithHealth } from '@/lib/realtimeHealth';
 import { usePublishedLinksStore } from '@/store/publishedLinksStore';
 import { useScrambledItemsStore } from '@/store/scrambledItemsStore';
 import { useJiraIssuesStore } from '@/store/jiraIssuesStore';
@@ -231,6 +231,12 @@ export function onTreeSharesChanged(listener: () => void): () => void {
 
 /** What a broadcast change does: the same as the Postgres change it replaces. */
 export function applyBroadcastChange(b: BroadcastChange, ownOrgId: string): void {
+  if (b.table === 'organization_restored') {
+    // A backup was restored: written without a message per row (migration
+    // 20261208140000), so everything is read again, once.
+    requestResync('organization restored', { full: true, whileHidden: true });
+    return;
+  }
   if (b.table === 'backlog_tree_shares') {
     treeShareListeners.forEach((l) => l());
     return;

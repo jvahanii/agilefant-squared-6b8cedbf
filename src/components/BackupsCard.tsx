@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Archive, DownloadCloud, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { requestResync } from "@/lib/realtimeHealth";
 
 interface BackupRow {
   id: string;
@@ -249,8 +250,9 @@ function RestoreDialog({ backup, onClose }: { backup: BackupRow; onClose: (didRe
       title: "Restore complete",
       description: `Mode: ${mode} · ${data?.work_items ?? 0} work items, ${data?.backlogs ?? 0} lists, ${data?.trees ?? 0} trees`,
     });
-    // Refresh local state so restored items appear immediately without a hard refresh
-    useAppStore.getState().loadFromSupabase();
+    // The restore sends no live update per row, so read everything again: the
+    // items, and the labels, statuses and teams that came back with them.
+    requestResync("backup restored", { full: true, whileHidden: true });
     onClose(true);
   };
 
@@ -355,6 +357,9 @@ function RestoreDialog({ backup, onClose }: { backup: BackupRow; onClose: (didRe
             </RadioGroup>
             <p className="text-xs text-muted-foreground mt-2">{MODE_DESCRIPTIONS[mode]}</p>
           </div>
+          {running && (
+            <p className="text-xs text-muted-foreground">Restoring a large account can take up to a minute.</p>
+          )}
         </div>
 
         <DialogFooter>

@@ -212,10 +212,11 @@ async function runResync(full: boolean): Promise<void> {
  * Request a catch-up refetch.  Calls coalesce into at most one fetch per
  * RESYNC_MIN_INTERVAL_MS, are skipped while a dataset load is already running
  * or while the tab is hidden, and only refresh the slow-moving satellite stores
- * when `full` is requested (long outages).
+ * when `full` is requested (long outages). `whileHidden` fetches in a hidden tab
+ * too, for a change it would otherwise never catch up on (a restored backup).
  */
-export function requestResync(reason: string, options?: { full?: boolean }): void {
-  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+export function requestResync(reason: string, options?: { full?: boolean; whileHidden?: boolean }): void {
+  if (!options?.whileHidden && typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
   if (options?.full) pendingFull = true;
   if (resyncTimer || resyncInFlight) return; // already scheduled / running — coalesce
 

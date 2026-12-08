@@ -113,6 +113,22 @@ describe('realtimeHealth', () => {
     expect(loadLabels).toHaveBeenCalledTimes(1);
   });
 
+  it('fetches in a hidden tab only when asked to', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      requestResync('hidden');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(loadFromSupabase).not.toHaveBeenCalled();
+
+      requestResync('restored', { full: true, whileHidden: true });
+      await vi.advanceTimersByTimeAsync(1);
+      expect(loadFromSupabase).toHaveBeenCalledTimes(1);
+      expect(loadLabels).toHaveBeenCalledTimes(1);
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
   it('skips a resync while a full app data load is already in flight', async () => {
     loadInFlight = true;
     requestResync('during-load');
