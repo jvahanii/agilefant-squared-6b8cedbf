@@ -32,6 +32,7 @@ import {
   type JobChip,
 } from "@/lib/jobFilters";
 import type { PublishedItem, PublishedPayload } from "@/lib/publicBacklog";
+import { countedFlag } from "@/lib/onboardingSteps";
 
 // Monday 12 October 2026, at noon.
 const NOW = new Date(2026, 9, 12, 12);
@@ -405,12 +406,18 @@ describe("on the public page", () => {
     expect(within(panel()).queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
     chip("Requires Finnish");
     expect(titles()).toEqual(["HUS - Ohjelmistoasiantuntija (Helsinki)"]);
-    expect(window.localStorage.length).toBe(1);
+    // Besides the filters, the page notes once per browser that a public list
+    // was opened (lib/onboardingSteps.ts, 2026-11-26); that flag is not theirs.
+    const keptByFilters = () =>
+      Array.from({ length: window.localStorage.length }, (_, i) => window.localStorage.key(i)).filter(
+        (key) => key !== countedFlag("public_list_opened"),
+      );
+    expect(keptByFilters()).toHaveLength(1);
     fireEvent.click(within(panel()).getByRole("button", { name: "Reset" }));
     expect(titles()).toHaveLength(6);
     expect(pressed("Requires Finnish")).toBe("false");
     expect(within(panel()).queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
-    expect(window.localStorage.length).toBe(0);
+    expect(keptByFilters()).toHaveLength(0);
   });
 
   it("says so when nothing is left, and filters by word within what the chips leave", async () => {

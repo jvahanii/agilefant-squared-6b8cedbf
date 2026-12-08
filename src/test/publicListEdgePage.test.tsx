@@ -66,7 +66,10 @@ describe("the public page", () => {
     cloudflare({ list: list("From Cloudflare"), features: { jobFilters: false }, at: "2026-11-17T09:00:00Z" });
     renderPage();
     expect(await screen.findByText("From Cloudflare")).toBeTruthy();
-    expect(rpc).not.toHaveBeenCalled();
+    // The one call the page may make is counting, once per browser, that a
+    // public list was opened (lib/onboardingSteps.ts, 2026-11-26): no reads.
+    const calls = rpc.mock.calls.map(([name]) => name).filter((name) => name !== "count_onboarding_step");
+    expect(calls).toEqual([]);
     expect(screen.queryByText(/as it was at/)).toBeNull();
   });
 

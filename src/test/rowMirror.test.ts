@@ -2,7 +2,7 @@
  * A load asks only for what changed since the copy the browser has, and reads
  * everything again whenever the merged copy cannot be trusted.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { CHANGES_RETRY_DELAYS_MS, loadOrgRows, rowMirrorTesting, type ChangesRpc, type FullReads, type HyperlinkRow } from "@/store/rowMirror";
 
 const ORG = "org-1";
@@ -26,6 +26,18 @@ const counts = (items: number, backlogRanks: number, boardRanks: number, hyperli
 const none = { items: [], backlogRanks: [], boardRanks: [], hyperlinks: [], deleted: [] };
 
 describe("the organization's rows", () => {
+  // The answers below are dated 5 Nov 2026, and a kept copy older than
+  // MIRROR_MAX_AGE_MS is read in full. With the real clock these tests expired
+  // on 30 Nov, so the clock stays at the day of the answers. Only Date is
+  // faked: the retries and fake-indexeddb keep their real timers.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-05T12:00:00.000Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("are read in full the first time, then only what changed is asked for", async () => {
     const asked: Array<string | null> = [];
     let answer: Awaited<ReturnType<ChangesRpc>> = {
