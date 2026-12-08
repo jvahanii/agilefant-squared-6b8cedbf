@@ -914,9 +914,10 @@ function buildSections(): Section[] {
       content: (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Agilefant² takes <strong className="text-foreground">automatic daily snapshots</strong> of your entire
-            organisation and keeps them for 30 days. You can also create manual backups at any time and restore from
-            any snapshot — either the whole org, selected trees, or individual lists.
+            Agilefant² takes an <strong className="text-foreground">automatic snapshot</strong> of your entire
+            organisation each night it has changed, while someone has opened or changed it in the past week, and keeps
+            the snapshots for 14 days; the newest is always kept. You can also create manual backups at any time and
+            restore from any snapshot — either the whole org, selected trees, or individual lists.
           </p>
           <div className="space-y-2">
             {[
@@ -1316,6 +1317,11 @@ function buildSections(): Section[] {
             <ActionRow action="Import" how="Connect Gmail, search your job alerts, and choose which postings become items in which list, rating each one from one to five stars as you go." labelWidth="sm:w-40" />
             <ActionRow action="Schedule" how="Run the same search on a schedule, so new postings arrive by themselves." labelWidth="sm:w-40" />
             <ActionRow action="Closed ads" how="Check the imported postings for ads that have closed, and clear them away." labelWidth="sm:w-40" />
+            <ActionRow
+              action="Copy a public list"
+              how="On a public list of job ads, Copy this list to my account puts the list in your own account, with a My jobs tree beside it in a new account. New ads are added at the top within an hour of appearing on the public list; nothing in your copy is ever removed or changed by it, so move, mirror, edit or delete the ads freely. When nobody has opened the account for a week, new ads wait and arrive all at once when someone does."
+              labelWidth="sm:w-40"
+            />
           </div>
           <FullGuideLink href="/user-guide/job-ads">Read the full job ad import guide</FullGuideLink>
         </div>

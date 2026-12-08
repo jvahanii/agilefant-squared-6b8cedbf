@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { toast } from "@/hooks/use-toast";
-import { ALREADY_HERE, claimSync, copyPublishedList, fillCopies, takeListToCopy, useListCopyStore } from "@/lib/listCopy";
+import { ALREADY_HERE, claimSync, copyPublishedList, fillCopies, takeListToCopy, useCopiedListsStore, useListCopyStore } from "@/lib/listCopy";
 import { useAppStore } from "@/store/appStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { starterShape } from "@/components/listPanel/startPresets";
@@ -52,8 +52,11 @@ const ads = (n: number) => `${n} ${n === 1 ? "ad" : "ads"}`;
 
 /**
  * Copies of public lists, in the signed-in app (see lib/listCopy.ts): makes
- * the copy a visitor asked for on a public page, and once an hour brings the
- * organisation's copies their lists' new items.
+ * the copy a visitor asked for on a public page, and once an hour asks for the
+ * organisation's copies' new items. The server adds those by itself too, so
+ * here that mostly tells it the account is in use (which also decides whether
+ * it gets a nightly backup), and catches up a copy the server had paused
+ * because nobody had opened or changed the account for 7 days.
  */
 export function usePublishedListCopies(orgId: string | null, loaded: boolean): void {
   useEffect(() => {
@@ -71,6 +74,8 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
       copyPublishedList(token, orgId)
         .then(async (res) => {
           if (cancelled) return opened();
+          // The note above a copied list (listPanel/CopiedListNote.tsx) asks again.
+          useCopiedListsStore.getState().invalidate();
           let added = res.added;
           // Beside the ads, a tree for the applications (lib/jobApplicationsTree.ts).
           // Without it the copy still stands, so a failure is only logged.
@@ -94,8 +99,8 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
             description: res.existing
               ? added > 0
                 ? `${ads(added)} added since you copied it.`
-                : "Its new ads are added as they are published."
-              : `${ads(added)} copied. New ads are added as they are published, and nothing you work on is removed.`,
+                : "New ads are added at the top within an hour of being published."
+              : `${ads(added)} copied. New ads are added at the top within an hour of being published, and nothing in your copy is ever removed or changed.`,
           });
         })
         .catch((e: Error) => {
@@ -110,6 +115,7 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
       fillCopies(orgId)
         .then(async (added) => {
           if (cancelled || added === 0) return;
+          useCopiedListsStore.getState().invalidate();
           await useAppStore.getState().loadFromSupabase();
           toast({ title: `${ads(added)} added to your copied lists` });
         })

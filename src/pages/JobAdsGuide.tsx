@@ -21,6 +21,7 @@ const SECTIONS = [
   { id: "deadlines", title: "Application deadlines" },
   { id: "scheduling", title: "Scheduled imports" },
   { id: "closed-ads", title: "Checking for closed ads" },
+  { id: "copying-a-list", title: "Copying a public job list" },
   { id: "troubleshooting", title: "Troubleshooting" },
 ] as const;
 
@@ -600,6 +601,33 @@ export default function JobAdsGuide() {
           &ldquo;fluent Finnish&rdquo; is among the jobs it shows, and one written in Finnish that says Finnish is
           not needed is not. An ad that says nothing about languages is judged by the language it is written in,
           and an ad that could not be read by the language of its name.
+        </P>
+      </Section>
+
+      <Section id="copying-a-list" title="Copying a public job list">
+        <P>
+          A public list of job ads can be had in your own account without importing anything: <Em>Copy this list to
+          my account</Em> on the public page takes you to sign up, or straight into the app when you are signed in,
+          and the list is copied into your account. A new account
+          also gets a <Em>My jobs</Em> tree beside it, with lists for <Em>Apply to these</Em>,{" "}
+          <Em>Applied, waiting</Em>, <Em>Ongoing processes</Em> and <Em>Rejected</Em>, ratings on.
+        </P>
+        <P>The copy keeps itself up to date:</P>
+        <Ul>
+          <li>new ads on the public list are added at the top of your copy within an hour, in the public list's order;</li>
+          <li>
+            nothing already in your copy is ever removed or changed by it: when the public list's owner moves a
+            closed ad away, your copy keeps it, and what you mark, edit, move, mirror or delete stays as you left it;
+          </li>
+          <li>an ad you delete from your copy is not added again;</li>
+          <li>
+            when nobody has opened the account for a week, new ads wait; they arrive all at once the next time
+            someone does.
+          </li>
+        </Ul>
+        <P>
+          A note above the copied list links to the public list and says when its latest new ads came. Its{" "}
+          <Code>×</Code> hides it for that list.
         </P>
       </Section>
 

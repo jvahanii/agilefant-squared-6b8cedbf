@@ -101,7 +101,8 @@ export function BackupsCard() {
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            Automatic daily snapshots kept for 30 days. You can also create manual backups.
+            A snapshot each night the organisation changed, while someone uses it; kept 14 days, the newest always. You
+            can also back up by hand.
           </p>
           <Button size="sm" onClick={handleCreate} disabled={creating || !activeOrgId}>
             {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}

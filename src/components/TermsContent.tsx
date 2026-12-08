@@ -15,7 +15,7 @@
  */
 import type { ReactNode } from "react";
 
-export const TERMS_LAST_UPDATED = "16 November 2026";
+export const TERMS_LAST_UPDATED = "8 December 2026";
 export const PRIVACY_CONTACT = "jvahanii@gmail.com";
 
 /** The outside services that handle personal data for Agilefant², and where. */
@@ -36,10 +36,11 @@ export const RETENTION: ReadonlyArray<{ what: string; kept: string }> = [
   { what: "Your organisation's content: items, lists, logged time", kept: "Until the organisation deletes it, or is deleted" },
   { what: "Change history (who changed what)", kept: "90 days" },
   { what: "Deleted items, kept so you can undo", kept: "7 days" },
-  { what: "Backups", kept: "14 days; an organisation that no longer changes keeps its newest one" },
+  { what: "Backups", kept: "14 days; an organisation that no longer changes, or that nobody uses, keeps its newest one" },
   { what: "A deleted organisation's remaining data and backups", kept: "14 days after deletion" },
   { what: "Server logs (IP address, browser)", kept: "About a week" },
   { what: "Days you opened the app in your account's first 30 days", kept: "Until you delete your account" },
+  { what: "When your organisation was last opened", kept: "Until the organisation is deleted; each opening replaces the last" },
 ];
 
 const link = "text-primary underline underline-offset-2";
@@ -119,6 +120,12 @@ export function TermsContent() {
           <strong>Steps into Agilefant:</strong> that a public list, the try-out page, sign-in or sign-up was opened,
           counted once per browser with nothing that says who you are; and, for the first 30 days of your account,
           on which days you opened the app. We use these counts to see whether new users find their way in.
+        </li>
+        <li>
+          <strong>When your organisation was last opened:</strong> one date for the whole organisation, noted at most
+          twice a day when one of its members opens the app. It tells whether the organisation is in use: one that
+          nobody has opened or changed for a week gets no nightly backup, and its copied lists get their new items
+          when someone next opens it.
         </li>
         <li>
           <strong>In your browser:</strong> the sign-in cookies Clerk needs, a note of which of those steps were

@@ -37,6 +37,7 @@ import { countNodes, takeTriedList } from "@/lib/tryList";
 import { hasListToCopy, useListCopyStore } from "@/lib/listCopy";
 import { toast } from "@/hooks/use-toast";
 import { ListHeader, ResultsHeader } from "./listPanel/ListHeader";
+import { CopiedListNote } from "./listPanel/CopiedListNote";
 import { FilterResultsList, SearchResultsList } from "./listPanel/SearchResults";
 import { useItemSearch, type SearchResult } from "./listPanel/useItemSearch";
 import { useListFilters } from "./listPanel/useListFilters";
@@ -673,17 +674,20 @@ export function WorkItemTreePanel() {
         ) : (
         <>
         {!isSearchMode && !isFilterMode && selectedBacklogId && selectedTreeId ? (
-          <ListHeader
-            backlogId={selectedBacklogId}
-            treeId={selectedTreeId}
-            backlogIdSet={backlogIdSet}
-            allBacklogIds={allBacklogIds}
-            isScrambled={isScrambled}
-            itemCount={rootWorkItems.length}
-            snoozedItemIds={snoozedItemIds}
-            view={{ mode: viewMode, set: setViewMode, boardsVisible, timelineAvailable, showTimeline }}
-            onAdd={addFromHeader}
-          />
+          <>
+            <ListHeader
+              backlogId={selectedBacklogId}
+              treeId={selectedTreeId}
+              backlogIdSet={backlogIdSet}
+              allBacklogIds={allBacklogIds}
+              isScrambled={isScrambled}
+              itemCount={rootWorkItems.length}
+              snoozedItemIds={snoozedItemIds}
+              view={{ mode: viewMode, set: setViewMode, boardsVisible, timelineAvailable, showTimeline }}
+              onAdd={addFromHeader}
+            />
+            <CopiedListNote listId={selectedBacklogId} />
+          </>
         ) : isSearchMode ? (
           <ResultsHeader title="Search results" count={search.results?.length ?? 0} />
         ) : (

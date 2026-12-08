@@ -17,7 +17,7 @@ vi.mock("@/hooks/use-toast", () => ({ toast: (...args: unknown[]) => toast(...ar
 const addApplicationsTree = vi.fn(async () => "apps");
 vi.mock("@/lib/jobApplicationsTree", () => ({ addApplicationsTree: (...args: unknown[]) => addApplicationsTree(...(args as [])) }));
 
-import { claimSync, hasListToCopy, PENDING_COPY_HOURS, PENDING_COPY_KEY, rememberListToCopy, SYNC_EVERY_MS, takeListToCopy, useListCopyStore } from "@/lib/listCopy";
+import { claimSync, hasListToCopy, PENDING_COPY_HOURS, PENDING_COPY_KEY, rememberListToCopy, SYNC_EVERY_MS, takeListToCopy, useCopiedListsStore, useListCopyStore } from "@/lib/listCopy";
 import { usePublishedListCopies } from "@/hooks/usePublishedListCopies";
 import { useAppStore } from "@/store/appStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
@@ -91,7 +91,18 @@ describe("in the app", () => {
     // Ratings, and deadlines when copied, were switched on: shown without a reload.
     expect(loadSettings).toHaveBeenCalledWith(ORG);
     expect(toast.mock.calls[0][0]).toMatchObject({ title: "The list is in your account" });
-    expect(toast.mock.calls[0][0].description).toMatch(/^12 ads copied\. New ads are added/);
+    expect(toast.mock.calls[0][0].description).toBe(
+      "12 ads copied. New ads are added at the top within an hour of being published, and nothing in your copy is ever removed or changed.",
+    );
+  });
+
+  it("has the note above copied lists ask again once the copy is made", async () => {
+    useCopiedListsStore.setState({ orgId: ORG, byList: {}, stale: false });
+    rememberListToCopy(TOKEN);
+    rpc.mockResolvedValue({ data: { treeId: "t", backlogId: "b", added: 12, existing: false }, error: null });
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(useCopiedListsStore.getState().stale).toBe(true);
   });
 
   it("fills a long list in batches, each within the database's limit for one request", async () => {
@@ -331,5 +342,89 @@ describe("the batch migration (20261117090000)", () => {
     expect(code).toContain("REVOKE EXECUTE ON FUNCTION public.add_new_published_items(uuid, jsonb, integer) FROM PUBLIC, anon, authenticated");
     expect(code).toContain("GRANT EXECUTE ON FUNCTION public.sync_published_list_copies(uuid, integer) TO authenticated, service_role");
     expect(code.match(/TO anon/g)).toBeNull();
+  });
+});
+
+describe("copies kept up to date by the server (20261208090000)", () => {
+  const code = readFileSync(join(process.cwd(), "supabase/migrations/20261208090000_copies_kept_up_to_date.sql"), "utf8").replace(/--[^\n]*/g, "");
+
+  it("still never removes or changes an item already in a copy", () => {
+    expect(code).not.toMatch(/DELETE\s+FROM\s+public\.work_items/i);
+    expect(code).not.toMatch(/UPDATE\s+public\.work_items/i);
+    expect(code).not.toMatch(/DELETE\s+FROM\s+public\.published_list_copy_items/i);
+    expect(code).toMatch(/INSERT INTO public\.work_items/);
+  });
+
+  it("adds new ads every hour, on the hour, above everything in a complete copy", () => {
+    expect(code).toContain("cron.schedule('copy-new-ads', '0 * * * *', 'SELECT public.sync_all_published_list_copies()')");
+    expect(code).toContain("_at_top := _copy.filled_at IS NOT NULL");
+    expect(code).toContain("THEN _edge - count(*) OVER () - 1 + row_number() OVER (ORDER BY c.pos)");
+  });
+
+  it("serves only accounts in use: made, opened, changed by a person or copied into in the last 7 days", () => {
+    expect(code.match(/public\.organization_in_use\(c\.organization_id\)/g)?.length).toBe(2);
+    const inUse = code.slice(code.indexOf("FUNCTION public.organization_in_use"), code.indexOf("REVOKE EXECUTE ON FUNCTION public.organization_in_use"));
+    expect(inUse.match(/> now\(\) - interval '7 days'/g)?.length).toBe(4);
+    expect(inUse).toContain("c.user_id IS NOT NULL");
+    expect(code).toContain("REVOKE EXECUTE ON FUNCTION public.organization_in_use(uuid) FROM PUBLIC, anon, authenticated");
+  });
+
+  it("notes an account as opened when a member's app checks for new ads, at most every 12 hours", () => {
+    const sync = code.slice(code.indexOf("FUNCTION public.sync_published_list_copies"), code.indexOf("FUNCTION public.sync_all_published_list_copies"));
+    expect(sync).toContain("_uid IS NULL OR NOT public.is_member_of(_uid, _organization_id)");
+    expect(sync).toContain("u.opened_at > now() - interval '12 hours'");
+    expect(sync).toContain("INSERT INTO public.organization_use");
+    expect(code).toContain("ALTER TABLE public.organization_use ENABLE ROW LEVEL SECURITY");
+    expect(code).toContain("REVOKE ALL ON public.organization_use FROM PUBLIC, anon, authenticated");
+  });
+
+  it("backs up no account that is not in use", () => {
+    const backup = code.slice(code.indexOf("FUNCTION public.create_organization_backup_if_changed"));
+    expect(backup).toMatch(/BEGIN\s+IF NOT public\.organization_in_use\(_org_id\) THEN\s+RETURN NULL;/);
+    expect(code).toContain("GRANT EXECUTE ON FUNCTION public.create_organization_backup_if_changed(uuid) TO service_role");
+  });
+
+  it("fills the copies made before it once, in use or not", () => {
+    expect(code).toMatch(/FOR _id, _token IN SELECT c\.id, c\.token FROM public\.published_list_copies c ORDER BY c\.created_at LOOP/);
+    expect(code).toContain("EXIT WHEN public.add_new_published_items(_id, _payload, 500) < 500;");
+  });
+
+  it("runs the hourly job for the server only, and shows the note's facts to members", () => {
+    expect(code).toContain("REVOKE EXECUTE ON FUNCTION public.sync_all_published_list_copies(integer, interval) FROM PUBLIC, anon, authenticated");
+    expect(code).toContain("auth.role() = 'service_role'");
+    expect(code).toContain("REVOKE EXECUTE ON FUNCTION public.list_copies_in_organization(uuid) FROM PUBLIC, anon");
+    expect(code).toContain("GRANT EXECUTE ON FUNCTION public.list_copies_in_organization(uuid) TO authenticated, service_role");
+    expect(code.match(/TO anon/g)).toBeNull();
+  });
+
+  it("does not count ads as they arrived as a change worth a backup", () => {
+    expect(code).toContain("w.changed_at <= m.received_at");
+    expect(code).toContain("h.changed_at <= m.received_at");
+    expect(code).toContain("r.changed_at <= m.received_at");
+  });
+});
+
+describe("the copied lists the note is shown for", () => {
+  beforeEach(() => useCopiedListsStore.setState({ orgId: null, byList: {}, stale: false }));
+
+  it("are asked for by organisation and kept by list", async () => {
+    rpc.mockResolvedValue({ data: [{ copied_list_id: "b", public_token: TOKEN, last_received_at: null }], error: null });
+    await useCopiedListsStore.getState().load(ORG);
+    expect(rpc).toHaveBeenCalledWith("list_copies_in_organization", { _organization_id: ORG });
+    expect(useCopiedListsStore.getState().byList).toEqual({ b: { listId: "b", token: TOKEN, lastReceivedAt: null } });
+  });
+
+  it("are none when the question fails, and an answer for another organisation is dropped", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "Not a member of this organisation" } });
+    await useCopiedListsStore.getState().load(ORG);
+    expect(useCopiedListsStore.getState()).toMatchObject({ orgId: ORG, byList: {} });
+
+    let answer!: (v: unknown) => void;
+    rpc.mockReturnValue(new Promise((r) => (answer = r)));
+    const late = useCopiedListsStore.getState().load("org-2");
+    useCopiedListsStore.setState({ orgId: ORG });
+    answer({ data: [{ copied_list_id: "x", public_token: TOKEN, last_received_at: null }], error: null });
+    await late;
+    expect(useCopiedListsStore.getState().byList).toEqual({});
   });
 });

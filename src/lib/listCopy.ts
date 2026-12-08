@@ -9,6 +9,15 @@ import { supabase } from "@/integrations/supabase/client";
  * The public page cannot know who is signed in (it is served without Clerk),
  * so the copy is asked for there and made in the app: the link is remembered
  * in this browser until the app, signed in, picks it up.
+ *
+ * Since 2026-12-08 (migration 20261208090000) the server brings every copy
+ * its new ads each hour, at the top of the list, whether or not anyone has the
+ * app open; it pauses for an account nobody has opened or changed for 7 days.
+ * The app's own hourly check below is what tells the server the account is in
+ * use, and it catches up a paused copy the moment someone opens the account
+ * again.
+ * Only additions ever travel: nothing already in a copy is removed or
+ * changed, whatever happens to the public list.
  */
 export const PENDING_COPY_KEY = "agilefant.pendingListCopy";
 /** A request older than this is dropped: the visitor has moved on. */
@@ -110,3 +119,53 @@ export async function fillCopies(orgId: string): Promise<number> {
   }
   return total;
 }
+
+/** A list in the organisation that is a copy of a public list. */
+export interface CopiedList {
+  /** The copy: a list of this organisation. */
+  listId: string;
+  /** The public list it comes from, at /p/<token>. */
+  token: string;
+  /** When its newest ads arrived; null until some arrive after it was copied. */
+  lastReceivedAt: string | null;
+}
+
+/** The organisation's copied lists (migration 20261208090000): for members and superusers. */
+export async function listCopiesInOrganization(orgId: string): Promise<CopiedList[]> {
+  const { data, error } = await supabase.rpc("list_copies_in_organization" as never, { _organization_id: orgId } as never);
+  if (error) throw new Error(error.message);
+  const rows = (Array.isArray(data) ? data : []) as { copied_list_id: string; public_token: string; last_received_at: string | null }[];
+  return rows.map((r) => ({ listId: r.copied_list_id, token: r.public_token, lastReceivedAt: r.last_received_at }));
+}
+
+interface CopiedListsState {
+  /** The organisation the lists are for, from the moment they are asked for. */
+  orgId: string | null;
+  byList: Record<string, CopiedList>;
+  /** A copy was made or new ads came: asked for again the next time they are shown. */
+  stale: boolean;
+  load: (orgId: string) => Promise<void>;
+  invalidate: () => void;
+}
+
+/**
+ * The copied lists of the organisation in view, for the note above each one
+ * (listPanel/CopiedListNote.tsx). Asked for once per organisation, and again
+ * after a copy or new ads, only where the note is on screen.
+ */
+export const useCopiedListsStore = create<CopiedListsState>((set, get) => ({
+  orgId: null,
+  byList: {},
+  stale: false,
+  invalidate: () => set({ stale: true }),
+  load: async (orgId) => {
+    set(get().orgId === orgId ? { stale: false } : { orgId, byList: {}, stale: false });
+    try {
+      const lists = await listCopiesInOrganization(orgId);
+      if (get().orgId !== orgId) return;
+      set({ byList: Object.fromEntries(lists.map((l) => [l.listId, l])) });
+    } catch {
+      // Without the answer no note is shown; the lists work as before.
+    }
+  },
+}));
