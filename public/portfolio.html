@@ -30,7 +30,7 @@ body{margin:0} img{max-width:100%}
   --fant: #ff6aa9;          /* hot pink accent */
   --fant-ink: #3b0a26;      /* text on the accent */
   --link: #3a1230;
-  --live: #1f9d5a;          /* status only: live, next */
+  --live: #f7a3c8;          /* status (live, next): a lighter pink */
   --hero-a: #ffe0ee;        /* intro wash: blush to pink lilac */
   --hero-b: #f4d2f1;
   --tint: 14%;              /* how much of an app's colour tints its panel */
@@ -56,14 +56,14 @@ body{margin:0} img{max-width:100%}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #1c0c17; --surface: #2a1423; --ink: #fbe9f1; --muted: #d3a9bf; --hero-a: #401733; --hero-b: #2c1342; --tint: 16%;
-    --line: #4b2541; --fant: #ff6aa9; --fant-ink: #3b0a26; --link: #fbe9f1; --live: #4ad48a;
+    --line: #4b2541; --fant: #ff6aa9; --fant-ink: #3b0a26; --link: #fbe9f1; --live: #ffb8d6;
     --c-piharadikaali: #d264b0; --c-jql: #c993ad;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #1c0c17; --surface: #2a1423; --ink: #fbe9f1; --muted: #d3a9bf; --hero-a: #401733; --hero-b: #2c1342; --tint: 16%;
-  --line: #4b2541; --fant: #ff6aa9; --fant-ink: #3b0a26; --link: #fbe9f1; --live: #4ad48a;
+  --line: #4b2541; --fant: #ff6aa9; --fant-ink: #3b0a26; --link: #fbe9f1; --live: #ffb8d6;
     --c-piharadikaali: #d264b0; --c-jql: #c993ad;
   color-scheme: dark;
 }
@@ -311,7 +311,7 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .ws-log li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.75rem; align-items: baseline; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
 .ws-log li b { font-family: var(--display); font-weight: 700; }
 .ws-log li span { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
-.ws-log li.next b { color: var(--live); }
+.ws-log li.next b { justify-self: start; color: var(--fant-ink); background: var(--live); padding: 0.1rem 0.6rem; border-radius: 999px; }
 .quote-feature {
   margin: 0; display: grid; gap: 0.6rem; padding: 1.75rem 2rem; border-radius: 20px;
   background: var(--fant); color: var(--fant-ink);
@@ -340,7 +340,7 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .mbody p { margin: 0; }
 .mmeta { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .mvol { font-weight: 500; color: var(--fant-ink); background: var(--fant); padding: 0.1rem 0.45rem; border-radius: 4px; }
-.mnext { color: var(--live); font-weight: 500; }
+.mnext { color: var(--fant-ink); background: var(--live); padding: 0.1rem 0.5rem; border-radius: 999px; font-weight: 500; }
 .mcard h3 { font-size: 1.15rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
 .mcard h3 a { text-decoration: none; }
 .mcard h3 a:hover { text-decoration: underline; text-decoration-color: var(--fant); background: none; color: inherit; }
@@ -416,7 +416,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
     <div class="intro-text">
       <p class="eyebrow">Finland · Agilefant.org</p>
       <h1>Jarno Vähäniitty</h1>
-      <p class="lede">I build software for how people, teams and organizations plan and work, and tools I want for myself, like a calmer YouTube and an auto-editor for my skate footage. I also run CollabAI workshops, where people who aren't developers learn to build real apps together with AI. The workshops follow Marko Taipale's book <a href="https://leanpub.com/collabai"><cite>CollabAI: AI Teamwork in Practice</cite></a>.</p>
+      <p class="lede">I build software for how people, teams and organizations plan and work, and tools I want for myself, like a calmer YouTube and an auto-editor for my skate footage. I also run CollabAI workshops, where people who aren't developers learn to build real apps with AI. The workshops follow Marko Taipale's book <a href="https://leanpub.com/collabai"><cite>CollabAI: AI Teamwork in Practice</cite></a>.</p>
       <p class="callout"><b>Built by non-developers.</b> Apart from Agilefant², every app on this page was made by participants in my CollabAI workshops, and <b>more than 100 people</b> have taken part so far.</p>
       <ul class="contact">
         <li><a href="https://github.com/jvahanii">github.com/jvahanii</a></li>
