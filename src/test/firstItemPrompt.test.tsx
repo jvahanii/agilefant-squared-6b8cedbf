@@ -50,13 +50,14 @@ vi.mock("@/integrations/supabase/client", () => {
 import { WorkItemTreePanel } from "@/components/WorkItemTreePanel";
 import { firstList } from "@/components/listPanel/firstList";
 import { itemLines, MAX_PASTED_ITEMS } from "@/components/listPanel/itemLines";
-import { gettingStartedSteps, NEW_ORG_DAYS } from "@/components/listPanel/startSteps";
+import { findJobsTree, gettingStartedSteps, NEW_ORG_DAYS } from "@/components/listPanel/startSteps";
+import { APPLICATIONS } from "@/lib/jobApplicationsTree";
 import { toIsoDate } from "@/lib/deadlineFormat";
 import { useAppStore } from "@/store/appStore";
 import { useOrgStore } from "@/store/orgStore";
 import { starterContent } from "@/store/starterContent";
 import { scopeMockDataToOrganization } from "@/store/sync/writes";
-import type { WorkItem } from "@/types/models";
+import type { Backlog, BacklogTree, WorkItem } from "@/types/models";
 import { saveTryList, TRY_LIST_KEY, type TryItem } from "@/lib/tryList";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { starterShape } from "@/components/listPanel/startPresets";
@@ -296,6 +297,88 @@ describe("the getting-started steps", () => {
     renderPanel();
     expect(screen.getByRole("heading", { name: "That's the basics" })).toBeTruthy();
     expect(screen.getByText("3 of 3 done")).toBeTruthy();
+  });
+});
+
+describe("the getting-started steps of an account made from the job list", () => {
+  const today = new Date(2026, 11, 11);
+  const ADS = `${ORG}::bt-ads`;
+  const OPEN = `${ORG}::bl-open`;
+  const JOBS = `${ORG}::bt-jobs`;
+  const jobLists = APPLICATIONS.lists.map((name, i) => ({
+    id: `${ORG}::bl-job${i}`, name, parentId: null, childrenIds: [], treeId: JOBS, rank: i, ratingsEnabled: true,
+  }));
+  const [APPLY, APPLIED] = jobLists.map((l) => l.id);
+  const backlogs = Object.fromEntries(
+    [{ id: OPEN, name: "Open jobs", parentId: null, childrenIds: [], treeId: ADS, rank: 0, ratingsEnabled: true }, ...jobLists]
+      .map((l) => [l.id, l]),
+  ) as never as Record<string, Backlog>;
+  const backlogTrees = {
+    [ADS]: { id: ADS, name: "Job ads", rank: 0, rootBacklogIds: [OPEN] },
+    // Listed out of order: the steps go by the lists' ranks.
+    [JOBS]: { id: JOBS, name: APPLICATIONS.tree, rank: 1, rootBacklogIds: [...jobLists.map((l) => l.id)].reverse() },
+  } as never as Record<string, BacklogTree>;
+  const jobs = findJobsTree(backlogTrees, backlogs)!;
+  const ad = (id: string, extra: Partial<WorkItem> = {}) =>
+    ({
+      id: `${ORG}::${id}`, title: id, status: "not_started", parentId: null, childrenIds: [],
+      backlogAssignments: { [ADS]: OPEN }, ranks: { [OPEN]: 0 }, organizationId: ORG,
+      createdOn: toIsoDate(new Date()), ...extra,
+    }) as unknown as WorkItem;
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("are found by the My jobs tree, its lists in their order", () => {
+    expect(jobs.treeId).toBe(JOBS);
+    expect(jobs.lists.map((l) => l.name)).toEqual([...APPLICATIONS.lists]);
+    expect(findJobsTree(starter.backlogTrees, starter.backlogs)).toBeNull();
+  });
+
+  it("are a job search's: find, rate, pick, move along", () => {
+    expect(gettingStartedSteps([ad("a", { createdOn: "2026-12-10" })], today, jobs)).toEqual([
+      { key: "find", done: false },
+      { key: "rate", done: false },
+      { key: "pick", done: false },
+      { key: "advance", done: false },
+    ]);
+  });
+
+  it("tick off as ads are rated and moved into the lists", () => {
+    const rated = gettingStartedSteps([ad("a", { rating: 4 })], today, jobs)!;
+    expect(rated.filter((s) => s.done).map((s) => s.key)).toEqual(["find", "rate"]);
+
+    const picked = gettingStartedSteps([ad("a", { backlogAssignments: { [JOBS]: APPLY } })], today, jobs)!;
+    expect(picked.filter((s) => s.done).map((s) => s.key)).toEqual(["find", "pick"]);
+
+    const along = gettingStartedSteps([ad("a", { rating: 5, backlogAssignments: { [JOBS]: APPLIED } })], today, jobs)!;
+    expect(along.every((s) => s.done)).toBe(true);
+  });
+
+  it("leave out moving along when the tree has a single list", () => {
+    const one = { ...jobs, lists: jobs.lists.slice(0, 1) };
+    expect(gettingStartedSteps([ad("a")], today, one)?.map((s) => s.key)).toEqual(["find", "rate", "pick"]);
+  });
+
+  it("show in the panel with the lists' own names", () => {
+    seed({
+      workItems: { [`${ORG}::a`]: ad("a") },
+      backlogs,
+      backlogTrees,
+      selectedTreeId: ADS,
+      selectedBacklogIds: [OPEN],
+    });
+    renderPanel();
+    expect(screen.getByRole("heading", { name: "Your job search" })).toBeTruthy();
+    expect(screen.getByText("0 of 4 done")).toBeTruthy();
+    expect(screen.getByText("Find jobs that interest you")).toBeTruthy();
+    expect(screen.getByText("Rate them with stars")).toBeTruthy();
+    expect(screen.getByText("Move the best ones to “Apply to these”")).toBeTruthy();
+    expect(
+      screen.getByText(/Drag it on to “Applied, waiting”, “Ongoing processes” or “Rejected” as the application goes/),
+    ).toBeTruthy();
+    expect(screen.queryByText("Add a few more items")).toBeNull();
   });
 });
 
