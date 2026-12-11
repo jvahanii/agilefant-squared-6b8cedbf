@@ -289,11 +289,19 @@ export function handleDrop(
   });
 }
 
-/** The answer to the cross-tree question: "move" leaves the source tree, anything else mirrors. */
+/**
+ * The answer to the cross-tree question: "move" leaves the source tree, anything else mirrors.
+ *
+ * A move is one save, as from the Move to list dialog. It used to be two, the
+ * new list added and then the old one taken away, and the live update of the
+ * first arrived after the second had been made on the page: the item came
+ * back to the list it had left, and stayed there whenever the second save did
+ * not get through (seen on 2026-12-11 with job ads dragged out of a copied list).
+ */
 export function answerCrossTree(question: PendingCrossTreeDrop, answer: string) {
   const { workItemIds, targetBacklogId, targetTreeId, sourceTreeId } = question;
+  const strategy = answer === "move" ? "move" : "mirror";
   store().runBulk(() => {
-    store().moveWorkItemsToBacklog(workItemIds, targetBacklogId, targetTreeId);
-    if (answer === "move") workItemIds.forEach((id) => store().removeWorkItemFromTree(id, sourceTreeId));
+    store().moveWorkItemsToBacklog(workItemIds, targetBacklogId, targetTreeId, strategy, strategy === "move" ? sourceTreeId : undefined);
   });
 }
