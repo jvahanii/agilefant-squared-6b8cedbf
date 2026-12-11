@@ -38,6 +38,94 @@ const SCALES = [
   },
 ] as const;
 
+/**
+ * The public list of open jobs (2026-12-11): ads gathered from the job boards
+ * into one list anyone can browse, and copy into an account of their own,
+ * which then gets a My jobs tree for its applications (lib/listCopy.ts,
+ * lib/jobApplicationsTree.ts). If the list is ever published under a new
+ * link, change it here.
+ */
+const JOB_LIST_PATH = "/p/kfcck8RV3OqcD2zJcCyv4sAiG3uHARKi";
+
+const JOB_HUNT_STEPS = [
+  {
+    title: "Every board in one list",
+    body: "Browse open jobs from Indeed, Jobly, Duunitori, LinkedIn and more. Filter by board, by whether Finnish is required, by trainee and junior roles, or by ads found this week. No account needed.",
+  },
+  {
+    title: "Copy it to your account",
+    body: "One click, free. New ads arrive at the top within an hour, or at once with Refresh now, and nothing you have marked, edited or moved is ever changed by the copy.",
+  },
+  {
+    title: "Rate and sort",
+    body: "Give each job one to five stars. Your copy opens soonest deadline first, best rated first within the same day.",
+  },
+  {
+    title: "Follow every application",
+    body: "A My jobs tree comes ready with Apply to these, Applied, waiting, Ongoing processes and Rejected. Drag a job along as it goes.",
+  },
+] as const;
+
+const JOB_LISTS = ["Apply to these", "Applied, waiting", "Ongoing processes", "Rejected"] as const;
+
+/** Made-up employers: the picture must not look like anyone's real application. */
+const JOB_ROWS: ReadonlyArray<{ title: string; due: string; stars: number; selected?: boolean }> = [
+  { title: "Northwind Oy – Product Owner (Helsinki)", due: "12/15", stars: 5, selected: true },
+  { title: "Aalto Robotics – Software Developer (Espoo)", due: "12/18", stars: 4 },
+  { title: "Kide Health – UX Designer (Tampere)", due: "12/18", stars: 3 },
+  { title: "Saimaa Logistics – Data Analyst (remote)", due: "01/09", stars: 4 },
+  { title: "Pohjola Energy – Project Manager (Oulu)", due: "01/12", stars: 2 },
+];
+
+/** The same still as the hero's, of a job search: the My jobs lists, one of them open, rated by stars. */
+function JobHuntPicture() {
+  return (
+    <div
+      className="overflow-hidden rounded-lg border border-foreground/15 bg-background text-left text-[13px] shadow-[0_1px_0_hsl(var(--foreground)/0.04),0_24px_48px_-24px_hsl(var(--foreground)/0.25)]"
+      aria-hidden="true"
+    >
+      <div className="grid sm:grid-cols-[10rem_minmax(0,1fr)]">
+        <div className="hidden border-r bg-card/60 py-2 sm:block">
+          <p className="px-4 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground">JOB ADS</p>
+          <p className="mx-1.5 truncate rounded px-2 py-[3px] pl-6">Open jobs</p>
+          <p className="mt-1 px-4 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground">MY JOBS</p>
+          {JOB_LISTS.map((name) => (
+            <p
+              key={name}
+              className={`mx-1.5 truncate rounded px-2 py-[3px] pl-6 ${name === "Apply to these" ? "bg-accent font-medium text-accent-foreground" : ""}`}
+            >
+              {name}
+            </p>
+          ))}
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-end justify-between gap-3 px-3 pb-2 pt-2.5">
+            <div>
+              <p className="text-base font-semibold leading-tight">Apply to these</p>
+              <p className="text-xs text-muted-foreground">{JOB_ROWS.length} items</p>
+            </div>
+            <span className="rounded-md border bg-card px-2 py-0.5 text-xs text-primary">Deadline, then rating ★</span>
+          </div>
+          <div className="pb-2">
+            {JOB_ROWS.map((row, i) => (
+              <div key={row.title} className={`flex items-center gap-2 py-[5px] pl-3 pr-3 ${row.selected ? "bg-accent" : ""}`}>
+                <span className="w-4 shrink-0 text-right tabular-nums text-muted-foreground">{i + 1}</span>
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STATUS.notStarted }} />
+                <span className="shrink-0 tracking-tight">
+                  <span className="text-primary">{"★".repeat(row.stars)}</span>
+                  <span className="text-muted-foreground/40">{"★".repeat(5 - row.stars)}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{row.due}</span>
+                <span className="min-w-0 truncate">{row.title}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type Feature = { title: string; body: string; keys?: readonly string[] };
 
 const FEATURE_GROUPS: ReadonlyArray<{ name: string; lead: string; features: readonly Feature[] }> = [
@@ -310,6 +398,9 @@ export default function Landing() {
             <a href="#features" className="hidden text-muted-foreground hover:text-foreground sm:inline">
               Features
             </a>
+            <a href="#job-hunt" className="hidden text-muted-foreground hover:text-foreground sm:inline">
+              Job hunt
+            </a>
             <a href="#pricing" className="hidden text-muted-foreground hover:text-foreground sm:inline">
               Pricing
             </a>
@@ -381,6 +472,45 @@ export default function Landing() {
                 <p className="mt-2 text-muted-foreground">{body}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* One use, told in full (2026-12-11): a job search, from the public
+            list of open jobs to a My jobs tree of applications. */}
+        <section id="job-hunt" className="scroll-mt-14 border-t bg-muted/40">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+            <SectionHead title="Job hunting? Keep the whole search in one place.">
+              Open jobs from the major job boards, mostly in Finland, gathered into one public list. Browse it as it is,
+              or copy it into a free account to rate the ads, keep the best and follow every application through.
+            </SectionHead>
+            <div className="mt-14 grid gap-10 lg:grid-cols-12 lg:items-start">
+              <ol className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:col-span-5">
+                {JOB_HUNT_STEPS.map(({ title, body }, i) => (
+                  <li key={title}>
+                    <p className="font-mono text-sm text-primary">{String(i + 1).padStart(2, "0")}</p>
+                    <h3 className="mt-1 font-semibold">{title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
+                  </li>
+                ))}
+              </ol>
+              <div className="lg:col-span-7">
+                <JobHuntPicture />
+              </div>
+            </div>
+            <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <a
+                href={JOB_LIST_PATH}
+                className="rounded-md bg-primary px-5 py-2.5 font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                Browse the open jobs
+              </a>
+              <Link
+                to="/user-guide/job-ads"
+                className="font-medium underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
+              >
+                How it works, and job alerts from Gmail →
+              </Link>
+            </div>
           </div>
         </section>
 
