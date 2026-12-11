@@ -3,6 +3,7 @@ import { toast } from "@/hooks/use-toast";
 import { ALREADY_HERE, claimSync, copyPublishedList, fillCopies, takeListToCopy, useCopiedListsStore, useListCopyStore } from "@/lib/listCopy";
 import { useAppStore } from "@/store/appStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
+import { useListSortStore } from "@/store/listSortStore";
 import { starterShape } from "@/components/listPanel/startPresets";
 import { noItems } from "@/components/listPanel/useOrgIsEmpty";
 import { addApplicationsTree } from "@/lib/jobApplicationsTree";
@@ -77,6 +78,11 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
           // The note above a copied list (listPanel/CopiedListNote.tsx) asks again.
           useCopiedListsStore.getState().invalidate();
           let added = res.added;
+          // A new copy opens soonest deadline first, best rated first within
+          // a day (2026-12-11): the order a job search reads it in. Rank is
+          // the public list's order, newest ads on top. A view sort, kept in
+          // this browser, and changed back from the sort button like any.
+          if (!res.existing) useListSortStore.getState().setMode(res.backlogId, "deadline-rating");
           // Beside the ads, a tree for the applications (lib/jobApplicationsTree.ts).
           // Without it the copy still stands, so a failure is only logged.
           if (fresh && !res.existing) {

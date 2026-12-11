@@ -21,6 +21,7 @@ import { claimSync, hasListToCopy, PENDING_COPY_HOURS, PENDING_COPY_KEY, remembe
 import { usePublishedListCopies } from "@/hooks/usePublishedListCopies";
 import { useAppStore } from "@/store/appStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
+import { useListSortStore } from "@/store/listSortStore";
 import { starterContent } from "@/store/starterContent";
 import { scopeMockDataToOrganization } from "@/store/sync/writes";
 
@@ -138,6 +139,23 @@ describe("in the app", () => {
     expect(toast.mock.calls.some(([t]) => t.title === "The list is in your account")).toBe(false);
     release();
     await waitFor(() => expect(toast.mock.calls.some(([t]) => t.title === "The list is in your account")).toBe(true));
+  });
+
+  it("shows a new copy by deadline, then rating, and leaves an existing copy's order alone", async () => {
+    useListSortStore.setState({ modeByBacklog: {} });
+    rememberListToCopy(TOKEN);
+    rpc.mockResolvedValue({ data: { treeId: "t", backlogId: "b", added: 3, existing: false }, error: null });
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(useListSortStore.getState().modeByBacklog).toEqual({ b: "deadline-rating" });
+
+    toast.mockReset();
+    useListSortStore.getState().setMode("b2", "name-asc");
+    rememberListToCopy(TOKEN);
+    rpc.mockResolvedValue({ data: { treeId: "t", backlogId: "b2", added: 0, existing: true }, error: null });
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(useListSortStore.getState().modeByBacklog.b2).toBe("name-asc");
   });
 
   it("gives a new account a tree for its applications too, before the reload", async () => {
