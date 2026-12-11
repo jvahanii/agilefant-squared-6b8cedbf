@@ -4,14 +4,14 @@
  * My jobs where the account has it, and stays hidden once its × is pressed.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-library/react";
 
 const rpc = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { rpc: (...args: unknown[]) => rpc(...args) },
 }));
 
-import { CopiedListNote, HIDDEN_NOTES_KEY, arrivedWhen } from "@/components/listPanel/CopiedListNote";
+import { CopiedListNote, HIDDEN_NOTES_KEY, REFRESH_PAUSE_MS, arrivedWhen } from "@/components/listPanel/CopiedListNote";
 import { useCopiedListsStore } from "@/lib/listCopy";
 import { useAppStore } from "@/store/appStore";
 import { useOrgStore } from "@/store/orgStore";
@@ -100,6 +100,74 @@ describe("CopiedListNote", () => {
     expect(rpc).toHaveBeenCalledTimes(1);
     useCopiedListsStore.getState().invalidate();
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("Refresh now", () => {
+  /** Answers each call by its name; the sync gives `batches` in turn, then nothing. */
+  function answer(batches: number[] | Error) {
+    rpc.mockImplementation(async (name: string) => {
+      if (name === "list_copies_in_organization") {
+        return { data: [{ copied_list_id: "copy", public_token: TOKEN, last_received_at: null }], error: null };
+      }
+      if (batches instanceof Error) return { data: null, error: { message: batches.message } };
+      return { data: batches.shift() ?? 0, error: null };
+    });
+  }
+  const load = vi.fn().mockResolvedValue(undefined);
+  const syncCalls = () => rpc.mock.calls.filter(([name]) => name === "sync_published_list_copies");
+
+  beforeEach(() => {
+    load.mockClear();
+    useAppStore.setState({ loadFromSupabase: load } as never);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("brings the new ads in at once, batch after batch, and reloads the items", async () => {
+    answer([150, 12]);
+    render(<CopiedListNote listId="copy" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Refresh now" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("162 new ads added at the top.");
+    expect(syncCalls()).toEqual([
+      ["sync_published_list_copies", { _organization_id: ORG }],
+      ["sync_published_list_copies", { _organization_id: ORG }],
+      ["sync_published_list_copies", { _organization_id: ORG }],
+    ]);
+    expect(load).toHaveBeenCalledTimes(1);
+    // And the note asks again when the latest ads came.
+    await waitFor(() => expect(rpc.mock.calls.filter(([name]) => name === "list_copies_in_organization")).toHaveLength(2));
+  });
+
+  it("says so when there is nothing new, without reloading", async () => {
+    answer([]);
+    render(<CopiedListNote listId="copy" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Refresh now" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("No new ads yet.");
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("is offered again only after a pause", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    answer([]);
+    render(<CopiedListNote listId="copy" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Refresh now" }));
+    await screen.findByRole("status");
+    expect(screen.queryByRole("button", { name: "Refresh now" })).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(REFRESH_PAUSE_MS);
+    });
+    expect(screen.getByRole("button", { name: "Refresh now" })).toBeTruthy();
+    expect(syncCalls()).toHaveLength(1);
+  });
+
+  it("says when it could not check", async () => {
+    answer(new Error("canceling statement due to statement timeout"));
+    render(<CopiedListNote listId="copy" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Refresh now" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Could not check just now.");
+    expect(load).not.toHaveBeenCalled();
   });
 });
 

@@ -1,9 +1,55 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { useOrgStore } from "@/store/orgStore";
-import { useCopiedListsStore } from "@/lib/listCopy";
+import { fillCopies, useCopiedListsStore } from "@/lib/listCopy";
 import { APPLICATIONS } from "@/lib/jobApplicationsTree";
+
+/**
+ * How long a check's answer stands in place of "Refresh now". The public
+ * list is kept built on the server, so a check that finds nothing costs
+ * little, but a button pressed again and again would still ask each time.
+ */
+export const REFRESH_PAUSE_MS = 60_000;
+
+type Refresh = { state: "idle" } | { state: "checking" } | { state: "answered"; text: string };
+
+const newAds = (n: number) => `${n} new ${n === 1 ? "ad" : "ads"} added at the top.`;
+
+/**
+ * "Refresh now": asks for the new ads at once rather than within the hour
+ * (2026-12-11), as the app does by itself when an account is opened: every
+ * copy in the organisation, batch after batch, then the items again.
+ */
+function useRefreshNow(orgId: string | null) {
+  const [refresh, setRefresh] = useState<Refresh>({ state: "idle" });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const run = async () => {
+    if (!orgId || refresh.state !== "idle") return;
+    setRefresh({ state: "checking" });
+    let text: string;
+    let pause = REFRESH_PAUSE_MS;
+    try {
+      const added = await fillCopies(orgId);
+      if (added > 0) {
+        useCopiedListsStore.getState().invalidate();
+        await useAppStore.getState().loadFromSupabase();
+      }
+      text = added > 0 ? newAds(added) : "No new ads yet.";
+    } catch {
+      text = "Could not check just now.";
+      pause = 5_000;
+    }
+    setRefresh({ state: "answered", text });
+    timer.current = setTimeout(() => setRefresh({ state: "idle" }), pause);
+  };
+
+  return { refresh, run };
+}
 
 /**
  * A note above a list copied from a public list (2026-12-08): where the list
@@ -13,6 +59,7 @@ import { APPLICATIONS } from "@/lib/jobApplicationsTree";
  * before this nothing in their account said how the copy behaves.
  *
  * Its × hides it for that list in this browser; the user guide says the same.
+ * Its Refresh now asks for the new ads at once (2026-12-11).
  */
 export const HIDDEN_NOTES_KEY = "agilefant.copiedListNote.hidden";
 
@@ -51,6 +98,7 @@ export function CopiedListNote({ listId }: { listId: string }) {
   const lists = useAppStore((s) => s.backlogs);
   const selectBacklog = useAppStore((s) => s.selectBacklog);
   const [hidden, setHidden] = useState(hiddenLists);
+  const { refresh, run } = useRefreshNow(orgId);
 
   useEffect(() => {
     if (orgId && (loadedFor !== orgId || stale)) void load(orgId);
@@ -106,6 +154,20 @@ export function CopiedListNote({ listId }: { listId: string }) {
           </>
         ) : (
           "Move the ones you're into to lists of your own."
+        )}{" "}
+        {refresh.state === "answered" ? (
+          <span role="status" className="font-medium text-foreground">
+            {refresh.text}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void run()}
+            disabled={refresh.state === "checking"}
+            className="font-medium text-primary underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60 disabled:no-underline"
+          >
+            {refresh.state === "checking" ? "Checking for new ads…" : "Refresh now"}
+          </button>
         )}
       </p>
       <button

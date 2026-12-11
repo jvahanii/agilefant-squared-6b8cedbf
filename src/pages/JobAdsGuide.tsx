@@ -614,7 +614,10 @@ export default function JobAdsGuide() {
         </P>
         <P>The copy keeps itself up to date:</P>
         <Ul>
-          <li>new ads on the public list are added at the top of your copy within an hour, in the public list's order;</li>
+          <li>
+            new ads on the public list are added at the top of your copy within an hour, in the public list's order,
+            or at once when you choose <Em>Refresh now</Em> in the note above the copy;
+          </li>
           <li>
             nothing already in your copy is ever removed or changed by it: when the public list's owner moves a
             closed ad away, your copy keeps it, and what you mark, edit, move, mirror or delete stays as you left it;
