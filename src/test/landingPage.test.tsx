@@ -52,16 +52,16 @@ describe("Landing", () => {
       }
       // /portfolio is a stand-alone page in public/, served as it is, not a route.
       // /p/<token> is the public list of open jobs.
-      expect(href, href).toMatch(/^\/(auth(\/sign-up)?|try|user-guide(\/job-ads)?|terms|portfolio|p\/[A-Za-z0-9]{32})$/);
+      expect(href, href).toMatch(/^\/(auth(\/sign-up)?|try|user-guide|terms|portfolio|p\/[A-Za-z0-9]{32})$/);
     }
   });
 
-  it("shows a job search, with a way to the public list of open jobs and its guide", () => {
+  it("shows a job search, with a way to the public list of open jobs", () => {
     const { container } = renderLanding();
     const section = container.querySelector<HTMLElement>("#job-hunt")!;
     expect(section).not.toBeNull();
     const hrefs = within(section).getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(expect.arrayContaining(["/user-guide/job-ads", expect.stringMatching(/^\/p\/[A-Za-z0-9]{32}$/)]));
+    expect(hrefs).toEqual([expect.stringMatching(/^\/p\/[A-Za-z0-9]{32}$/)]);
     expect(within(screen.getByRole("banner")).getByRole("link", { name: "Job hunt" })).toHaveAttribute("href", "#job-hunt");
   });
 

@@ -49,7 +49,7 @@ const JOB_LIST_PATH = "/p/kfcck8RV3OqcD2zJcCyv4sAiG3uHARKi";
 
 const JOB_HUNT_STEPS = [
   {
-    title: "Every board in one list",
+    title: "Every job in one list",
     body: "Browse open jobs from Indeed, Jobly, Duunitori, LinkedIn and more. Filter by board, by whether Finnish is required, by trainee and junior roles, or by ads found this week. No account needed.",
   },
   {
@@ -497,19 +497,13 @@ export default function Landing() {
                 <JobHuntPicture />
               </div>
             </div>
-            <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="mt-12">
               <a
                 href={JOB_LIST_PATH}
                 className="rounded-md bg-primary px-5 py-2.5 font-medium text-primary-foreground hover:bg-primary/90"
               >
                 Browse the open jobs
               </a>
-              <Link
-                to="/user-guide/job-ads"
-                className="font-medium underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-              >
-                How it works, and job alerts from Gmail →
-              </Link>
             </div>
           </div>
         </section>
