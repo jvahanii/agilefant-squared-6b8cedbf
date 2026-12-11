@@ -93,7 +93,7 @@ describe("in the app", () => {
     expect(loadSettings).toHaveBeenCalledWith(ORG);
     expect(toast.mock.calls[0][0]).toMatchObject({ title: "The list is in your account" });
     expect(toast.mock.calls[0][0].description).toBe(
-      "12 ads copied. New ads are added at the top within an hour of being published, and nothing in your copy is ever removed or changed.",
+      "12 ads copied. New ads are added at the top within an hour of being published, and ads whose deadline passes move to Deadline passed beside it.",
     );
   });
 
@@ -444,5 +444,41 @@ describe("the copied lists the note is shown for", () => {
     answer({ data: [{ copied_list_id: "x", public_token: TOKEN, last_received_at: null }], error: null });
     await late;
     expect(useCopiedListsStore.getState().byList).toEqual({});
+  });
+});
+
+describe("expired ads moved aside (20261211120000)", () => {
+  const code = readFileSync(join(process.cwd(), "supabase/migrations/20261211120000_expired_copied_ads_move_aside.sql"), "utf8").replace(/--[^\n]*/g, "");
+  const move = code.slice(code.indexOf("FUNCTION public.move_expired_copied_ads"), code.indexOf("REVOKE EXECUTE ON FUNCTION public.move_expired_copied_ads"));
+
+  it("moves only top-level items still in the copied list whose deadline is before today, each once", () => {
+    expect(move).toContain("w.backlog_assignments ->> _list.tree_id = _list.id");
+    expect(move).toContain("w.parent_id IS NULL");
+    expect(move).toContain("w.deadline < current_date");
+    expect(move).toMatch(/NOT EXISTS \(SELECT 1 FROM public\.published_list_copy_expired e/);
+    expect(move).toContain("INSERT INTO public.published_list_copy_expired");
+    expect(move).not.toMatch(/DELETE\s+FROM\s+public\.work_items/i);
+  });
+
+  it("moves them within the tree, into a Deadline passed list made beside the copy when needed", () => {
+    expect(move).toContain("jsonb_set(w.backlog_assignments, ARRAY[_list.tree_id], to_jsonb(_aside))");
+    expect(move).toContain("'Deadline passed', _list.parent_id, _list.tree_id, _list.rank + 1");
+    expect(move).toContain("b.id = _copy.expired_backlog_id AND b.tree_id = _list.tree_id");
+  });
+
+  it("writes quietly and has the open apps read the account again, once", () => {
+    expect(move).toContain("set_config('agilefant.quiet', 'on', true)");
+    expect(move).toMatch(/realtime\.send\([\s\S]*'organization_resync'[\s\S]*'org:' \|\| _o::text, true\)/);
+  });
+
+  it("runs with every update of a copy, by the app and by the hourly job", () => {
+    expect(code.match(/PERFORM public\.move_expired_copied_ads\(_copy\.id\)/g)?.length).toBe(2);
+  });
+
+  it("keeps the function and its table for the server only", () => {
+    expect(code).toContain("REVOKE EXECUTE ON FUNCTION public.move_expired_copied_ads(uuid) FROM PUBLIC, anon, authenticated");
+    expect(code).toContain("ALTER TABLE public.published_list_copy_expired ENABLE ROW LEVEL SECURITY");
+    expect(code).toContain("REVOKE ALL ON public.published_list_copy_expired FROM PUBLIC, anon, authenticated");
+    expect(code.match(/TO anon|TO authenticated/g)).toBeNull();
   });
 });

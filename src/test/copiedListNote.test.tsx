@@ -52,7 +52,7 @@ describe("CopiedListNote", () => {
     expect(rpc).toHaveBeenCalledWith("list_copies_in_organization", { _organization_id: ORG });
     expect(screen.getByRole("link", { name: "the public job list" })).toHaveAttribute("href", `/p/${TOKEN}`);
     expect(note).toHaveTextContent("New ads are added at the top within an hour of appearing there.");
-    expect(note).toHaveTextContent("Nothing here is ever removed or changed by the copy, so move, mirror, edit or delete ads freely.");
+    expect(note).toHaveTextContent("Ads whose deadline has passed move to Deadline passed beside it; nothing else here is changed by the copy, so move, mirror, edit or delete ads freely.");
   });
 
   it("is not shown on a list of the account's own", async () => {

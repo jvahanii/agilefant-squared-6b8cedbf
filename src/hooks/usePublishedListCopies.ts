@@ -106,7 +106,7 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
               ? added > 0
                 ? `${ads(added)} added since you copied it.`
                 : "New ads are added at the top within an hour of being published."
-              : `${ads(added)} copied. New ads are added at the top within an hour of being published, and nothing in your copy is ever removed or changed.`,
+              : `${ads(added)} copied. New ads are added at the top within an hour of being published, and ads whose deadline passes move to Deadline passed beside it.`,
           });
         })
         .catch((e: Error) => {

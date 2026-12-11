@@ -158,6 +158,12 @@ describe("live updates by broadcast", () => {
     expect(calls).toEqual([]);
   });
 
+  it("read everything again when a copied job list's expired ads were moved aside on the server", () => {
+    applyBroadcastChange({ table: "organization_resync", op: "UPDATE", row: { organization_id: "org" } }, "org");
+    expect(resyncs).toEqual([["organization changed on the server", { full: true, whileHidden: true }]]);
+    expect(calls).toEqual([]);
+  });
+
   it("apply a snooze from the person's own channel", async () => {
     render(<Host />);
     await settle();

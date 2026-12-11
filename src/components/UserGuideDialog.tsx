@@ -1319,7 +1319,7 @@ function buildSections(): Section[] {
             <ActionRow action="Closed ads" how="Check the imported postings for ads that have closed, and clear them away." labelWidth="sm:w-40" />
             <ActionRow
               action="Copy a public list"
-              how="On a public list of job ads, Copy this list to my account puts the list in your own account, with a My jobs tree beside it in a new account. New ads are added at the top within an hour of appearing on the public list, or at once with Refresh now in the note above the copy; nothing in your copy is ever removed or changed by it, so move, mirror, edit or delete the ads freely. When nobody has opened the account for a week, new ads wait and arrive all at once when someone does."
+              how="On a public list of job ads, Copy this list to my account puts the list in your own account, with a My jobs tree beside it in a new account. New ads are added at the top within an hour of appearing on the public list, or at once with Refresh now in the note above the copy; ads still in it whose deadline has passed move to a Deadline passed list beside it, once each, and nothing else in your copy is changed by it, so move, mirror, edit or delete the ads freely. When nobody has opened the account for a week, new ads wait and arrive all at once when someone does."
               labelWidth="sm:w-40"
             />
           </div>

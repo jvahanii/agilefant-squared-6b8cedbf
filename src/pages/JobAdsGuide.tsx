@@ -619,8 +619,13 @@ export default function JobAdsGuide() {
             or at once when you choose <Em>Refresh now</Em> in the note above the copy;
           </li>
           <li>
-            nothing already in your copy is ever removed or changed by it: when the public list's owner moves a
-            closed ad away, your copy keeps it, and what you mark, edit, move, mirror or delete stays as you left it;
+            ads still in the copied list whose deadline has passed move to a <Em>Deadline passed</Em> list beside it,
+            latest deadline first. Each moves once: put one back if the employer still takes applications, and it
+            stays. Ads you have moved to other lists, and ads with no deadline, stay where they are;
+          </li>
+          <li>
+            nothing else in your copy is changed by it: when the public list's owner moves a closed ad away, your copy
+            keeps it, and what you mark, edit, move, mirror or delete stays as you left it;
           </li>
           <li>an ad you delete from your copy is not added again;</li>
           <li>

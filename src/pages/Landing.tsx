@@ -54,7 +54,7 @@ const JOB_HUNT_STEPS = [
   },
   {
     title: "Copy it to your account",
-    body: "One click, free. New ads arrive at the top within an hour, or at once with Refresh now, and nothing you have marked, edited or moved is ever changed by the copy.",
+    body: "One click, free. New ads arrive at the top within an hour, or at once with Refresh now, and ads whose deadline has passed move aside by themselves.",
   },
   {
     title: "Rate and sort",

@@ -138,8 +138,9 @@ export function CopiedListNote({ listId }: { listId: string }) {
           the public job list
         </a>
         . New ads are added at the top within an hour of appearing there
-        {copy.lastReceivedAt ? `; the latest came ${arrivedWhen(copy.lastReceivedAt)}` : ""}. Nothing here is ever
-        removed or changed by the copy, so move, mirror, edit or delete ads freely.{" "}
+        {copy.lastReceivedAt ? `; the latest came ${arrivedWhen(copy.lastReceivedAt)}` : ""}. Ads whose deadline has
+        passed move to Deadline passed beside it; nothing else here is changed by the copy, so move, mirror, edit or
+        delete ads freely.{" "}
         {myJobs ? (
           <>
             Move the ones you're into to{" "}

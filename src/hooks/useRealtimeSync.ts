@@ -231,10 +231,11 @@ export function onTreeSharesChanged(listener: () => void): () => void {
 
 /** What a broadcast change does: the same as the Postgres change it replaces. */
 export function applyBroadcastChange(b: BroadcastChange, ownOrgId: string): void {
-  if (b.table === 'organization_restored') {
-    // A backup was restored: written without a message per row (migration
-    // 20261208140000), so everything is read again, once.
-    requestResync('organization restored', { full: true, whileHidden: true });
+  if (b.table === 'organization_restored' || b.table === 'organization_resync') {
+    // A backup was restored (migration 20261208140000), or a copied job
+    // list's expired ads moved aside (20261211120000): written without a
+    // message per row, so everything is read again, once.
+    requestResync(b.table === 'organization_restored' ? 'organization restored' : 'organization changed on the server', { full: true, whileHidden: true });
     return;
   }
   if (b.table === 'backlog_tree_shares') {
