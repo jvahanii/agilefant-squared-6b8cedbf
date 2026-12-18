@@ -12,6 +12,7 @@ import { dueDay } from "@/lib/searchFilters";
  *   /due today     /due this week     /overdue
  *   /open          /done              /scrambled
  *   /label urgent  /team design       /rated 4+   ("/label "very urgent"" for spaces)
+ *   /status in progress                          (the status names the item's list uses)
  *
  * Capitals and accents do not matter ("tyopaikka" finds "työpaikka"), and a
  * word of four letters or more is found with a letter wrong, missing, extra
@@ -62,6 +63,8 @@ export interface SearchContext {
   scrambled?: { has(itemId: string): boolean };
   labelNames?: (itemId: string) => string[];
   teamNames?: (itemId: string) => string[];
+  /** The names of the item's status in the lists it is in: "In progress". */
+  statusNames?: (item: Item) => string[];
   links?: (itemId: string) => Array<{ url: string; altText?: string }>;
   /** When the item last changed, in milliseconds (itemChangedAt.ts). */
   changedAt?: (item: Item) => number | undefined;
@@ -87,6 +90,7 @@ export const SEARCH_COMMANDS: Array<{ usage: string; insert: string; description
   { usage: "/label name", insert: "/label ", description: "Has a label starting with the name" },
   { usage: "/team name", insert: "/team ", description: "Assigned to a team starting with the name" },
   { usage: "/rated 4+", insert: "/rated ", description: "Rated 4 or more; /rated 4 for exactly 4" },
+  { usage: "/status name", insert: "/status ", description: "Has a status starting with the name, such as In progress" },
   { usage: "/scrambled", insert: "/scrambled", description: "Name is scrambled" },
 ];
 
@@ -120,7 +124,12 @@ function tokens(query: string): string[] {
   return out;
 }
 
-export function parseQuery(query: string, now: Date = new Date()): ParsedQuery {
+/**
+ * `statusNames`: every status name in use, so that "/status in progress" takes
+ * both words as the status rather than looking for "progress" as well.
+ */
+export function parseQuery(query: string, now: Date = new Date(), statusNames: readonly string[] = []): ParsedQuery {
+  const knownStatuses = statusNames.map(fold);
   const words: string[] = [];
   const commands: Command[] = [];
   const unknown: string[] = [];
@@ -183,6 +192,21 @@ export function parseQuery(query: string, now: Date = new Date()): ParsedQuery {
         nothingFound: `No items have a ${name} called “${next}”`,
       });
       i += 1;
+    } else if (name === "status" && next && !next.startsWith("/")) {
+      // As many of the following words as still begin a status name.
+      let typed = next;
+      i += 1;
+      while (parts[i + 1] && !parts[i + 1].startsWith("/")) {
+        const longer = fold(`${typed} ${parts[i + 1]}`);
+        if (!knownStatuses.some((s) => s.startsWith(longer))) break;
+        typed += ` ${parts[++i]}`;
+      }
+      const wanted = fold(typed);
+      commands.push({
+        text: `/status ${typed}`,
+        holds: (item, ctx) => (ctx.statusNames?.(item) ?? [item.status.replace(/_/g, " ")]).some((n) => folded(n).startsWith(wanted)),
+        nothingFound: `No items have a status called “${typed}”`,
+      });
     } else if (name === "rated" && next && /^[0-5]\+?$/.test(next)) {
       const at = Number(next[0]);
       const orMore = next.endsWith("+");
@@ -198,7 +222,7 @@ export function parseQuery(query: string, now: Date = new Date()): ParsedQuery {
       while (parts[i + 1] && /^(t|to|tod|toda|today|th|thi|this|w|we|wee|week)$/i.test(parts[i + 1])) typed += ` ${parts[++i]}`;
       unknown.push(typed);
     } else {
-      const takesArgument = ["label", "team", "rated"].includes(name) && next && !next.startsWith("/");
+      const takesArgument = ["label", "team", "rated", "status"].includes(name) && next && !next.startsWith("/");
       unknown.push(takesArgument ? `${part} ${next}` : part);
       if (takesArgument) i += 1;
     }

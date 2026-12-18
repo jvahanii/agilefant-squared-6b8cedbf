@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { BellOff, GripVertical, Star } from "lucide-react";
 import { formatDeadline, isDeadlinePassed } from "@/lib/deadlineFormat";
+import { formatCreatedOn } from "@/lib/workItemCreated";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { useAppStore } from "@/store/appStore";
 import { useOrgStore } from "@/store/orgStore";
@@ -80,6 +81,7 @@ function SearchResultItem({
   onNavigate,
   active = false,
   note,
+  showCreated = false,
 }: {
   item: WorkItem;
   treeId: string;
@@ -95,6 +97,8 @@ function SearchResultItem({
   active?: boolean;
   /** Where the search found it, when not in the name. */
   note?: string;
+  /** The results are sorted by created date: show it. */
+  showCreated?: boolean;
 }) {
   const rowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -248,6 +252,11 @@ function SearchResultItem({
                   {isScrambled ? "···" : [treeName, ...backlogPath].join(" › ")}
                 </p>
               </div>
+              {showCreated && item.createdOn && (
+                <span className="shrink-0 mt-1 text-[10px] tabular-nums text-muted-foreground" title={`Created ${item.createdOn}`}>
+                  {formatCreatedOn(item.createdOn)}
+                </span>
+              )}
               {!isMobile && (
                 <div className="shrink-0 mt-0.5 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity">
                   <GripVertical className="w-3.5 h-3.5" />
@@ -351,6 +360,7 @@ export function SearchResultsList({
                 isScrambled={isScrambled}
                 active={active}
                 note={note}
+                showCreated={search.sortMode === "created-desc" || search.sortMode === "created-asc"}
                 onNavigate={() => onOpen(result)}
               />
             );

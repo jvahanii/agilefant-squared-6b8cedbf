@@ -28,6 +28,7 @@ import { WorkItemTreePanel } from "@/components/WorkItemTreePanel";
 import { useAppStore } from "@/store/appStore";
 import { useOrgStore } from "@/store/orgStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
+import { useSearchSortStore } from "@/lib/searchSort";
 import type { WorkItem } from "@/types/models";
 
 const ORG = "org";
@@ -188,5 +189,62 @@ describe("the search box", () => {
     const input = renderPanel();
     await type(input, "/overdue");
     expect(screen.getByText("No items are overdue")).toBeInTheDocument();
+  });
+});
+
+describe("finding by status and sorting the results", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useSearchSortStore.setState({ mode: "match" });
+  });
+
+  it("finds items by their status's name, of one word or several", async () => {
+    seed([
+      item("a", "Offer to Acme", { status: "in_progress" }),
+      item("b", "Offer to Beta", { status: "blocked" }),
+      item("c", "Offer to Cee"),
+    ]);
+    const input = renderPanel();
+    await type(input, "/status in progress");
+    expect(resultTitles()).toEqual(["Offer to Acme"]);
+    await type(input, "/status blocked offer");
+    expect(resultTitles()).toEqual(["Offer to Beta"]);
+  });
+
+  it("orders the results by status, deadline or created date when chosen, and shows the created date", async () => {
+    seed([
+      item("a", "Apply to Acme", { status: "done", deadline: "2026-12-30", createdOn: "2026-12-01" }),
+      item("b", "Apply to Beta", { status: "in_progress", deadline: "2026-12-20", createdOn: "2026-12-15" }),
+      item("c", "Apply to Cee", { deadline: "2026-12-25", createdOn: "2026-11-02" }),
+    ]);
+    useOrgSettingsStore.setState({ settings: { [ORG]: { deadlinesEnabled: true, createdDatesEnabled: true } } } as never);
+    const input = renderPanel();
+    await type(input, "apply");
+    // Best match: the open ones before the done one.
+    expect(resultTitles()).toHaveLength(3);
+    expect(resultTitles()[2]).toBe("Apply to Acme");
+    expect(screen.queryByTitle("Created 2026-12-15")).toBeNull();
+    expect(screen.getByRole("button", { name: "Sort search results" })).toBeInTheDocument();
+
+    act(() => useSearchSortStore.getState().setMode("status"));
+    expect(resultTitles()).toEqual(["Apply to Cee", "Apply to Beta", "Apply to Acme"]);
+    expect(screen.getByRole("button", { name: "Search results sorted by Status" })).toBeInTheDocument();
+
+    act(() => useSearchSortStore.getState().setMode("deadline"));
+    expect(resultTitles()).toEqual(["Apply to Beta", "Apply to Cee", "Apply to Acme"]);
+
+    act(() => useSearchSortStore.getState().setMode("created-desc"));
+    expect(resultTitles()).toEqual(["Apply to Beta", "Apply to Acme", "Apply to Cee"]);
+    expect(screen.getByTitle("Created 2026-12-15")).toBeInTheDocument();
+  });
+
+  it("falls back to best match where the organization does not use deadlines", async () => {
+    seed([item("a", "Apply to Acme", { deadline: "2026-12-30" }), item("b", "Apply to Beta", { deadline: "2026-12-20" })]);
+    useOrgSettingsStore.setState({ settings: { [ORG]: { deadlinesEnabled: false } } } as never);
+    useSearchSortStore.setState({ mode: "deadline" });
+    const input = renderPanel();
+    await type(input, "apply");
+    expect(resultTitles()).toEqual(["Apply to Acme", "Apply to Beta"]);
+    expect(screen.getByRole("button", { name: "Sort search results" })).toBeInTheDocument();
   });
 });

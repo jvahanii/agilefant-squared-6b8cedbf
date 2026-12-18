@@ -689,7 +689,7 @@ export function WorkItemTreePanel() {
             <CopiedListNote listId={selectedBacklogId} />
           </>
         ) : isSearchMode ? (
-          <ResultsHeader title="Search results" count={search.results?.length ?? 0} />
+          <ResultsHeader title="Search results" count={search.results?.length ?? 0} sortable />
         ) : (
           <ResultsHeader title={filters.title} count={filters.results?.length ?? 0} />
         )}

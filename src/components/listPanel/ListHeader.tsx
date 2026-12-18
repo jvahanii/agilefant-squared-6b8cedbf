@@ -38,6 +38,7 @@ import { scrambleName } from "@/lib/scramble";
 import { backlogPoints } from "@/lib/backlogPoints";
 import { computeBacklogTotalMinutes } from "@/lib/timeUtils";
 import { listSortLabel, listSortModes, type ListSortMode } from "@/lib/listSort";
+import { effectiveSearchSort, searchSortLabel, searchSortModes, useSearchSortStore, type SearchSortMode } from "@/lib/searchSort";
 import { useRatingsEnabled } from "@/lib/ratingsVisibility";
 import { useDeadlinesEnabled } from "@/lib/workItemDeadline";
 import { useCreatedDatesEnabled } from "@/lib/workItemCreated";
@@ -143,7 +144,7 @@ function EditableBacklogName({ backlogId, isScrambled }: { backlogId: string; is
 }
 
 /** The heading while searching or filtering: what the results are, and how many. */
-export function ResultsHeader({ title, count }: { title: string; count: number }) {
+export function ResultsHeader({ title, count, sortable = false }: { title: string; count: number; sortable?: boolean }) {
   return (
     <div className="p-0.5 pb-0 md:p-1 md:pb-0.5 border-b flex items-start justify-between shrink-0">
       <div className="min-w-0 flex-1">
@@ -152,7 +153,49 @@ export function ResultsHeader({ title, count }: { title: string; count: number }
           {count} item{count !== 1 ? "s" : ""} found
         </p>
       </div>
+      {sortable && <SearchSortMenu />}
     </div>
+  );
+}
+
+/**
+ * The order of search results: best match, or by status, deadline or created
+ * date (lib/searchSort.ts). Shows which order it is whenever it is not best
+ * match, as the list's own sort button does.
+ */
+function SearchSortMenu() {
+  const deadlines = useDeadlinesEnabled();
+  const createdDates = useCreatedDatesEnabled();
+  const mode = effectiveSearchSort(useSearchSortStore((s) => s.mode), deadlines, createdDates);
+  const setMode = useSearchSortStore((s) => s.setMode);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          className={`h-7 flex items-center justify-center gap-1 rounded-md transition-colors ${
+            mode === "match"
+              ? "w-7 text-muted-foreground hover:text-foreground hover:bg-accent"
+              : "px-2 border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+          title={mode === "match" ? "Sort search results" : `Search results sorted by ${searchSortLabel(mode)}`}
+          aria-label={mode === "match" ? "Sort search results" : `Search results sorted by ${searchSortLabel(mode)}`}
+        >
+          <ArrowDownAZ className="w-4 h-4" />
+          {mode !== "match" && <span className="hidden sm:inline text-xs font-medium">{searchSortLabel(mode)}</span>}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">Sort search results</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={mode} onValueChange={(value) => setMode(value as SearchSortMode)}>
+          {searchSortModes(deadlines, createdDates).map(({ mode: m, label }) => (
+            <DropdownMenuRadioItem key={m} value={m} className="text-xs">
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

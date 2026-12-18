@@ -11,6 +11,10 @@ import { useTeamStore } from "@/store/teamStore";
 import { useScrambledItemsStore } from "@/store/scrambledItemsStore";
 import { matchItem, matchName, parseQuery, type ItemMatch, type Ranges, type SearchContext } from "@/lib/itemSearch";
 import { itemChangedAt } from "@/lib/itemChangedAt";
+import { DEFAULT_STATUSES, getEffectiveStatuses, useBacklogStatusesStore } from "@/store/backlogStatusesStore";
+import { effectiveSearchSort, sortSearchResults, useSearchSortStore } from "@/lib/searchSort";
+import { useDeadlinesEnabled } from "@/lib/workItemDeadline";
+import { useCreatedDatesEnabled } from "@/lib/workItemCreated";
 import { backlogPathNames, placesOf, type ItemPlace } from "./itemPlaces";
 
 /** An item found, in one of its trees. */
@@ -52,10 +56,19 @@ export function useItemSearch() {
   const teams = useTeamStore((s) => s.teams);
   const workItemTeams = useTeamStore((s) => s.workItemTeams);
   const hyperlinks = useAppStore((s) => s.hyperlinks);
+  const statusesByBacklog = useBacklogStatusesStore((s) => s.statusesByBacklog);
+  const sortMode = effectiveSearchSort(useSearchSortStore((s) => s.mode), useDeadlinesEnabled(), useCreatedDatesEnabled());
+
+  // Every status name in use, so "/status in progress" reads as one status.
+  const statusNames = useMemo(() => {
+    const names = new Set<string>(DEFAULT_STATUSES.map((s) => s.label));
+    for (const list of Object.values(statusesByBacklog)) for (const s of list) names.add(s.label);
+    return [...names];
+  }, [statusesByBacklog]);
 
   // Typing stays quick: with thousands of items the results follow a moment behind.
   const deferredQuery = useDeferredValue(query);
-  const parsed = useMemo(() => parseQuery(deferredQuery), [deferredQuery]);
+  const parsed = useMemo(() => parseQuery(deferredQuery, new Date(), statusNames), [deferredQuery, statusNames]);
   const context = useMemo<SearchContext>(() => {
     const teamNames = new Map(teams.map((team) => [team.id, team.name]));
     return {
@@ -73,8 +86,19 @@ export function useItemSearch() {
         }),
       links: (id) => (hyperlinks[id] ?? []).map((link) => ({ url: link.url, altText: link.altText })),
       changedAt: (item) => itemChangedAt(item),
+      // The status's name in each list the item is in, and its key as words.
+      statusNames: (item) => {
+        const names = [item.status.replace(/_/g, " ")];
+        for (const backlogId of Object.values((item as { backlogAssignments?: Record<string, string> }).backlogAssignments ?? {})) {
+          const label = getEffectiveStatuses(backlogId).find((s) => s.key === item.status)?.label;
+          if (label) names.push(label);
+        }
+        return names;
+      },
     };
-  }, [jiraByItem, scrambledItemNames, labels, labelsByEntity, teams, workItemTeams, hyperlinks]);
+    // statusesByBacklog: getEffectiveStatuses() reads the store it comes from.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jiraByItem, scrambledItemNames, labels, labelsByEntity, teams, workItemTeams, hyperlinks, statusesByBacklog]);
 
   /** Null while nothing is being searched for. */
   const results = useMemo((): SearchResult[] | null => {
@@ -117,11 +141,18 @@ export function useItemSearch() {
 
     const changedOf = (r: SearchResult) => (r.kind === "workitem" ? r.changedAt : 0);
     const nameOf = (r: SearchResult) => (r.kind === "workitem" ? r.item.title : r.backlogName);
-    return [...itemResults, ...backlogResults]
+    const byMatch = [...itemResults, ...backlogResults]
       .filter((r) => r.treeId)
       // Equal matches: the most recently changed first (lists have no change time).
       .sort((a, b) => b.score - a.score || changedOf(b) - changedOf(a) || nameOf(a).localeCompare(nameOf(b)) || a.treeName.localeCompare(b.treeName));
-  }, [parsed, context, workItems, backlogTrees, backlogs]);
+    // The status's place in the list's own statuses, as the list's status sort reads it.
+    const statusPosition = (item: { status: string }, backlogId: string) => {
+      const at = getEffectiveStatuses(backlogId).findIndex((s) => s.key === item.status);
+      return at >= 0 ? at : null;
+    };
+    return sortSearchResults(byMatch, sortMode, statusPosition);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parsed, context, workItems, backlogTrees, backlogs, sortMode, statusesByBacklog]);
 
   const [shownCount, setShownCount] = useState(SEARCH_PAGE);
   // The result chosen with the arrow keys; -1 for none.
@@ -129,7 +160,7 @@ export function useItemSearch() {
   useEffect(() => {
     setShownCount(SEARCH_PAGE);
     setActiveIndex(-1);
-  }, [deferredQuery]);
+  }, [deferredQuery, sortMode]);
   const shown = useMemo(() => results?.slice(0, shownCount) ?? [], [results, shownCount]);
 
   return {
@@ -137,6 +168,7 @@ export function useItemSearch() {
     active: parseQuery(query).active,
     parsed,
     deferredQuery,
+    sortMode,
     results,
     shown,
     showMore: () => setShownCount((n) => n + SEARCH_PAGE),

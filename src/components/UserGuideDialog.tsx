@@ -821,12 +821,16 @@ function buildSections(): Section[] {
                 how: "An item named exactly what you typed comes first, then names starting with it, then the rest. Open items come before done ones, and items changed today, this week or this month get a lift; among equally good matches the most recently changed comes first. Fifty results are shown at a time; Show more lists the next fifty.",
               },
               {
+                action: "Sort the results",
+                how: "The sort button beside Search results orders them by best match, by status (in the order of the item's list's statuses), by deadline, soonest first, or by created date, newest or oldest first; deadline and created date where your organization uses them. Sorted by created date, each result shows its date. The choice stays for every search in this browser.",
+              },
+              {
                 action: "Keyboard",
                 how: "Up and Down move through the results, Enter opens the chosen one (or the first), and Escape clears the search.",
               },
               {
                 action: "Commands",
-                how: 'Type "/" for the list of commands; Tab completes the first. "/due today", "/due this week", "/overdue", "/open", "/done", "/label name", "/team name", "/rated 4+" (or "/rated 4" for exactly 4) and "/scrambled". Commands combine with each other and with words: "/open /label urgent api". Put a label or team name with spaces in quotes: /label "very urgent".',
+                how: 'Type "/" for the list of commands; Tab completes the first. "/due today", "/due this week", "/overdue", "/open", "/done", "/label name", "/team name", "/rated 4+" (or "/rated 4" for exactly 4), "/status name" (the start of the status name the item’s list uses: "/status in progress", "/status blocked") and "/scrambled". Commands combine with each other and with words: "/open /label urgent api". Put a label or team name with spaces in quotes: /label "very urgent".',
               },
               {
                 action: "Find what is scrambled",
