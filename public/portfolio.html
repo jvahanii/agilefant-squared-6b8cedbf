@@ -120,7 +120,7 @@ h1 { font-size: var(--step-3); font-weight: 800; line-height: 0.98; letter-spaci
 h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .timeline { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem 1.25rem 1rem; overflow-x: auto; }
 .tl-grid { min-width: 34rem; display: grid; gap: 0.55rem; }
-.tl-row { display: grid; grid-template-columns: 9.5rem 1fr; align-items: center; gap: 1rem; }
+.tl-row { display: grid; grid-template-columns: 11rem 1fr; align-items: center; gap: 1rem; }
 .tl-name { font-family: var(--display); font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
 .tl-name a { text-decoration: none; }
 .track { position: relative; height: 1.5rem; }
@@ -137,7 +137,7 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
   content: ""; position: absolute; right: -0.55rem; top: 50%; translate: 0 -50%;
   border: 0.35rem solid transparent; border-left-color: var(--app, var(--fant)); border-right: 0;
 }
-.tl-months { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; margin-top: 0.35rem; }
+.tl-months { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; margin-top: 0.35rem; }
 .months { display: grid; grid-template-columns: repeat(10, 1fr); font-family: var(--mono); font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .months span { padding-left: 0.3rem; }
 .tl-note { margin: 0.9rem 0 0; font-size: var(--step--1); color: var(--muted); }
@@ -165,7 +165,7 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .tl-row:nth-child(5) { --app: var(--c-talentloom); }
 .tl-row:nth-child(6) { --app: var(--c-piharadikaali); }
 .tl-row:nth-child(7) { --app: var(--c-iq); }
-#talentloom-iq { --app: var(--c-iq); }
+#talentloom-aptitude { --app: var(--c-iq); }
 #ostoslista { --app: var(--c-ostos); }
 .tl-row:nth-child(8) { --app: var(--c-ostos); }
 #agilefant-classic { --app: var(--c-agilefant); }
@@ -449,13 +449,13 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
       <div class="ws-log">
         <p class="eyebrow">What we built where</p>
         <ul>
+          <li><b>17–18 Dec</b><span><a href="#talentloom-aptitude">Talentloom Aptitude</a>: seven aptitude tests to practise for free, and test packages sent to candidates by link</span></li>
           <li><b>Fintraffic</b><span><a href="#ostoslista">Ostoslista</a>, simple access rights for Talentloom.org, and automated video editing for <a href="#piharadikaali">Piharadikaali</a></span></li>
           <li><b>Halton</b><span>The HR application in <a href="#talentloom">Talentloom</a>, with job seekers on the team</span></li>
           <li><b>Marvel Consulting Group</b><span>Skills mapping and the Org Topologies map in Talentloom, at Innovation Home</span></li>
           <li><b>Finago</b><span>The Jira integration in <a href="#agilefant">Agilefant²</a></span></li>
           <li><b>Rovio</b><span>Talentloom Pulse: surveys and structured interviews</span></li>
           <li><b>DNA</b><span><a href="#keywi">Keywi</a> with summer trainees aged 14–17, and <a href="#tuubmix">Tuubmix</a></span></li>
-          <li class="next"><b>Next: 17–18 Dec</b><span><a href="#talentloom-iq">Talentloom IQ</a> joins Talentloom to open up aptitude tests (fully booked)</span></li>
         </ul>
       </div>
       <div class="ws-photos">
@@ -531,14 +531,14 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
     </div>
     <div class="timeline">
       <div class="tl-grid" role="list">
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#agilefant">Agilefant²</a></span><div class="track"><span class="bar ongoing" style="left:7.52%;width:83.66%" title="24 Mar – 5 Dec 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#agilefant">Agilefant²</a></span><div class="track"><span class="bar ongoing" style="left:7.52%;width:87.91%" title="24 Mar – 18 Dec 2026, ongoing"></span></div></div>
         <div class="tl-row" role="listitem"><span class="tl-name"><a href="#tuubmix">Tuubmix</a></span><div class="track"><span class="bar" style="left:20.92%;width:18.30%" title="4 May – 29 Jun 2026"></span></div></div>
         <div class="tl-row" role="listitem"><span class="tl-name"><a href="#yourtube">YourTube Feed</a></span><div class="track"><span class="bar" style="left:23.20%;width:8.17%" title="11 May – 5 Jun 2026"></span></div></div>
         <div class="tl-row" role="listitem"><span class="tl-name"><a href="#keywi">Keywi</a></span><div class="track"><span class="bar" style="left:32.68%;width:21.24%" title="9 Jun – 13 Aug 2026"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#talentloom">Talentloom</a></span><div class="track"><span class="bar ongoing" style="left:60.46%;width:30.39%" title="2 Sep – 4 Dec 2026, ongoing"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#piharadikaali">Piharadikaali</a></span><div class="track"><span class="bar ongoing" style="left:83.99%;width:5.56%" title="13 – 30 Nov 2026, ongoing"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#talentloom-iq">Talentloom IQ</a></span><div class="track"><span class="bar ongoing" style="left:78.10%;width:13.07%" title="26 Oct – 5 Dec 2026, ongoing"></span></div></div>
-        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#ostoslista">Ostoslista</a></span><div class="track"><span class="bar ongoing" style="left:90.85%;width:1.31%" title="4 – 8 Dec 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#talentloom">Talentloom</a></span><div class="track"><span class="bar ongoing" style="left:60.46%;width:34.97%" title="2 Sep – 18 Dec 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#piharadikaali">Piharadikaali</a></span><div class="track"><span class="bar ongoing" style="left:83.99%;width:10.46%" title="13 Nov – 15 Dec 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#talentloom-aptitude">Talentloom Aptitude</a></span><div class="track"><span class="bar ongoing" style="left:78.10%;width:17.32%" title="26 Oct – 18 Dec 2026, ongoing"></span></div></div>
+        <div class="tl-row" role="listitem"><span class="tl-name"><a href="#ostoslista">Ostoslista</a></span><div class="track"><span class="bar ongoing" style="left:90.85%;width:2.29%" title="4 – 11 Dec 2026, ongoing"></span></div></div>
       </div>
       <div class="tl-months" aria-hidden="true">
         <span></span>
@@ -665,17 +665,17 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
         </div>
         <div class="story">
           <h3>Talentloom <span class="sub">The complete HR suite, free for everyone.</span></h3>
-          <figure class="shot"><a href="https://www.talentloom.org"><img src="/portfolio-images/talentloom-suite.jpg" alt="Talentloom's landing page: 'The complete HR suite, free for everyone', above the app open on skill cards for Facilitation, Coaching, Data analysis and Negotiation" width="1280" height="800" loading="lazy"></a><figcaption>talentloom.org</figcaption></figure>
-          <p>From the first interview to the next career step in one place, with one list of people, one org chart and one set of access rights. At its heart is a map of people's skills that helps them learn from each other. Sign-in is an email code or Google, with no passwords, and job seekers apply and respondents answer surveys without an account.</p>
+          <figure class="shot"><a href="https://www.talentloom.org"><img src="/portfolio-images/talentloom-suite.jpg" alt="Talentloom's landing page: 'The complete HR suite, free for everyone', above the app with its side menu from Candidates and Aptitude tests to Surveys, open on skill cards" width="1280" height="800" loading="lazy"></a><figcaption>talentloom.org</figcaption></figure>
+          <p>From the first interview to the next career step in one place, with one list of people, one org chart and one set of access rights. At its heart is a map of people's skills that helps them learn from each other. Sign in with Google, or with your email and a password or a one-time code. Job seekers apply, candidates take tests and respondents answer surveys without an account.</p>
           <dl class="modules">
             <div><dt>Skills &amp; multilearning</dt><dd>Who knows what, from Novice to Master or in your own words. Pair people up to learn from each other, follow how skills grow by person or team, and see on a career map who is ready for which step.</dd></div>
             <div><dt>Surveys</dt><dd>Talentloom Pulse runs engagement surveys and structured interviews in rounds. People see their earlier answers, so each answer is measured against their own baseline instead of the mood of the day.</dd></div>
-            <div><dt>Hiring</dt><dd>Positions, a candidate flow from Applied to Hired, hiring analytics, and a job board with positions from many organisations, where people apply in minutes without an account.</dd></div>
+            <div><dt>Hiring &amp; aptitude tests</dt><dd>Positions, a candidate flow from Applied to Hired, aptitude tests sent to candidates by link, hiring analytics, and a job board with positions from many organisations, where people apply in minutes without an account.</dd></div>
             <div><dt>Org chart &amp; pay</dt><dd>Today's org chart and any number of planned ones, with the salary cost of every unit. Salary history, raises by a percentage, bonus schemes, and pay changes that stay a plan until the chart goes live.</dd></div>
             <div><dt>People &amp; access</dt><dd>Everyone in one list with their teams and skills. Access follows the org chart: Users see their own records, supervisors those of the people below them, and Admins everything.</dd></div>
             <div><dt>Work &amp; vacations</dt><dd>One calendar of holidays and absences, each person's working week and vacation days, your own kinds of absence, and a history of every change that can't be edited.</dd></div>
           </dl>
-          <p class="upcoming"><b>Next:</b> <a href="#talentloom-iq">Talentloom IQ</a>, the reasoning test trainer, is being rebuilt into Talentloom in a CollabAI workshop on 17–18 December 2026.</p>
+          <p class="upcoming"><b>New:</b> aptitude tests, built in a CollabAI workshop on 17–18 December 2026. See <a href="#talentloom-aptitude">Talentloom Aptitude</a>.</p>
         </div>
       </li>
 
@@ -702,26 +702,28 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
         </div>
       </li>
 
-      <li class="project" id="talentloom-iq">
+      <li class="project" id="talentloom-aptitude">
         <div class="meta">
           <span class="dates">Oct 2026 → now</span>
           <span class="status">Live</span>
-          <ul class="stack"><li>JavaScript</li><li>SVG</li><li>Single HTML file</li><li>Offline</li></ul>
+          <ul class="stack"><li>TypeScript</li><li>TanStack Start</li><li>MediaPipe</li><li>Supabase</li></ul>
           <ul class="links">
-            <li><a href="https://agilefant.org/talentloom-iq">Open the trainer</a></li>
+            <li><a href="https://www.talentloom.org/aptitude">Practise the tests</a></li>
+            <li><a href="https://www.talentloom.org/docs#aptitude">User guide</a></li>
+            <li><a href="https://github.com/jvahanii/talentloom2">Source</a></li>
+            <li><a href="https://agilefant.org/talentloom-iq">The first version</a></li>
           </ul>
         </div>
         <div class="story">
-          <h3>Talentloom IQ <span class="sub">A reasoning test trainer that works offline.</span></h3>
-          <figure class="shot"><a href="https://agilefant.org/talentloom-iq"><img src="/portfolio-images/talentloom-iq.jpg" alt="Talentloom IQ pattern completion task: a 3×3 grid of shaded squares with the last one missing and six answer options" width="760" height="700" loading="lazy" style="aspect-ratio: 760 / 700"></a><figcaption>agilefant.org/talentloom-iq</figcaption></figure>
-          <p>Practise the kinds of puzzles used in aptitude tests: number series, letter series, mixed number-and-letter series, pattern completion and winding shape sequences. Every task is generated in the browser from rules, nothing is sent anywhere, and it works without a network.</p>
+          <h3>Talentloom Aptitude <span class="sub">Aptitude tests to practise for free, and to send to candidates.</span></h3>
+          <figure class="shot"><a href="https://www.talentloom.org/aptitude"><img src="/portfolio-images/talentloom-aptitude.jpg" alt="A test package for a UX Designer position: four candidates with scores in matrix reasoning, number series, reading comprehension and personality, an overall score and place, and each result coloured by its integrity verdict" width="1280" height="800" loading="lazy"></a><figcaption>talentloom.org</figcaption></figure>
+          <p>Seven aptitude tests that anyone can practise for free, without signing in, with new questions every time. Inside Talentloom, an organisation sends the same tests to its candidates and compares the results. Built in a two-day CollabAI workshop on 17–18 December 2026, from Talentloom IQ, an earlier single-page trainer.</p>
           <ul class="points">
-            <li>Three difficulty levels or a random mix, and 1–5 items to continue in each series.</li>
-            <li>An optional time limit per task (15–90 s) or for the whole set (7 or 10 minutes).</li>
-            <li>Statistics by puzzle type, kept in your browser.</li>
-            <li>A Matrigma section with practice items and freshly generated matrices.</li>
+            <li>Matrix reasoning, adaptive matrix puzzles, number series, reading comprehension, a timed cognitive assessment, a personality questionnaire and serpentine sequence puzzles. Answers are explained, and the reading and personality tests come in nine languages.</li>
+            <li>Test packages: choose the tests, their length, time limits and a deadline, and give each candidate a personal link. Candidates need no account and take each test once, in one go. Results line up side by side, with an overall score and place.</li>
+            <li>Integrity checks run on the candidate's device. The test is shielded when the candidate leaves it, and it can watch the webcam and listen for other voices. No picture or sound is saved or sent, only what the checks found.</li>
           </ul>
-          <p class="upcoming"><b>Next:</b> being rebuilt as part of <a href="#talentloom">Talentloom</a> in a CollabAI workshop on 17–18 December 2026.</p>
+          <div class="figure"><b>7</b><span>practice tests</span><b>70+</b><span>commits over the two workshop days</span></div>
         </div>
       </li>
 
