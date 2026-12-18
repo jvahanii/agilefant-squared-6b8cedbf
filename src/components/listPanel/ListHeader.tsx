@@ -153,7 +153,8 @@ export function ResultsHeader({ title, count, sortable = false }: { title: strin
           {count} item{count !== 1 ? "s" : ""} found
         </p>
       </div>
-      {sortable && <SearchSortMenu />}
+      {/* Nothing to order with fewer than two. */}
+      {sortable && count > 1 && <SearchSortMenu />}
     </div>
   );
 }
