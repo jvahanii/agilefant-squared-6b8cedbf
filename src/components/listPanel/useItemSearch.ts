@@ -12,7 +12,7 @@ import { useScrambledItemsStore } from "@/store/scrambledItemsStore";
 import { matchItem, matchName, parseQuery, type ItemMatch, type Ranges, type SearchContext } from "@/lib/itemSearch";
 import { itemChangedAt } from "@/lib/itemChangedAt";
 import { DEFAULT_STATUSES, getEffectiveStatuses, useBacklogStatusesStore } from "@/store/backlogStatusesStore";
-import { effectiveSearchSort, sortSearchResults, useSearchSortStore } from "@/lib/searchSort";
+import { effectiveSearchSort, sortSearchResults, statusPositionInList, useSearchSortStore } from "@/lib/searchSort";
 import { useDeadlinesEnabled } from "@/lib/workItemDeadline";
 import { useCreatedDatesEnabled } from "@/lib/workItemCreated";
 import { backlogPathNames, placesOf, type ItemPlace } from "./itemPlaces";
@@ -145,12 +145,7 @@ export function useItemSearch() {
       .filter((r) => r.treeId)
       // Equal matches: the most recently changed first (lists have no change time).
       .sort((a, b) => b.score - a.score || changedOf(b) - changedOf(a) || nameOf(a).localeCompare(nameOf(b)) || a.treeName.localeCompare(b.treeName));
-    // The status's place in the list's own statuses, as the list's status sort reads it.
-    const statusPosition = (item: { status: string }, backlogId: string) => {
-      const at = getEffectiveStatuses(backlogId).findIndex((s) => s.key === item.status);
-      return at >= 0 ? at : null;
-    };
-    return sortSearchResults(byMatch, sortMode, statusPosition);
+    return sortSearchResults(byMatch, sortMode, statusPositionInList);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parsed, context, workItems, backlogTrees, backlogs, sortMode, statusesByBacklog]);
 

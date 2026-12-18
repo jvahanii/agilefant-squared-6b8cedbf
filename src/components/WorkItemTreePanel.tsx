@@ -691,7 +691,7 @@ export function WorkItemTreePanel() {
         ) : isSearchMode ? (
           <ResultsHeader title="Search results" count={search.results?.length ?? 0} sortable />
         ) : (
-          <ResultsHeader title={filters.title} count={filters.results?.length ?? 0} />
+          <ResultsHeader title={filters.title} count={filters.results?.length ?? 0} sortable firstOrder="Name A→Z" />
         )}
         {!isSearchMode && !isFilterMode && showTimeline && selectedBacklogId && selectedTreeId ? (
           <TimelineView

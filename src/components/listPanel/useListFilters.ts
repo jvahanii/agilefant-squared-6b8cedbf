@@ -9,6 +9,10 @@ import { useAppStore } from "@/store/appStore";
 import { useLabelsStore } from "@/store/labelsStore";
 import { useTeamStore } from "@/store/teamStore";
 import { placesOf, type ItemPlace } from "./itemPlaces";
+import { useBacklogStatusesStore } from "@/store/backlogStatusesStore";
+import { effectiveSearchSort, sortSearchResults, statusPositionInList, useSearchSortStore } from "@/lib/searchSort";
+import { useDeadlinesEnabled } from "@/lib/workItemDeadline";
+import { useCreatedDatesEnabled } from "@/lib/workItemCreated";
 
 /** Add the id if it is not there, take it out if it is. */
 const toggled = (set: Set<string>, id: string) => {
@@ -24,6 +28,9 @@ export function useListFilters(selectedBacklogId: string | null) {
   const backlogTrees = useAppStore((s) => s.backlogTrees);
   const byEntity = useLabelsStore((s) => s.byEntity);
   const workItemTeams = useTeamStore((s) => s.workItemTeams);
+  const statusesByBacklog = useBacklogStatusesStore((s) => s.statusesByBacklog);
+  // The search results' order, by name where they go by best match.
+  const sortMode = effectiveSearchSort(useSearchSortStore((s) => s.mode), useDeadlinesEnabled(), useCreatedDatesEnabled());
   const [labelIds, setLabelIds] = useState<Set<string>>(new Set());
   const [teamIds, setTeamIds] = useState<Set<string>>(new Set());
 
@@ -77,16 +84,20 @@ export function useListFilters(selectedBacklogId: string | null) {
     }
   }, [visible]);
 
-  /** The matches from every tree, by name. Null when nothing is chosen. */
+  /** The matches from every tree, by name or the order chosen. Null when nothing is chosen. */
   const results = useMemo<ItemPlace[] | null>(() => {
     if (!matching) return null;
-    return Array.from(matching)
+    const byName = Array.from(matching)
       .flatMap((itemId) => {
         const wi = workItems[itemId];
         return wi ? placesOf(wi, workItems, backlogs, backlogTrees) : [];
       })
-      .sort((a, b) => a.item.title.localeCompare(b.item.title) || a.treeName.localeCompare(b.treeName));
-  }, [matching, workItems, backlogTrees, backlogs]);
+      .sort((a, b) => a.item.title.localeCompare(b.item.title) || a.treeName.localeCompare(b.treeName))
+      .map((place) => ({ ...place, kind: "workitem" as const }));
+    return sortSearchResults(byName, sortMode, statusPositionInList).map(({ kind: _kind, ...place }) => place);
+    // statusesByBacklog: statusPositionInList() reads the store it comes from.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matching, workItems, backlogTrees, backlogs, sortMode, statusesByBacklog]);
 
   const byLabel = labelIds.size > 0;
   const byTeam = teamIds.size > 0;
@@ -104,6 +115,7 @@ export function useListFilters(selectedBacklogId: string | null) {
     /** Some label or team is chosen: the results replace the tree. */
     active: byLabel || byTeam,
     title: byLabel && byTeam ? "Filter results" : byTeam ? "Team filter results" : "Label filter results",
+    sortMode,
     /** The tree's rows to show while filtering: matches and the items above them. */
     visible,
     results,

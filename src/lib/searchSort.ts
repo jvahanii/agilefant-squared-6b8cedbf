@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { dueDay } from "@/lib/searchFilters";
+import { getEffectiveStatuses } from "@/store/backlogStatusesStore";
 import type { WorkItem } from "@/types/models";
 
 /**
@@ -8,7 +9,9 @@ import type { WorkItem } from "@/types/models";
  * keeping the best match first among equals. Lists found by name have none
  * of these, so they follow the items.
  *
- * One choice for every search, kept in this browser like a list's sort.
+ * One choice for every search, kept in this browser like a list's sort. The
+ * label and team filter results take the same choice, their own first order
+ * being by name.
  */
 export type SearchSortMode = "match" | "status" | "deadline" | "created-desc" | "created-asc";
 
@@ -61,6 +64,12 @@ export const useSearchSortStore = create<{ mode: SearchSortMode; setMode: (mode:
     set({ mode });
   },
 }));
+
+/** The item's status's place in its list's statuses, as the list's status sort reads it. */
+export function statusPositionInList(item: Pick<WorkItem, "status">, backlogId: string): number | null {
+  const at = getEffectiveStatuses(backlogId).findIndex((s) => s.key === item.status);
+  return at >= 0 ? at : null;
+}
 
 type Sortable = { kind: "workitem"; item: WorkItem; backlogId: string } | { kind: "backlog" };
 

@@ -24,6 +24,22 @@ vi.mock("@/integrations/supabase/client", () => {
   };
 });
 
+// jsdom has no DOMRect, which a right-click menu uses to place itself.
+if (typeof globalThis.DOMRect === "undefined") {
+  class RectForTests {
+    constructor(public x = 0, public y = 0, public width = 0, public height = 0) {}
+    get top() { return this.y; }
+    get left() { return this.x; }
+    get right() { return this.x + this.width; }
+    get bottom() { return this.y + this.height; }
+    toJSON() { return { x: this.x, y: this.y, width: this.width, height: this.height }; }
+    static fromRect(r: { x?: number; y?: number; width?: number; height?: number } = {}) {
+      return new RectForTests(r.x, r.y, r.width, r.height);
+    }
+  }
+  (globalThis as unknown as { DOMRect: unknown }).DOMRect = RectForTests;
+}
+
 import { WorkItemTreePanel } from "@/components/WorkItemTreePanel";
 import { useAppStore } from "@/store/appStore";
 import { useOrgStore } from "@/store/orgStore";
@@ -246,5 +262,78 @@ describe("finding by status and sorting the results", () => {
     await type(input, "apply");
     expect(resultTitles()).toEqual(["Apply to Acme", "Apply to Beta"]);
     expect(screen.getByRole("button", { name: "Sort search results" })).toBeInTheDocument();
+  });
+});
+
+describe("picking results to edit together", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useSearchSortStore.setState({ mode: "match" });
+  });
+
+  const boxes = () => screen.getAllByRole("checkbox", { name: /^Select / });
+  const picked = () => boxes().filter((b) => b.getAttribute("aria-checked") === "true").map((b) => b.getAttribute("aria-label"));
+
+  it("picks one with its box or Ctrl-click, a run with Shift-click, and all at once", async () => {
+    seed([item("a", "Apply to Acme"), item("b", "Apply to Beta"), item("c", "Apply to Cee"), item("d", "Apply to Dee")]);
+    const input = renderPanel();
+    await type(input, "apply");
+    const titles = resultTitles();
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select ${titles[0]}` }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 selected");
+    const options = within(screen.getByRole("listbox", { name: "Search results" })).getAllByRole("option");
+    fireEvent.click(options[2], { shiftKey: true });
+    expect(picked()).toEqual(titles.slice(0, 3).map((t) => `Select ${t}`));
+    fireEvent.click(options[1], { ctrlKey: true });
+    expect(picked()).toEqual([titles[0], titles[2]].map((t) => `Select ${t}`));
+    // A plain click still opens the item, and picks nothing.
+    fireEvent.click(screen.getByRole("button", { name: "Select all 4" }));
+    expect(picked()).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(picked()).toHaveLength(0);
+  });
+
+  it("edits every picked item from one menu, and only them", async () => {
+    seed([item("a", "Apply to Acme"), item("b", "Apply to Beta"), item("c", "Apply to Cee")]);
+    const input = renderPanel();
+    await type(input, "apply");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Apply to Acme" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Apply to Cee" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit selected…" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("2 items selected")).toBeInTheDocument();
+    // What goes to one item, or one place in a list, is not offered for several.
+    expect(within(menu).queryByText("Rank to top")).toBeNull();
+    expect(within(menu).queryByText("Rename")).toBeNull();
+    expect(within(menu).queryByText("Hyperlinks")).toBeNull();
+    expect(within(menu).queryByText("Respawn settings")).toBeNull();
+    fireEvent.pointerMove(within(menu).getByText("Status"));
+    fireEvent.click(within(menu).getByText("Status"));
+    fireEvent.keyDown(within(menu).getByText("Status"), { key: "ArrowRight" });
+    const done = (await screen.findAllByRole("menuitemradio")).find((m) => m.textContent?.includes("Done"))!;
+    fireEvent.click(done);
+    const status = (id: string) => useAppStore.getState().workItems[id].status;
+    expect([status("a"), status("b"), status("c")]).toEqual(["done", "not_started", "done"]);
+  });
+
+  it("leaves out moving and reparenting when the picks are in different trees", async () => {
+    const OTHER_TREE = "org::tree-2";
+    const OTHER_LIST = "org::bl-2";
+    seed([
+      item("a", "Apply to Acme"),
+      item("b", "Apply to Beta", { backlogAssignments: { [OTHER_TREE]: OTHER_LIST }, ranks: { [OTHER_LIST]: 0 } }),
+    ]);
+    useAppStore.setState((s) => ({
+      backlogs: { ...s.backlogs, [OTHER_LIST]: { id: OTHER_LIST, name: "Elsewhere", parentId: null, childrenIds: [], treeId: OTHER_TREE, rank: 0 } },
+      backlogTrees: { ...s.backlogTrees, [OTHER_TREE]: { id: OTHER_TREE, name: "Home", rootBacklogIds: [OTHER_LIST], rank: 1 } },
+    }) as never);
+    const input = renderPanel();
+    await type(input, "apply");
+    fireEvent.click(screen.getByRole("button", { name: "Select all 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit selected…" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByText("Move…")).toBeNull();
+    expect(within(menu).queryByText("Reparent…")).toBeNull();
+    expect(within(menu).getByText("Delete")).toBeInTheDocument();
   });
 });

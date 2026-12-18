@@ -303,8 +303,8 @@ function WorkItemNodeContent({
       "shortcut:duplicate-selected": first(() => actionsRef.current.duplicate()),
       "shortcut:edit-hyperlinks": first(() => show("hyperlinks")),
       "shortcut:log-time": first(() => show("timeLog")),
-      "shortcut:move-to-parent": first(() => actionsRef.current.openReparent()),
-      "shortcut:move-to-backlog": first(() => actionsRef.current.openMoveToList()),
+      "shortcut:move-to-parent": first(() => actionsRef.current.openReparent?.()),
+      "shortcut:move-to-backlog": first(() => actionsRef.current.openMoveToList?.()),
       "shortcut:open-team-assign": first(() => {
         if (teamCountRef.current > 0) setTeamDropdownOpen(true);
       }),

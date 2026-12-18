@@ -1,10 +1,15 @@
 /**
  * The flat lists that replace the tree while searching or filtering by label
  * or team: items from every tree, each with where it sits, and lists by name.
+ *
+ * Results can be picked to act on together (2026-12-18): a result's box, or
+ * Ctrl/⌘-click to pick one and Shift-click for a run; "Select all" above the
+ * results. A picked result's menu, or "Edit selected…", then acts on every
+ * picked item, as a selection in the list does.
  */
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDraggable } from "@dnd-kit/core";
-import { BellOff, GripVertical, Star } from "lucide-react";
+import { BellOff, Check, GripVertical, Star } from "lucide-react";
 import { formatDeadline, isDeadlinePassed } from "@/lib/deadlineFormat";
 import { formatCreatedOn } from "@/lib/workItemCreated";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -63,6 +68,112 @@ const MATCHED_IN_LABEL:Record<ItemMatch["elsewhere"][number]["in"], string> = {
   link: "link",
 };
 
+/** Picked results, by place: an item in one of its trees. */
+export interface ResultPicks {
+  /** Is the result at this place picked? */
+  has: (key: string) => boolean;
+  count: number;
+  /** Pick or unpick one, or the run from the last one picked to this. */
+  pick: (key: string, how: "one" | "run") => void;
+  all: () => void;
+  clear: () => void;
+  /** The picked items, each once, in the results' order. */
+  itemIds: () => string[];
+  /** Are all the picked items in one tree? Moving and reparenting are within a tree. */
+  oneTree: () => boolean;
+  /** The first picked result's place, to open its menu from "Edit selected…". */
+  firstKey: () => string | undefined;
+}
+
+export const placeKey = (itemId: string, treeId: string) => `${itemId}::${treeId}`;
+
+/**
+ * Picks among `places`, in their order. A pick whose result has gone — the
+ * search changed, or its status changed out of it — no longer counts.
+ */
+export function useResultPicks(places: ReadonlyArray<{ itemId: string; treeId: string }>): ResultPicks {
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const anchor = useRef<string | null>(null);
+  const keys = useMemo(() => places.map((p) => placeKey(p.itemId, p.treeId)), [places]);
+  const byKey = useMemo(() => new Map(places.map((p) => [placeKey(p.itemId, p.treeId), p])), [places]);
+  const live = useMemo(() => keys.filter((k) => picked.has(k)), [keys, picked]);
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  return {
+    has: (key) => picked.has(key) && byKey.has(key),
+    count: live.length,
+    pick: (key, how) => {
+      const from = anchor.current ? keys.indexOf(anchor.current) : -1;
+      const to = keys.indexOf(key);
+      setPicked((prev) => {
+        const next = new Set([...prev].filter((k) => byKey.has(k)));
+        if (how === "run" && from >= 0 && to >= 0) {
+          for (let i = Math.min(from, to); i <= Math.max(from, to); i++) next.add(keys[i]);
+        } else if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+      anchor.current = key;
+    },
+    all: () => setPicked(new Set(keys)),
+    clear: () => {
+      setPicked(new Set());
+      anchor.current = null;
+    },
+    itemIds: () => [...new Set(liveRef.current.map((k) => byKey.get(k)!.itemId))],
+    oneTree: () => new Set(liveRef.current.map((k) => byKey.get(k)!.treeId)).size <= 1,
+    firstKey: () => liveRef.current[0],
+  };
+}
+
+/**
+ * Above the results: "Select all", and once some are picked how many, "Edit
+ * selected…" — their menu, as right-clicking one of them opens it — and Clear.
+ */
+function PickBar({ picks, total }: { picks: ResultPicks; total: number }) {
+  if (total < 2 && picks.count === 0) return null;
+  const openMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const key = picks.firstKey();
+    if (!key) return;
+    const row = document.querySelector(`[data-pick-key="${CSS.escape(key)}"]`);
+    if (!row) return;
+    const at = e.currentTarget.getBoundingClientRect();
+    row.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: at.left, clientY: at.bottom, button: 2 }),
+    );
+  };
+  const button = "rounded px-1.5 py-0.5 hover:bg-accent hover:text-foreground";
+  return (
+    <div className="sticky top-0 z-10 flex items-center gap-1 border-b border-border/30 bg-background/95 px-2 py-1 text-xs text-muted-foreground">
+      {picks.count > 0 ? (
+        <>
+          <span className="font-medium text-foreground" role="status">
+            {picks.count} selected
+          </span>
+          <button type="button" className={`${button} font-medium text-primary`} onClick={openMenu}>
+            Edit selected…
+          </button>
+          {picks.count < total && (
+            <button type="button" className={button} onClick={picks.all}>
+              Select all {total}
+            </button>
+          )}
+          <button type="button" className={button} onClick={picks.clear}>
+            Clear
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" className={button} onClick={picks.all}>
+            Select all {total}
+          </button>
+          <span className="hidden truncate sm:inline">or Ctrl-click and Shift-click results, then edit them together</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * A single row in the search-results or label-filter-results list.
  * Supports drag-and-drop (drop onto a backlog in the left panel) and a full
@@ -82,6 +193,7 @@ function SearchResultItem({
   active = false,
   note,
   showCreated = false,
+  picks,
 }: {
   item: WorkItem;
   treeId: string;
@@ -99,7 +211,16 @@ function SearchResultItem({
   note?: string;
   /** The results are sorted by created date: show it. */
   showCreated?: boolean;
+  /** The results picked to act on together. */
+  picks: ResultPicks;
 }) {
+  const pickKey = placeKey(item.id, treeId);
+  const picked = picks.has(pickKey);
+  // Read when the menu acts, so it acts on the picks as they are then.
+  const picksRef = useRef(picks);
+  picksRef.current = picks;
+  /** Several picked, this one among them: the menu acts on them all. */
+  const asPart = picked && picks.count > 1;
   const rowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (active) rowRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -138,21 +259,33 @@ function SearchResultItem({
   // The item's menu and its dialogs: the same as on its row in the list. A
   // search result is not part of the list's selection, so they act on it alone.
   const dialogs = useRowDialogs();
-  const actOn = useCallback(() => [item.id], [item.id]);
+  const actOn = useCallback(() => {
+    const p = picksRef.current;
+    return p.has(placeKey(item.id, treeId)) && p.count > 1 ? p.itemIds() : [item.id];
+  }, [item.id, treeId]);
   const common = useCommonItemActions({ workItemId: item.id, actOn, dialogs, activeOrgId });
   /** Go to the item in its list, and once its row is there, do `then` on it. */
   const goThen = (then: () => void) => {
     onNavigate();
     whenRowReady(item.id, then);
   };
-  const actions: ItemActions = {
-    ...common,
-    rankToTop: () => rankToTopOfList(item, treeId, backlogId),
-    // A result's name is not edited here: go to the item and edit it there.
-    startRename: () =>
-      goThen(() => window.dispatchEvent(new CustomEvent("shortcut:edit-title", { detail: { workItemId: item.id } }))),
-    addChild: () => goThen(() => window.dispatchEvent(new CustomEvent("shortcut:add-child-workitem"))),
-  };
+  const actions: ItemActions = asPart
+    ? {
+        // Several picked: what goes to one item, or to one place in one
+        // tree, is left out; moving and reparenting stay while all are in
+        // one tree.
+        ...common,
+        rankToTop: undefined,
+        ...(picks.oneTree() ? {} : { openMoveToList: undefined, openReparent: undefined }),
+      }
+    : {
+        ...common,
+        rankToTop: () => rankToTopOfList(item, treeId, backlogId),
+        // A result's name is not edited here: go to the item and edit it there.
+        startRename: () =>
+          goThen(() => window.dispatchEvent(new CustomEvent("shortcut:edit-title", { detail: { workItemId: item.id } }))),
+        addChild: () => goThen(() => window.dispatchEvent(new CustomEvent("shortcut:add-child-workitem"))),
+      };
 
   const {
     attributes,
@@ -185,7 +318,8 @@ function SearchResultItem({
               {...restListeners}
               role="option"
               aria-selected={active}
-              className={`flex items-start gap-2 px-3 py-1.5 text-left hover:bg-accent/60 transition-colors border-b border-border/30 last:border-b-0 group select-none${active ? " bg-accent" : ""}${!isMobile ? " cursor-grab active:cursor-grabbing" : ""}`}
+              data-pick-key={pickKey}
+              className={`flex items-start gap-2 px-3 py-1.5 text-left hover:bg-accent/60 transition-colors border-b border-border/30 last:border-b-0 group select-none${active ? " bg-accent" : picked ? " bg-primary/10" : ""}${!isMobile ? " cursor-grab active:cursor-grabbing" : ""}`}
               title={features.timeLogging && itemTotalMinutes > 0 ? `${formatDuration(itemTotalMinutes)} logged` : undefined}
               onPointerDown={(e) => {
                 dndPointerDown?.(e);
@@ -206,6 +340,8 @@ function SearchResultItem({
               onClick={(e) => {
                 e.stopPropagation();
                 if (dragStartedRef.current) return;
+                if (e.ctrlKey || e.metaKey) return picks.pick(pickKey, "one");
+                if (e.shiftKey) return picks.pick(pickKey, "run");
                 onNavigate();
               }}
               onKeyDown={(e) => {
@@ -215,6 +351,22 @@ function SearchResultItem({
                 }
               }}
             >
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={picked}
+                aria-label={`Select ${isScrambled ? "item" : item.title}`}
+                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-opacity ${
+                  picked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40 bg-background"
+                } ${picked || picks.count > 0 || isMobile ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"}`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  picks.pick(pickKey, e.shiftKey ? "run" : "one");
+                }}
+              >
+                {picked && <Check className="h-3 w-3" aria-hidden="true" />}
+              </button>
               <span
                 className="text-[10px] tabular-nums text-muted-foreground shrink-0 w-5 text-right mt-1 select-none"
                 aria-hidden="true"
@@ -268,7 +420,7 @@ function SearchResultItem({
             item={item}
             treeId={treeId}
             backlogId={backlogId}
-            moveTargets={treeBacklogIds}
+            moveTargets={asPart && !picks.oneTree() ? [] : treeBacklogIds}
             statuses={treeStatuses}
             features={features}
             isScrambled={isScrambled}
@@ -303,10 +455,16 @@ export function SearchResultsList({
   onOpen: (result: SearchResult) => void;
 }) {
   const { results, shown, activeIndex } = search;
+  const places = useMemo(
+    () => (results ?? []).flatMap((r) => (r.kind === "workitem" ? [{ itemId: r.item.id, treeId: r.treeId }] : [])),
+    [results],
+  );
+  const picks = useResultPicks(places);
   return (
     <div className="flex-1 overflow-y-auto p-0 md:p-0.5" onClick={(e) => e.stopPropagation()}>
+      {results && results.length > 0 && <PickBar picks={picks} total={places.length} />}
       {results && results.length > 0 ? (
-        <div className="flex flex-col" role="listbox" aria-label="Search results">
+        <div className="flex flex-col" role="listbox" aria-label="Search results" aria-multiselectable="true">
           {shown.map((result, idx) => {
             const active = idx === activeIndex;
             if (result.kind === "backlog") {
@@ -361,6 +519,7 @@ export function SearchResultsList({
                 active={active}
                 note={note}
                 showCreated={search.sortMode === "created-desc" || search.sortMode === "created-asc"}
+                picks={picks}
                 onNavigate={() => onOpen(result)}
               />
             );
@@ -398,8 +557,11 @@ export function FilterResultsList({
   onOpen: (place: ItemPlace) => void;
 }) {
   const { results } = filters;
+  const places = useMemo(() => (results ?? []).map((p) => ({ itemId: p.item.id, treeId: p.treeId })), [results]);
+  const picks = useResultPicks(places);
   return (
     <div className="flex-1 overflow-y-auto p-0 md:p-0.5" onClick={(e) => e.stopPropagation()}>
+      {results && results.length > 0 && <PickBar picks={picks} total={places.length} />}
       {results && results.length > 0 ? (
         <div className="flex flex-col">
           {results.map((place, idx) => (
@@ -415,6 +577,8 @@ export function FilterResultsList({
               backlogPath={place.backlogPath}
               isScrambled={isScrambled}
               onNavigate={() => onOpen(place)}
+              showCreated={filters.sortMode === "created-desc" || filters.sortMode === "created-asc"}
+              picks={picks}
             />
           ))}
         </div>

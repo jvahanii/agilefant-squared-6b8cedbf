@@ -144,7 +144,18 @@ function EditableBacklogName({ backlogId, isScrambled }: { backlogId: string; is
 }
 
 /** The heading while searching or filtering: what the results are, and how many. */
-export function ResultsHeader({ title, count, sortable = false }: { title: string; count: number; sortable?: boolean }) {
+export function ResultsHeader({
+  title,
+  count,
+  sortable = false,
+  firstOrder = "Best match",
+}: {
+  title: string;
+  count: number;
+  sortable?: boolean;
+  /** What the results are in before any sort is chosen: best match, or name for the filters. */
+  firstOrder?: string;
+}) {
   return (
     <div className="p-0.5 pb-0 md:p-1 md:pb-0.5 border-b flex items-start justify-between shrink-0">
       <div className="min-w-0 flex-1">
@@ -154,7 +165,7 @@ export function ResultsHeader({ title, count, sortable = false }: { title: strin
         </p>
       </div>
       {/* Nothing to order with fewer than two. */}
-      {sortable && count > 1 && <SearchSortMenu />}
+      {sortable && count > 1 && <SearchSortMenu firstOrder={firstOrder} />}
     </div>
   );
 }
@@ -164,7 +175,7 @@ export function ResultsHeader({ title, count, sortable = false }: { title: strin
  * date (lib/searchSort.ts). Shows which order it is whenever it is not best
  * match, as the list's own sort button does.
  */
-function SearchSortMenu() {
+function SearchSortMenu({ firstOrder }: { firstOrder: string }) {
   const deadlines = useDeadlinesEnabled();
   const createdDates = useCreatedDatesEnabled();
   const mode = effectiveSearchSort(useSearchSortStore((s) => s.mode), deadlines, createdDates);
@@ -191,7 +202,7 @@ function SearchSortMenu() {
         <DropdownMenuRadioGroup value={mode} onValueChange={(value) => setMode(value as SearchSortMode)}>
           {searchSortModes(deadlines, createdDates).map(({ mode: m, label }) => (
             <DropdownMenuRadioItem key={m} value={m} className="text-xs">
-              {label}
+              {m === "match" ? firstOrder : label}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

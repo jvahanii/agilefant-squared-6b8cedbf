@@ -61,11 +61,13 @@ export interface ItemStatus {
 export interface ItemActions {
   duplicate: () => void;
   remove: () => void;
-  openMoveToList: () => void;
-  openReparent: () => void;
+  /** Missing where the items acted on are in several trees (a selection of search results). */
+  openMoveToList?: () => void;
+  openReparent?: () => void;
   scramble: () => void;
   snoozeUntil: (until: Date) => void;
-  rankToTop: () => void;
+  /** Missing where it would not be clear what "the top" is: several search results. */
+  rankToTop?: () => void;
   /** Where the name can be edited in place, or gone to and edited. */
   startRename?: () => void;
   /** Put an icon's shortcode into the name: at the cursor while it is being edited. */
@@ -148,7 +150,7 @@ export function ItemMenu({
         run();
       }}
     >
-      <ContextMenuLabel className="text-xs truncate">{item.title}</ContextMenuLabel>
+      <ContextMenuLabel className="text-xs truncate">{several ? `${actOn().length} items selected` : item.title}</ContextMenuLabel>
       <ContextMenuSeparator />
       <JiraItemMenuItems workItemId={item.id} />
       <ContextMenuSub>
@@ -200,7 +202,9 @@ export function ItemMenu({
           {actions.viewElsewhere.label}
         </ContextMenuItem>
       )}
-      {features.burnups && (
+      {/* Entries whose dialog is about one item are left out for several:
+          they would quietly change only the one the menu was opened on. */}
+      {features.burnups && !several && (
         <ContextMenuItem
           className="text-xs"
           onSelect={() =>
@@ -210,9 +214,11 @@ export function ItemMenu({
           View burnup…
         </ContextMenuItem>
       )}
-      <ContextMenuItem className="text-xs" onSelect={actions.rankToTop}>
-        Rank to top
-      </ContextMenuItem>
+      {actions.rankToTop && (
+        <ContextMenuItem className="text-xs" onSelect={actions.rankToTop}>
+          Rank to top
+        </ContextMenuItem>
+      )}
       {insertIcon && (
         <ContextMenuSub>
           <ContextMenuSubTrigger className="text-xs">Insert icon</ContextMenuSubTrigger>
@@ -238,7 +244,7 @@ export function ItemMenu({
           </ContextMenuSubContent>
         </ContextMenuSub>
       )}
-      <WorkItemDescriptionMenuItem onOpen={() => show("description")} />
+      {!several && <WorkItemDescriptionMenuItem onOpen={() => show("description")} />}
       {/* A scrambled name cannot be edited — the database refuses it, since
           a rename would be lost when the original is put back, and would
           let anyone replace a name they cannot read. */}
@@ -286,17 +292,19 @@ export function ItemMenu({
           Add child item
         </ContextMenuItem>
       )}
-      {item.childrenIds.length > 1 && (
+      {item.childrenIds.length > 1 && !several && (
         <ContextMenuItem className="text-xs" onSelect={() => show("sortChildren")}>
           <ArrowDownAZ className="w-3 h-3 mr-1.5 shrink-0" />
           Sort children A→Z
         </ContextMenuItem>
       )}
-      <ContextMenuItem className="text-xs" onSelect={actions.openMoveToList}>
-        <FolderInput className="w-3 h-3 mr-1.5 shrink-0" />
-        Move…
-        <span className="ml-auto text-[10px] text-muted-foreground">M</span>
-      </ContextMenuItem>
+      {actions.openMoveToList && (
+        <ContextMenuItem className="text-xs" onSelect={actions.openMoveToList}>
+          <FolderInput className="w-3 h-3 mr-1.5 shrink-0" />
+          Move…
+          <span className="ml-auto text-[10px] text-muted-foreground">M</span>
+        </ContextMenuItem>
+      )}
       {moveTargets.length > 1 && (
         <ContextMenuSub>
           <ContextMenuSubTrigger className="text-xs">
@@ -317,15 +325,17 @@ export function ItemMenu({
           </ContextMenuSubContent>
         </ContextMenuSub>
       )}
-      <ContextMenuItem className="text-xs" onSelect={actions.openReparent}>
-        Reparent…
-      </ContextMenuItem>
+      {actions.openReparent && (
+        <ContextMenuItem className="text-xs" onSelect={actions.openReparent}>
+          Reparent…
+        </ContextMenuItem>
+      )}
       <ContextMenuSeparator />
       {features.labels && orgLabels.length > 0 && (
         <LabelsSubmenu actOn={actOn} orgLabels={orgLabels} activeOrgId={activeOrgId} onDelete={(id) => show("deleteLabel", id)} />
       )}
       {teams.length > 0 && <TeamsSubmenu actOn={actOn} teams={teams} activeOrgId={activeOrgId} />}
-      {features.timeLogging && (
+      {features.timeLogging && !several && (
         <>
           <ContextMenuItem className="text-xs" onSelect={() => show("timeLog")}>
             Log time
@@ -374,13 +384,17 @@ export function ItemMenu({
           Unsnooze
         </ContextMenuItem>
       )}
-      <ContextMenuItem className="text-xs" onSelect={() => show("respawn")}>
-        Respawn settings
-      </ContextMenuItem>
-      <ContextMenuItem className="text-xs" onSelect={() => show("hyperlinks")}>
-        Hyperlinks
-      </ContextMenuItem>
-      {features.savingsIncome && (
+      {!several && (
+        <>
+          <ContextMenuItem className="text-xs" onSelect={() => show("respawn")}>
+            Respawn settings
+          </ContextMenuItem>
+          <ContextMenuItem className="text-xs" onSelect={() => show("hyperlinks")}>
+            Hyperlinks
+          </ContextMenuItem>
+        </>
+      )}
+      {features.savingsIncome && !several && (
         <ContextMenuItem className="text-xs" onSelect={() => show("financials")}>
           Savings &amp; Income
         </ContextMenuItem>
