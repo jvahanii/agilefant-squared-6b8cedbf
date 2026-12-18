@@ -42,6 +42,7 @@ if (typeof globalThis.DOMRect === "undefined") {
 
 import { WorkItemTreePanel } from "@/components/WorkItemTreePanel";
 import { useAppStore } from "@/store/appStore";
+import { useBacklogStatusesStore } from "@/store/backlogStatusesStore";
 import { useOrgStore } from "@/store/orgStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { useSearchSortStore } from "@/lib/searchSort";
@@ -267,6 +268,7 @@ describe("finding by status and sorting the results", () => {
 
 describe("picking results to edit together", () => {
   beforeEach(() => {
+    useBacklogStatusesStore.setState({ statusesByBacklog: {} });
     localStorage.clear();
     useSearchSortStore.setState({ mode: "match" });
   });
@@ -335,5 +337,40 @@ describe("picking results to edit together", () => {
     expect(within(menu).queryByText("Move…")).toBeNull();
     expect(within(menu).queryByText("Reparent…")).toBeNull();
     expect(within(menu).getByText("Delete")).toBeInTheDocument();
+  });
+
+  it("offers for several only the statuses all their lists have", async () => {
+    const OTHER_TREE = "org::tree-2";
+    const OTHER_LIST = "org::bl-2";
+    seed([
+      item("a", "Apply to Acme"),
+      item("b", "Apply to Beta", { backlogAssignments: { [OTHER_TREE]: OTHER_LIST }, ranks: { [OTHER_LIST]: 0 } }),
+    ]);
+    useAppStore.setState((s) => ({
+      backlogs: { ...s.backlogs, [OTHER_LIST]: { id: OTHER_LIST, name: "Elsewhere", parentId: null, childrenIds: [], treeId: OTHER_TREE, rank: 0 } },
+      backlogTrees: { ...s.backlogTrees, [OTHER_TREE]: { id: OTHER_TREE, name: "Home", rootBacklogIds: [OTHER_LIST], rank: 1 } },
+    }) as never);
+    // The other tree's list has statuses of its own: no Pending or Blocked, and one of its own.
+    const own = (key: string, label: string, rank: number) => ({ id: `s-${key}`, backlogId: OTHER_LIST, key, label, color: "#000000", rank });
+    useBacklogStatusesStore.setState({
+      statusesByBacklog: { [OTHER_LIST]: [own("not_started", "To do", 0), own("in_progress", "Doing", 1), own("review", "Review", 2), own("done", "Done", 3)] },
+    });
+    const input = renderPanel();
+    await type(input, "apply");
+    const statusChoices = async () => {
+      const menu = await screen.findByRole("menu");
+      fireEvent.pointerMove(within(menu).getByText("Status"));
+      fireEvent.click(within(menu).getByText("Status"));
+      fireEvent.keyDown(within(menu).getByText("Status"), { key: "ArrowRight" });
+      return (await screen.findAllByRole("menuitemradio")).map((m) => m.textContent);
+    };
+    // One alone: its own list's statuses.
+    fireEvent.contextMenu(within(screen.getByRole("listbox", { name: "Search results" })).getAllByRole("option").find((o) => o.textContent?.includes("Acme"))!);
+    expect(await statusChoices()).toEqual(["Not Started", "In Progress", "Pending", "Blocked", "Done"]);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Select all 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit selected…" }));
+    expect(await statusChoices()).toEqual(["Not Started", "In Progress", "Done"]);
   });
 });

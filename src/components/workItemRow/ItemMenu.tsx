@@ -39,6 +39,7 @@ import {
   snoozeOptionThisWeekend,
 } from "@/store/snoozeStore";
 import { useLabelsStore, type Label } from "@/store/labelsStore";
+import { statusKeysSharedBy } from "@/store/backlogStatusesStore";
 import type { WorkItem, WorkItemStatus } from "@/types/models";
 import { scrambleName } from "@/lib/scramble";
 import { peekCurrentUser } from "@/lib/currentUser";
@@ -120,6 +121,14 @@ export function ItemMenu({
   const scrambledByMe = isNameScrambled && scrambledBy === (peekCurrentUser()?.id ?? null);
   const currentList = item.backlogAssignments[treeId] ?? backlogId;
   const { show } = dialogs;
+  // For several, only the statuses all their lists have — in their trees
+  // too, which may each have statuses of their own.
+  const choosableStatuses = useMemo(() => {
+    if (!several) return statuses;
+    const shared = statusKeysSharedBy(actOn());
+    return shared ? statuses.filter((s) => shared.has(s.key)) : statuses;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [several, statuses]);
 
   // An entry that opens a field in place — the name, the points, a new child —
   // runs once the menu has closed. Run at once, its field took the focus while
@@ -169,13 +178,16 @@ export function ItemMenu({
               changeEach(actOn(), (id) => setWorkItemStatus(id, val as WorkItemStatus));
             }}
           >
-            {statuses.map((s) => (
+            {choosableStatuses.map((s) => (
               <ContextMenuRadioItem key={s.key} value={s.key} className="text-xs">
                 <span className="w-2 h-2 rounded-full mr-1 shrink-0 inline-block" style={{ backgroundColor: s.color }} />
                 {s.displayLabel}
               </ContextMenuRadioItem>
             ))}
           </ContextMenuRadioGroup>
+          {choosableStatuses.length === 0 && (
+            <div className="px-2 py-1.5 text-xs text-muted-foreground max-w-48">No status is in all of their lists</div>
+          )}
         </ContextMenuSubContent>
       </ContextMenuSub>
       {features.deadlines && (

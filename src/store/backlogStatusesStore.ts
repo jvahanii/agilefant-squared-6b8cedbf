@@ -101,6 +101,25 @@ export function getEffectiveStatusesForTree(treeId: string | null | undefined): 
   return getEffectiveStatuses(rootId ?? null);
 }
 
+/**
+ * The status keys every list these items are in offers: each item in each of
+ * its trees. A status set on several items at once must be one all their lists
+ * have, or an item ends up with a status its list does not show.
+ */
+export function statusKeysSharedBy(workItemIds: readonly string[]): Set<string> | null {
+  const workItems = useAppStore.getState().workItems;
+  const lists = new Set<string>();
+  for (const id of workItemIds) {
+    for (const backlogId of Object.values(workItems[id]?.backlogAssignments ?? {})) if (backlogId) lists.add(backlogId);
+  }
+  let shared: Set<string> | null = null;
+  for (const backlogId of lists) {
+    const keys = new Set(getEffectiveStatuses(backlogId).map((s) => s.key));
+    shared = shared ? new Set([...shared].filter((k) => keys.has(k))) : keys;
+  }
+  return shared;
+}
+
 /** Returns true if `backlogId` has its own materialized status rows. */
 export function hasOwnStatuses(backlogId: string): boolean {
   const list = useBacklogStatusesStore.getState().statusesByBacklog[backlogId];
