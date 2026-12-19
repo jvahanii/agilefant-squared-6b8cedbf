@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useOrgStore } from '@/store/orgStore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +16,32 @@ interface Share {
   org_name: string;
 }
 
+/** A row of get_tree_shares() and of share_tree_with_organization(). */
+interface ShareRow {
+  share_id: string;
+  org_id: string;
+  org_name: string;
+}
+
+/**
+ * What to tell the person when the database turns a share down, by the
+ * SQLSTATE share_tree_with_organization() raises.
+ */
+function refusal(error: { code?: string; message: string }): { title: string; description: string } {
+  switch (error.code) {
+    case 'P0002':
+      return { title: 'Not found', description: 'No organization with that slug.' };
+    case '22023':
+      return { title: 'Already owner', description: 'This is the owning organization.' };
+    case '23505':
+      return { title: 'Already shared', description: `${error.message}.` };
+    case '42501':
+      return { title: 'Not allowed', description: `${error.message}.` };
+    default:
+      return { title: 'Error', description: error.message };
+  }
+}
+
 export function ShareTreeDialog({
   treeId,
   treeName,
@@ -28,35 +53,22 @@ export function ShareTreeDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const activeOrgId = useOrgStore(s => s.activeOrgId);
   const [shares, setShares] = useState<Share[]>([]);
   const publicLinksEnabled = usePublicLinksEnabled();
   const [slug, setSlug] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // The database finds and names the other organisation (migration
+  // 20261219170000). This dialog used to read organizations itself, which
+  // shows a person only the organisations they belong to: sharing with any
+  // other said "No organization with that slug", and a share's name came
+  // back "Unknown".
   const loadShares = async () => {
-    const { data, error } = await supabase
-      .from('backlog_tree_shares' as any)
-      .select('id, organization_id')
-      .eq('tree_id', treeId);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase as any).rpc('get_tree_shares', { _tree_id: treeId });
     if (error) { console.error(error); return; }
-
-    const orgIds = (data ?? []).map((s: any) => s.organization_id as string);
-    let orgMap = new Map<string, string>();
-    if (orgIds.length > 0) {
-      const { data: orgs } = await supabase
-        .from('organizations')
-        .select('id, name')
-        .in('id', orgIds);
-      orgMap = new Map((orgs ?? []).map(o => [o.id, o.name]));
-    }
-
     setShares(
-      (data ?? []).map((s: any) => ({
-        id: s.id,
-        organization_id: s.organization_id,
-        org_name: orgMap.get(s.organization_id) ?? 'Unknown',
-      }))
+      ((data ?? []) as ShareRow[]).map((s) => ({ id: s.share_id, organization_id: s.org_id, org_name: s.org_name })),
     );
   };
 
@@ -66,36 +78,21 @@ export function ShareTreeDialog({
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!slug.trim()) return;
+    const wanted = slug.trim().toLowerCase();
+    if (!wanted) return;
     setLoading(true);
 
-    // Find org by slug
-    const { data: org, error: orgErr } = await supabase
-      .from('organizations')
-      .select('id, name')
-      .eq('slug', slug.trim().toLowerCase())
-      .maybeSingle();
-
-    if (orgErr || !org) {
-      toast({ title: 'Not found', description: 'No organization with that slug.', variant: 'destructive' });
-      setLoading(false);
-      return;
-    }
-
-    if (org.id === activeOrgId) {
-      toast({ title: 'Already owner', description: 'This is the owning organization.', variant: 'destructive' });
-      setLoading(false);
-      return;
-    }
-
-    const { error } = await supabase
-      .from('backlog_tree_shares' as any)
-      .insert({ tree_id: treeId, organization_id: org.id });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase as any).rpc('share_tree_with_organization', {
+      _tree_id: treeId,
+      _organization_slug: wanted,
+    });
 
     if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ ...refusal(error), variant: 'destructive' });
     } else {
-      toast({ title: 'Shared!', description: `Tree shared with ${org.name}` });
+      const shared = ((data ?? []) as ShareRow[])[0];
+      toast({ title: 'Shared!', description: `Tree shared with ${shared?.org_name ?? wanted}` });
       setSlug('');
       await loadShares();
     }
@@ -106,6 +103,7 @@ export function ShareTreeDialog({
     setLoading(true);
     // Use the RPC function so that the leaving org gets a copy of the tree
     // before the share is deleted (no data is lost).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any).rpc('remove_tree_share_with_copy', { _share_id: shareId });
     if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
@@ -125,8 +123,9 @@ export function ShareTreeDialog({
 
         <form onSubmit={handleAdd} className="flex items-end gap-2">
           <div className="flex-1 space-y-1">
-            <Label className="text-xs">Organization slug</Label>
+            <Label htmlFor="share-tree-org-slug" className="text-xs">Organization slug</Label>
             <Input
+              id="share-tree-org-slug"
               value={slug}
               onChange={e => setSlug(e.target.value)}
               placeholder="acme-inc"
@@ -138,6 +137,9 @@ export function ShareTreeDialog({
             <Plus className="w-3.5 h-3.5 mr-1" /> Share
           </Button>
         </form>
+        <p className="text-xs text-muted-foreground">
+          Owners and admins of the other organization find its slug in Organization Settings, under its name.
+        </p>
 
         {shares.length > 0 && (
           <div className="space-y-2 mt-2">

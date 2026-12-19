@@ -540,7 +540,7 @@ function buildSections(): Section[] {
             {[
               {
                 action: "Share a tree",
-                how: "Hover the tree header in the left panel to reveal the share icon (↗), then enter the target organisation's ID.",
+                how: "Hover the tree header in the left panel to reveal the share icon (↗), then enter the other organisation's slug. You need not belong to it: its owners and admins find the slug in Organization Settings, under its name. Only owners and admins of the organisation that owns the tree can share it.",
               },
               {
                 action: "Mirror work items",

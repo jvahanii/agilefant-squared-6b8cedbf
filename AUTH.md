@@ -120,6 +120,28 @@ without signing in, so the whole of it is kept narrow:
   those partners can now publish it themselves, sharing a tree with another
   organization means trusting them to decide whether it goes public.
 
+## Sharing a tree with another organisation
+
+The Share dialog shares a backlog tree with another organisation, named by its
+slug; that organisation's members can then see and change the tree.
+
+- **Owners and admins of the organisation that owns the tree can share it**,
+  and superusers: the insert policy on `backlog_tree_shares`, asked again by
+  `share_tree_with_organization()`, which is how the dialog shares.
+- **The database finds the other organisation.** `organizations` shows a person
+  only the organisations they belong to, so the dialog cannot look one up
+  itself. Until 2026-12-19 it tried, and sharing worked only for people in both
+  organisations, or superusers (migration `20261219170000`). The function asks
+  who may share before it looks the slug up, so nobody else can use it to learn
+  which slugs exist. Whoever shares learns the other organisation's name, which
+  `get_trees_sharing_info()` shows to everyone who can see the tree anyway, and
+  `get_tree_shares()` lists the shares by name for the dialog.
+- **Anyone who may share a tree can share it into any organisation whose slug
+  they know**; owners and admins see their own slug in Organization Settings.
+  The receiving organisation cannot remove a share itself:
+  `remove_tree_share_with_copy()` and the delete policy allow only the owning
+  side and superusers.
+
 ## Scrambled item names
 
 A work item's name can be scrambled from its context menu, for privacy. The
