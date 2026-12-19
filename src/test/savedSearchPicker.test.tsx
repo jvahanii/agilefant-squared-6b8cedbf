@@ -1211,6 +1211,12 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
 
   const SHORTLIST = "227ff1d1-36df-4f46-b97e-483ada92ccfb::bl-34431983";
   const NEXT_TREE = "tree-next";
+  /** A tree another organization shares with this one, with a list to pass jobs on in. */
+  const SHARED_TREE = "other-org::bt-shared";
+  const TREE_NAMES = {
+    [NEXT_TREE]: { id: NEXT_TREE, name: "MWB uuden työn saaminen" },
+    [SHARED_TREE]: { id: SHARED_TREE, name: "ellan duunit" },
+  };
   const backlog = (id: string, name: string, treeId = "tree-1") => ({
     id, name, parentId: null, childrenIds: [], treeId, rank: 0,
   });
@@ -1220,14 +1226,19 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
   });
 
   /** Two postings, imported as items "metsa-item" and "alma-item". */
-  const openPicker = async (mirrorColumn: string | null, lists: Record<string, unknown>) => {
+  const openPicker = async (
+    mirrorColumn: string | null,
+    lists: Record<string, unknown>,
+    secondMirrorColumn: string | null = null,
+  ) => {
     autoPlaceRow = {
       auto_place_backlog_id: "dl",
       auto_place_mirror_backlog_id: mirrorColumn,
+      auto_place_second_mirror_backlog_id: secondMirrorColumn,
     };
     storeState = {
       backlogs: { dl: backlog("dl", "Open jobs"), ...lists },
-      backlogTrees: { [NEXT_TREE]: { id: NEXT_TREE, name: "MWB uuden työn saaminen" } },
+      backlogTrees: TREE_NAMES,
       workItems: {
         "metsa-item": item("metsa-item", "0930 Metsä Group — Senior Manager, Business AI"),
         "alma-item": item("alma-item", "1011 Alma Media — AI"),
@@ -1377,11 +1388,19 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
 
   describe("an unticked row whose posting is already imported", () => {
     /** Alma's posting is already an item in "Open jobs"; the row is unticked. */
-    const open = async (opts: { rating?: number; mirrored?: boolean } = {}) => {
-      autoPlaceRow = { auto_place_backlog_id: "dl", auto_place_mirror_backlog_id: null };
+    const open = async (opts: { rating?: number; mirrored?: boolean; second?: boolean } = {}) => {
+      autoPlaceRow = {
+        auto_place_backlog_id: "dl",
+        auto_place_mirror_backlog_id: null,
+        auto_place_second_mirror_backlog_id: opts.second ? "potential" : null,
+      };
       storeState = {
-        backlogs: { dl: backlog("dl", "Open jobs"), [SHORTLIST]: backlog(SHORTLIST, "Hae näitä seuraavaksi", NEXT_TREE) },
-        backlogTrees: { [NEXT_TREE]: { id: NEXT_TREE, name: "MWB uuden työn saaminen" } },
+        backlogs: {
+          dl: backlog("dl", "Open jobs"),
+          [SHORTLIST]: backlog(SHORTLIST, "Hae näitä seuraavaksi", NEXT_TREE),
+          potential: backlog("potential", "potentiaaliset", SHARED_TREE),
+        },
+        backlogTrees: TREE_NAMES,
         workItems: {
           "alma-old": {
             id: "alma-old", title: "Alma Media — AI", status: "not_started", parentId: null, childrenIds: [],
@@ -1416,6 +1435,17 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
       expect(sw).toHaveAttribute("aria-checked", "false");
       fireEvent.click(sw);
       expect(moveWorkItemsToBacklog).toHaveBeenCalledWith(["alma-old"], SHORTLIST, NEXT_TREE, "mirror", "tree-1");
+    });
+
+    it("mirrors the existing item into the second list from that list's own switch", async () => {
+      await open({ mirrored: true, second: true });
+      const sw = await screen.findByRole("switch", { name: "Mirror Alma to potentiaaliset" });
+      expect(sw).toHaveAttribute("aria-checked", "false");
+      fireEvent.click(sw);
+      expect(moveWorkItemsToBacklog).toHaveBeenCalledTimes(1);
+      expect(moveWorkItemsToBacklog).toHaveBeenCalledWith(["alma-old"], "potential", SHARED_TREE, "mirror", "tree-1");
+      // On the shortlist already: that switch stays on, and is left alone.
+      expect(screen.getByRole("switch", { name: "Mirror Alma to Hae näitä seuraavaksi" })).toBeDisabled();
     });
 
     it("shows an already-mirrored item as switched on, and does not take the mirror back", async () => {
@@ -1474,6 +1504,110 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
   it("offers no switch when there is nowhere to mirror", async () => {
     await openPicker(null, {});
     expect(screen.queryByRole("switch", { name: /^Mirror / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Also mirror to" })).not.toBeInTheDocument();
+  });
+
+  describe("a second list to mirror to", () => {
+    const lists = {
+      [SHORTLIST]: backlog(SHORTLIST, "Hae näitä seuraavaksi", NEXT_TREE),
+      applied: backlog("applied", "Haettu", NEXT_TREE),
+      potential: backlog("potential", "potentiaaliset", SHARED_TREE),
+    };
+
+    it("mirrors each row into the lists it is switched on for, each list by its own switches", async () => {
+      await openPicker(null, lists, "potential");
+      await waitFor(() => expect(screen.getByRole("combobox", { name: "Also mirror to" })).toHaveValue("potential"));
+      // Alma goes to both lists; Metsä only to the second.
+      fireEvent.click(screen.getByRole("switch", { name: "Mirror Alma to Hae näitä seuraavaksi" }));
+      fireEvent.click(screen.getByRole("switch", { name: "Mirror Metsä to potentiaaliset" }));
+      fireEvent.click(screen.getByRole("switch", { name: "Mirror Alma to potentiaaliset" }));
+      await importAndAutoPlace();
+
+      expect(moveWorkItemsToBacklog).toHaveBeenCalledTimes(2);
+      expect(moveWorkItemsToBacklog).toHaveBeenCalledWith(["alma-item"], SHORTLIST, NEXT_TREE, "mirror", "tree-1");
+      expect(moveWorkItemsToBacklog).toHaveBeenCalledWith(
+        ["metsa-item", "alma-item"],
+        "potential",
+        SHARED_TREE,
+        "mirror",
+        "tree-1",
+      );
+      // One undo step for the ranking and both mirrors.
+      expect(runBulk).toHaveBeenCalledTimes(1);
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining("1 also mirrored to Hae näitä seuraavaksi. 2 also mirrored to potentiaaliset."),
+        }),
+      );
+    });
+
+    it("mirrors nothing into the second list from rows switched on only for the first", async () => {
+      await openPicker(null, lists, "potential");
+      await screen.findByRole("switch", { name: "Mirror Metsä to potentiaaliset" });
+      fireEvent.click(screen.getByRole("switch", { name: "Mirror Metsä to Hae näitä seuraavaksi" }));
+      await importAndAutoPlace();
+      expect(moveWorkItemsToBacklog).toHaveBeenCalledTimes(1);
+      expect(moveWorkItemsToBacklog).toHaveBeenCalledWith(["metsa-item"], SHORTLIST, NEXT_TREE, "mirror", "tree-1");
+    });
+
+    it("is none to begin with, offers only lists outside both trees, and saves a choice on the search", async () => {
+      await openPicker(null, lists);
+      const alsoTo = screen.getByRole("combobox", { name: "Also mirror to" });
+      expect(alsoTo).toHaveValue("");
+      // Not the lists of the tree imported into, nor those of the first list's tree.
+      expect([...alsoTo.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+        "Nowhere",
+        "ellan duunit › potentiaaliset",
+      ]);
+      expect(screen.queryByRole("switch", { name: /to potentiaaliset$/ })).not.toBeInTheDocument();
+
+      fireEvent.change(alsoTo, { target: { value: "potential" } });
+      await waitFor(() => expect(updates).toContainEqual({ auto_place_second_mirror_backlog_id: "potential" }));
+      expect(await screen.findByRole("switch", { name: "Mirror Metsä to potentiaaliset" })).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+      // The first list can no longer be pointed into the second list's tree.
+      expect(
+        [...screen.getByRole("combobox", { name: "Mirror to" }).querySelectorAll("option")].map((o) => o.textContent),
+      ).toEqual(["MWB uuden työn saaminen › Hae näitä seuraavaksi", "MWB uuden työn saaminen › Haettu"]);
+
+      fireEvent.change(alsoTo, { target: { value: "" } });
+      await waitFor(() => expect(updates).toContainEqual({ auto_place_second_mirror_backlog_id: null }));
+      expect(screen.queryByRole("switch", { name: /to potentiaaliset$/ })).not.toBeInTheDocument();
+    });
+
+    it("says on its row when a posting is already in the second list", async () => {
+      autoPlaceRow = {
+        auto_place_backlog_id: "dl",
+        auto_place_mirror_backlog_id: null,
+        auto_place_second_mirror_backlog_id: "potential",
+      };
+      storeState = {
+        backlogs: { dl: backlog("dl", "Open jobs"), ...lists },
+        backlogTrees: TREE_NAMES,
+        workItems: {
+          "alma-old": {
+            id: "alma-old", title: "Alma Media — AI", status: "not_started", parentId: null, childrenIds: [],
+            backlogAssignments: { "tree-1": "dl", [SHARED_TREE]: "potential" },
+            ranks: {},
+          },
+        },
+        hyperlinks: { "alma-old": [{ url: "https://x/alma" }] },
+      };
+      callGmail.mockResolvedValueOnce({
+        links: [
+          link({ url: "https://x/metsa", title: "Metsä", deadline: "2026-09-30", cities: [] }),
+          link({ url: "https://x/alma", title: "Alma", deadline: "2026-10-11", cities: [], alreadyImported: true, alreadyIn: "Open jobs" }),
+        ],
+      });
+      render(<SavedSearchPicker search={SEARCH} mode="jobs" organizationId="org-1" onClose={vi.fn()} />);
+      await screen.findByText("also in potentiaaliset");
+      // And its switch for that list is on, and stays so.
+      const sw = screen.getByRole("switch", { name: "Mirror Alma to potentiaaliset" });
+      expect(sw).toHaveAttribute("aria-checked", "true");
+      expect(sw).toBeDisabled();
+    });
   });
 });
 

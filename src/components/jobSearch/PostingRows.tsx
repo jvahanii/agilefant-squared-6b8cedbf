@@ -2,7 +2,7 @@
  * How the picker lists what a search found: a heading for each email or
  * career page, and under it a row for each posting, with its tick, labels,
  * cities and — for one about to be imported or already in the tree — stars
- * and a switch to mirror it.
+ * and a switch for each list it can be mirrored to.
  */
 import { Globe, LinkIcon, Mail, MapPin } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -106,23 +106,28 @@ export function GroupHeading({
   );
 }
 
-/** Stars and the mirror switch: for the item the import will make, or the one already in the tree. */
+/** Stars and the mirror switches: for the item the import will make, or the one already in the tree. */
 export interface RowExtras {
   /** For an unticked row whose posting is already imported: that item. */
   existing: WorkItem | undefined;
   /** The rating chosen for the item the import will make. */
   rating: number | undefined;
   onRate: (rating: number | undefined) => void;
-  /** Where the rows switched on are mirrored; null when nowhere. */
-  mirror: null | {
-    label: string;
-    /** Switched on — or, for an existing item, already mirrored there. */
-    on: boolean;
-    /** An existing item already mirrored: a mirror once made is not taken back here. */
-    locked: boolean;
-    onChange: (on: boolean) => void;
-  };
+  /** A switch for each list the rows switched on are mirrored to; none when nowhere. */
+  mirrors: MirrorSwitch[];
   importing: boolean;
+}
+
+/** Whether a row's posting is mirrored to one list. */
+export interface MirrorSwitch {
+  /** The list's backlog id. */
+  id: string;
+  label: string;
+  /** Switched on — or, for an existing item, already mirrored there. */
+  on: boolean;
+  /** An existing item already mirrored: a mirror once made is not taken back here. */
+  locked: boolean;
+  onChange: (on: boolean) => void;
 }
 
 export function PostingRow({
@@ -227,16 +232,17 @@ export function PostingRow({
  * — no second item is made of it.
  */
 function RateAndMirror({ title, extras }: { title: string; extras: RowExtras }) {
-  const { existing, mirror, importing } = extras;
+  const { existing, mirrors, importing } = extras;
   return (
-    <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+    // Wraps: with two lists to mirror to, the switches can outgrow a narrow dialog.
+    <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
       <StarRating rating={existing ? existing.rating : extras.rating} onRate={extras.onRate} disabled={importing} label={title} />
-      {/* Whether the import into the chosen list also mirrors this one.
-          Independent of the rating, which travels with the item the import
-          creates. For an existing item the switch mirrors it directly; a
+      {/* Whether the import into the chosen list also mirrors this one, list
+          by list. Independent of the rating, which travels with the item the
+          import creates. For an existing item a switch mirrors it directly; a
           mirror once made is not taken back here. */}
-      {mirror && (
-        <span className="ml-2 flex items-center gap-1.5">
+      {mirrors.map((mirror) => (
+        <span key={mirror.id} className="ml-2 flex min-w-0 items-center gap-1.5">
           <Switch
             checked={mirror.on}
             onCheckedChange={mirror.onChange}
@@ -245,7 +251,7 @@ function RateAndMirror({ title, extras }: { title: string; extras: RowExtras }) 
           />
           <span className="truncate">Mirror to {mirror.label}</span>
         </span>
-      )}
+      ))}
     </span>
   );
 }

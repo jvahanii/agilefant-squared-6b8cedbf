@@ -81,6 +81,31 @@ export function findMirrorTarget(
   return { backlogId: target.id, treeId: target.treeId };
 }
 
+/** A list and the tree it is in: an item holds one list per tree. */
+export type ListInTree = { backlogId: string; treeId: string };
+
+/**
+ * A second list the postings switched on for it are mirrored to, beside the
+ * first: a list in a tree another organization shares with this one, say,
+ * for the jobs that are someone else's to apply for too. Chosen per search,
+ * and none until it is: unlike the first, it has no default.
+ *
+ * Null when none is chosen, when the chosen list is not in this organisation's
+ * data, or when it sits in the tree imported into or in the first list's tree.
+ * An item holds one list per tree, so a second mirror there would take the
+ * item out of the list the first one filed it in.
+ */
+export function findSecondMirrorTarget(
+  backlogs: Record<string, Backlog>,
+  importTreeId: string,
+  first: ListInTree | null,
+  chosenBacklogId: string | null | undefined,
+): ListInTree | null {
+  const target = chosenBacklogId ? backlogs?.[chosenBacklogId] : undefined;
+  if (!target || target.treeId === importTreeId || target.treeId === first?.treeId) return null;
+  return { backlogId: target.id, treeId: target.treeId };
+}
+
 /**
  * "Lanka vetämässä" — the jobs applied for and waiting on an answer, in the
  * same tree as the shortlist. The picker says when a posting it has found is
@@ -93,19 +118,19 @@ export const APPLIED_BACKLOG_ID = "227ff1d1-36df-4f46-b97e-483ada92ccfb::bl-68b3
 
 /**
  * The lists outside the import tree that the picker says a posting is already
- * in: the one it mirrors to, then the applied-for list. Each only if it is in
- * this organisation's data and not in the tree being imported into — where a
- * posting is in that tree, the search itself says. An item holds one list per
- * tree, so where two of these share a tree a posting is in at most one.
+ * in: the ones it mirrors to, in order, then the applied-for list. Each only if
+ * it is in this organisation's data and not in the tree being imported into —
+ * where a posting is in that tree, the search itself says. An item holds one
+ * list per tree, so where two of these share a tree a posting is in at most one.
  */
 export function listsShownInPicker(
   backlogs: Record<string, Backlog>,
   importTreeId: string,
-  mirror: { backlogId: string; treeId: string } | null,
-): { backlogId: string; treeId: string }[] {
-  const lists = mirror ? [mirror] : [];
+  mirrors: (ListInTree | null)[],
+): ListInTree[] {
+  const lists = mirrors.filter((m): m is ListInTree => !!m);
   const applied = backlogs?.[APPLIED_BACKLOG_ID];
-  if (applied && applied.treeId !== importTreeId && applied.id !== mirror?.backlogId) {
+  if (applied && applied.treeId !== importTreeId && !lists.some((l) => l.backlogId === applied.id)) {
     lists.push({ backlogId: applied.id, treeId: applied.treeId });
   }
   return lists;

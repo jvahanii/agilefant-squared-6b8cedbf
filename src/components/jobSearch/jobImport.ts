@@ -14,7 +14,7 @@ import { toast } from "@/hooks/use-toast";
 import { declinedSummary, distinctJobs, isCareerPageRow, rowKey, type PreviewLink } from "@/lib/gmailPreview";
 import { explainGmailError } from "@/lib/gmailOAuth";
 import { callGmail, type ImportMode, type RunnableSearch } from "@/lib/gmailConnector";
-import { AUTO_PLACE_TOAST_MS, countOpenAds, hasClosingDate, importListOrder } from "@/lib/autoPlace";
+import { AUTO_PLACE_TOAST_MS, countOpenAds, hasClosingDate, importListOrder, type ListInTree } from "@/lib/autoPlace";
 import { sortTopLevel } from "@/lib/listSort";
 import { topLevelItems } from "@/lib/workItemRows";
 import { listNameUpdates, treeNameUpdates } from "@/lib/treeNameCount";
@@ -248,8 +248,7 @@ export async function importJobs(
     importList,
     preview,
     visiblePreview,
-    mirrorKeys,
-    mirrorTarget,
+    mirrors,
     backlogName,
     closedCheck,
     onDone,
@@ -260,9 +259,11 @@ export async function importJobs(
     /** Every row listed, and those a keyword filter leaves in view. */
     preview: PreviewLink[];
     visiblePreview: PreviewLink[];
-    /** The rows, picked and switched on, whose items are mirrored too. */
-    mirrorKeys: Set<string>;
-    mirrorTarget: { backlogId: string; treeId: string } | null;
+    /**
+     * The lists mirrored to, each with the rows — picked, and switched on for
+     * that list — whose items are filed there too.
+     */
+    mirrors: { target: ListInTree; keys: Set<string> }[];
     backlogName: (id: string) => string;
     /** The closed-ads check started with the search, if there was one. */
     closedCheck?: ClosedCheckWhileSearching | null;
@@ -316,19 +317,20 @@ export async function importJobs(
     // Ranking covers what was already in the list as well as what has just
     // arrived.
     const app = useAppStore.getState();
-    // The rows switched on, turned into the items the import made of them. By
-    // URL, which is what the import reports each new item under: the switch
-    // is about a posting, and only an item can be mirrored.
-    const toMirror = mirrorTarget
-      ? [
-          ...new Set(
-            preview
-              .filter((l) => mirrorKeys.has(rowKey(l)))
-              .map((l) => res.createdByUrl?.[l.url])
-              .filter((id): id is string => !!id),
-          ),
-        ]
-      : [];
+    // The rows switched on for each list, turned into the items the import
+    // made of them. By URL, which is what the import reports each new item
+    // under: the switch is about a posting, and only an item can be mirrored.
+    const toMirror = mirrors.map(({ target, keys }) => ({
+      target,
+      ids: [
+        ...new Set(
+          preview
+            .filter((l) => keys.has(rowKey(l)))
+            .map((l) => res.createdByUrl?.[l.url])
+            .filter((id): id is string => !!id),
+        ),
+      ],
+    }));
     /**
      * Job ads still open in the list, read at the moment of asking: the toast
      * asks once the list is filled, the closed check again once it knows
@@ -344,7 +346,6 @@ export async function importJobs(
         `${open(false)} without (closed ones not counted).`
       );
     };
-    let mirrored = 0;
     app.runBulk(() => {
       // The list's order: the jobs with a deadline first, soonest at the top,
       // then the jobs without one, by name.
@@ -366,12 +367,11 @@ export async function importJobs(
         );
       }
 
-      // The rows switched on are mirrored into the chosen list as well — one
-      // item, filed in both trees. Whatever rating a row was given plays no
-      // part. Same bulk as the ranking: one undo takes back both.
-      if (mirrorTarget && toMirror.length > 0) {
-        app.moveWorkItemsToBacklog(toMirror, mirrorTarget.backlogId, mirrorTarget.treeId, "mirror", search.tree_id);
-        mirrored = toMirror.length;
+      // The rows switched on are mirrored into the chosen lists as well — one
+      // item, filed in each list's tree. Whatever rating a row was given plays
+      // no part. Same bulk as the ranking: one undo takes back all of it.
+      for (const { target, ids } of toMirror) {
+        if (ids.length > 0) app.moveWorkItemsToBacklog(ids, target.backlogId, target.treeId, "mirror", search.tree_id);
       }
     });
 
@@ -396,7 +396,10 @@ export async function importJobs(
         (arrived
           ? `The list is in order — jobs with a deadline first, soonest at the top, then the rest by name — and that order is saved as its rank.`
           : `The new items took too long to load, so the list may not be fully in order.`) +
-        (mirrored > 0 && mirrorTarget ? ` ${mirrored} also mirrored to ${backlogName(mirrorTarget.backlogId)}.` : "") +
+        toMirror
+          .filter(({ ids }) => ids.length > 0)
+          .map(({ target, ids }) => ` ${ids.length} also mirrored to ${backlogName(target.backlogId)}.`)
+          .join("") +
         (markedRead > 0 ? ` ${markedRead} email${markedRead === 1 ? "" : "s"} marked as read.` : "") +
         (pagesRemembered && leftOnPages > 0
           ? ` ${leftOnPages} career page job${leftOnPages === 1 ? "" : "s"} left out will not be offered again.`

@@ -69,10 +69,19 @@ export function SavedSearchPicker({
   onClose: () => void;
 }) {
   const backlogs = useAppStore((s) => s.backlogs);
-  const { importList, placementKnown, treeBacklogs, mirrorTarget, mirrorBacklogs, choosePlaceInto, backlogName } =
-    useImportPlacement(search, mode);
-  // Which postings are already in the list mirrored to — the shortlist of
-  // jobs to apply for next — or in the list of jobs applied for. The search
+  const {
+    importList,
+    placementKnown,
+    treeBacklogs,
+    mirrorTarget,
+    mirrorBacklogs,
+    secondMirrorTarget,
+    secondMirrorBacklogs,
+    choosePlaceInto,
+    backlogName,
+  } = useImportPlacement(search, mode);
+  // Which postings are already in a list mirrored to — the shortlist of jobs
+  // to apply for next, say — or in the list of jobs applied for. The search
   // says where in its own tree a posting already is; these are in another
   // tree, and whether a job found again is already on one of them is the
   // thing to know before reading it again. The lists are known by their ids;
@@ -97,13 +106,13 @@ export function SavedSearchPicker({
   const alsoInByUrl = useMemo(() => {
     const byUrl = new Map<string, string>();
     if (mode !== "jobs") return byUrl;
-    for (const list of listsShownInPicker(backlogs, search.tree_id, mirrorTarget)) {
+    for (const list of listsShownInPicker(backlogs, search.tree_id, [mirrorTarget, secondMirrorTarget])) {
       const name = backlogs[list.backlogId]?.name;
       if (!name) continue;
       for (const url of postingUrlsIn(itemsNow, linksNow, list)) if (!byUrl.has(url)) byUrl.set(url, name);
     }
     return byUrl;
-  }, [mode, backlogs, search.tree_id, mirrorTarget, itemsNow, linksNow]);
+  }, [mode, backlogs, search.tree_id, mirrorTarget, secondMirrorTarget, itemsNow, linksNow]);
 
   const { isSuperuser } = useScramble();
   const roleOverride = useOrgStore((s) => s.roleOverride);
@@ -122,8 +131,9 @@ export function SavedSearchPicker({
 
   /** Star rating chosen per row, by row key; rows without an entry import unrated. */
   const [ratingByKey, setRatingByKey] = useState<Record<string, number | undefined>>({});
-  /** Rows switched on for mirroring, by row key; every row starts off. */
+  /** Rows switched on for mirroring, by row key, one record per list; every row starts off. */
   const [mirrorByKey, setMirrorByKey] = useState<Record<string, boolean>>({});
+  const [secondMirrorByKey, setSecondMirrorByKey] = useState<Record<string, boolean>>({});
   const [importing, setImporting] = useState(false);
   const [filterKeyword, setFilterKeyword] = useState("");
   // Only the ads ticked for import: to look over what will be imported before
@@ -181,6 +191,17 @@ export function SavedSearchPicker({
   const noNewJobs = useMemo(() => preview.every((l) => !selected[rowKey(l)]), [preview, selected]);
 
   const importContext: ImportContext = { search, mode, organizationId, canCheckClosed: canReadInBrowser };
+
+  /**
+   * The lists mirrored to, each with the rows switched on for it: the first,
+   * then the second if the search has one. A row has a switch of its own for
+   * each, so a posting can go to both lists, to one, or to neither.
+   */
+  const mirrorLists = [
+    { target: mirrorTarget, on: mirrorByKey, setOn: setMirrorByKey },
+    { target: secondMirrorTarget, on: secondMirrorByKey, setOn: setSecondMirrorByKey },
+  ].flatMap(({ target, ...rest }) => (target ? [{ target, ...rest }] : []));
+  const mirrorNames = mirrorLists.map(({ target }) => backlogName(target.backlogId));
 
   // The ads already in the list imported into are checked for closed ones
   // while the search runs, not after the import: started as soon as the
@@ -242,8 +263,10 @@ export function SavedSearchPicker({
         importList,
         preview,
         visiblePreview,
-        mirrorKeys: new Set(preview.map(rowKey).filter((key) => selected[key] && mirrorByKey[key])),
-        mirrorTarget,
+        mirrors: mirrorLists.map(({ target, on }) => ({
+          target,
+          keys: new Set(preview.map(rowKey).filter((key) => selected[key] && on[key])),
+        })),
         backlogName,
         closedCheck: closedCheck.current,
         onDone: onClose,
@@ -251,31 +274,33 @@ export function SavedSearchPicker({
     );
   };
 
-  /** A row's stars and mirror switch, for the item it will make or the one already in the tree. */
+  /** A row's stars and mirror switches, for the item it will make or the one already in the tree. */
   const extrasFor = (l: PreviewLink): RowExtras => {
     const key = rowKey(l);
     const existingId = !selected[key] && l.alreadyImported ? existingItemByUrl.get(l.url) : undefined;
     const existing = existingId ? itemsNow[existingId] : undefined;
-    const mirroredAlready =
-      !!existing && !!mirrorTarget && existing.backlogAssignments?.[mirrorTarget.treeId] === mirrorTarget.backlogId;
     return {
       existing,
       rating: ratingByKey[key],
       onRate: (r) => (existing ? setWorkItemRating(existing.id, r) : setRatingByKey((prev) => ({ ...prev, [key]: r }))),
-      mirror: mirrorTarget && {
-        label: backlogName(mirrorTarget.backlogId),
-        on: existing ? mirroredAlready : !!mirrorByKey[key],
-        locked: mirroredAlready,
-        onChange: (on) => {
-          if (!existing) {
-            setMirrorByKey((prev) => ({ ...prev, [key]: on }));
-          } else if (on && !mirroredAlready) {
-            useAppStore
-              .getState()
-              .moveWorkItemsToBacklog([existing.id], mirrorTarget.backlogId, mirrorTarget.treeId, "mirror", search.tree_id);
-          }
-        },
-      },
+      mirrors: mirrorLists.map(({ target, on, setOn }) => {
+        const mirroredAlready = !!existing && existing.backlogAssignments?.[target.treeId] === target.backlogId;
+        return {
+          id: target.backlogId,
+          label: backlogName(target.backlogId),
+          on: existing ? mirroredAlready : !!on[key],
+          locked: mirroredAlready,
+          onChange: (next: boolean) => {
+            if (!existing) {
+              setOn((prev) => ({ ...prev, [key]: next }));
+            } else if (next && !mirroredAlready) {
+              useAppStore
+                .getState()
+                .moveWorkItemsToBacklog([existing.id], target.backlogId, target.treeId, "mirror", search.tree_id);
+            }
+          },
+        };
+      }),
       importing,
     };
   };
@@ -440,6 +465,30 @@ export function SavedSearchPicker({
               ))}
             </select>
           </label>
+          {/* A second list, for postings that belong in a third tree as well —
+              one another organization shares with this one, say. Each row has
+              a switch of its own for it. None until chosen; only lists outside
+              this tree and the first list's tree, since an item holds one list
+              per tree. Offered once there is a first list. */}
+          {(mirrorTarget || secondMirrorTarget) && (
+            <label className="flex min-w-0 items-center gap-1.5">
+              and to
+              <select
+                value={secondMirrorTarget?.backlogId ?? ""}
+                onChange={(e) => void choosePlaceInto("secondMirror", e.target.value || null)}
+                disabled={importing}
+                aria-label="Also mirror to"
+                className="h-7 max-w-[16rem] truncate rounded-md border border-input bg-background px-1.5 text-xs text-foreground"
+              >
+                <option value="">Nowhere</option>
+                {secondMirrorBacklogs.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -455,7 +504,11 @@ export function SavedSearchPicker({
             disabled={importing || progress !== null}
             title={
               `Every ticked posting goes into ${backlogName(importList)}. The list is then put in order — jobs with a deadline first, soonest at the top, then the rest by name — and that order saved as its rank. The emails are marked as read.` +
-              (mirrorTarget ? ` Rows switched to mirror also appear in ${backlogName(mirrorTarget.backlogId)}.` : "")
+              (mirrorNames.length === 1
+                ? ` Rows switched to mirror also appear in ${mirrorNames[0]}.`
+                : mirrorNames.length > 1
+                  ? ` Rows switched to mirror also appear in ${mirrorNames.join(" or ")}, each in the lists it is switched on for.`
+                  : "")
             }
           >
             {importing && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}

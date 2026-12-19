@@ -380,7 +380,7 @@ export default function JobAdsGuide() {
           items={[
             [
               "Import selected into …",
-              "Creates every ticked posting in the one list chosen under Import into — the button names it. The list is then put in order: the jobs with a deadline first, soonest at the top, then the jobs without one by name; that order is saved as its rank. Postings whose Mirror switch is on also appear in the list chosen under Mirror to — the same item, filed in a second tree. Every email listed is marked as read — also one nothing was taken from, because its jobs were all in your lists already — so a search for unread mail offers only what has arrived since. Emails a keyword filter is hiding are left as they are.",
+              "Creates every ticked posting in the one list chosen under Import into — the button names it. The list is then put in order: the jobs with a deadline first, soonest at the top, then the jobs without one by name; that order is saved as its rank. Postings whose Mirror switch is on also appear in the list chosen under Mirror to — the same item, filed in a second tree — and those switched on for the list chosen under and to appear there too. Every email listed is marked as read — also one nothing was taken from, because its jobs were all in your lists already — so a search for unread mail offers only what has arrived since. Emails a keyword filter is hiding are left as they are.",
             ],
             [
               "Do not import anything, mark N emails read",
@@ -402,6 +402,14 @@ export default function JobAdsGuide() {
           ones you mean to pursue, and <Em>Import selected into …</Em> also puts them in the <Em>Mirror to</Em> list —
           any list in another tree, saved on the search like the first. The status plays no part in this: it only
           sets how the new item starts.
+        </P>
+        <P>
+          A second list can be chosen under <Em>and to</Em>, beside <Em>Mirror to</Em>: for jobs that someone else
+          should see too, a list in a tree another organization shares with yours, say. Each posting then has a
+          second <Em>Mirror</Em> switch, for that list, and goes to whichever of the two lists it is switched on
+          for — both, one or neither. The list can be in neither this tree nor the <Em>Mirror to</Em> list&apos;s
+          tree, since an item holds one list per tree. It starts as <Em>Nowhere</Em>, and is saved on the search
+          like the others.
         </P>
         <SubHeading id="rating">Rating postings</SubHeading>
         <P>

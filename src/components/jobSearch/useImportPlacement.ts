@@ -1,26 +1,25 @@
 /**
  * Where a job search's picked postings go: the one list they are imported
- * into, and the list in another tree the rows switched on are mirrored to.
- * Both are saved on the search, by backlog id, as soon as they are chosen.
+ * into, and the lists in other trees the rows switched on are mirrored to — a
+ * first, and a second if the search has one. All are saved on the search, by
+ * backlog id, as soon as they are chosen.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/store/appStore";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { findImportList, findMirrorTarget } from "@/lib/autoPlace";
+import { findImportList, findMirrorTarget, findSecondMirrorTarget } from "@/lib/autoPlace";
 import type { ImportMode, RunnableSearch } from "@/lib/gmailConnector";
+import type { Backlog, BacklogTree } from "@/types/models";
 
 export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
   const backlogs = useAppStore((s) => s.backlogs);
   const backlogTrees = useAppStore((s) => s.backlogTrees);
-  // The list the picker imports into and the one it mirrors to, by backlog id,
+  // The list the picker imports into and the two it mirrors to, by backlog id,
   // as saved on the search. Read here rather than taken from the caller, whose
   // copy of the search may predate a change made in an earlier run of this
   // picker.
-  const [placeInto, setPlaceInto] = useState<{ list: string | null; mirror: string | null }>({
-    list: null,
-    mirror: null,
-  });
+  const [placeInto, setPlaceInto] = useState<PlaceInto>({ list: null, mirror: null, secondMirror: null });
   /**
    * Whether the saved choice has been read, so that `importList` is the list
    * the import will go to and not only the search's own list for now — what
@@ -32,7 +31,7 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
     let cancelled = false;
     void supabase
       .from("gmail_import_queries")
-      .select("auto_place_backlog_id, auto_place_mirror_backlog_id")
+      .select("auto_place_backlog_id, auto_place_mirror_backlog_id, auto_place_second_mirror_backlog_id")
       .eq("id", search.id)
       .maybeSingle()
       .then(({ data }) => {
@@ -41,6 +40,7 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
           setPlaceInto({
             list: data.auto_place_backlog_id ?? null,
             mirror: data.auto_place_mirror_backlog_id ?? null,
+            secondMirror: data.auto_place_second_mirror_backlog_id ?? null,
           });
         }
         setPlacementKnown(true);
@@ -81,21 +81,26 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
     [backlogs, mode, search.tree_id, placeInto.mirror],
   );
   /**
-   * The lists a posting can be mirrored into: any outside this search's tree,
-   * since an item holds one list per tree. Named with their tree, which is what
-   * tells two same-named lists apart.
+   * The second list the rows switched on for it are mirrored to, beside the
+   * first. Null when the search has none, or its list cannot be used.
    */
-  const mirrorBacklogs = useMemo(
+  const secondMirrorTarget = useMemo(
     () =>
-      Object.values(backlogs ?? {})
-        .filter((b) => b.treeId !== search.tree_id)
-        .map((b) => ({ id: b.id, label: `${backlogTrees?.[b.treeId]?.name ?? "?"} › ${b.name}` }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [backlogs, backlogTrees, search.tree_id],
+      mode === "jobs" ? findSecondMirrorTarget(backlogs, search.tree_id, mirrorTarget, placeInto.secondMirror) : null,
+    [backlogs, mode, search.tree_id, mirrorTarget, placeInto.secondMirror],
+  );
+  /** The lists each mirror can be pointed at: neither in the other one's tree. */
+  const mirrorBacklogs = useMemo(
+    () => mirrorChoices(backlogs, backlogTrees, search.tree_id, secondMirrorTarget?.treeId),
+    [backlogs, backlogTrees, search.tree_id, secondMirrorTarget?.treeId],
+  );
+  const secondMirrorBacklogs = useMemo(
+    () => mirrorChoices(backlogs, backlogTrees, search.tree_id, mirrorTarget?.treeId),
+    [backlogs, backlogTrees, search.tree_id, mirrorTarget?.treeId],
   );
 
   /** Choosing a list saves it on the search straight away; a failure puts it back. */
-  const choosePlaceInto = async (which: "list" | "mirror", id: string | null) => {
+  const choosePlaceInto = async (which: keyof PlaceInto, id: string | null) => {
     const before = placeInto;
     setPlaceInto({ ...before, [which]: id });
     // The list chosen here becomes the search's own list as well, so there is
@@ -104,7 +109,9 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
     const change =
       which === "mirror"
         ? { auto_place_mirror_backlog_id: id }
-        : { auto_place_backlog_id: id, ...(id ? { backlog_id: id } : {}) };
+        : which === "secondMirror"
+          ? { auto_place_second_mirror_backlog_id: id }
+          : { auto_place_backlog_id: id, ...(id ? { backlog_id: id } : {}) };
     const { error } = await supabase.from("gmail_import_queries").update(change).eq("id", search.id);
     if (error) {
       setPlaceInto(before);
@@ -114,5 +121,40 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
 
   const backlogName = (id: string) => backlogs?.[id]?.name ?? "?";
 
-  return { importList, placementKnown, treeBacklogs, mirrorTarget, mirrorBacklogs, choosePlaceInto, backlogName };
+  return {
+    importList,
+    placementKnown,
+    treeBacklogs,
+    mirrorTarget,
+    mirrorBacklogs,
+    secondMirrorTarget,
+    secondMirrorBacklogs,
+    choosePlaceInto,
+    backlogName,
+  };
+}
+
+/**
+ * The lists a posting can be mirrored into: any outside this search's tree,
+ * since an item holds one list per tree — and outside the tree of the other
+ * mirror list, for the same reason. Named with their tree, which is what tells
+ * two same-named lists apart.
+ */
+function mirrorChoices(
+  backlogs: Record<string, Backlog> | undefined,
+  backlogTrees: Record<string, BacklogTree> | undefined,
+  importTreeId: string,
+  otherMirrorTreeId: string | undefined,
+): { id: string; label: string }[] {
+  return Object.values(backlogs ?? {})
+    .filter((b) => b.treeId !== importTreeId && b.treeId !== otherMirrorTreeId)
+    .map((b) => ({ id: b.id, label: `${backlogTrees?.[b.treeId]?.name ?? "?"} › ${b.name}` }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** The lists saved on the search, by backlog id: null where it has chosen none. */
+interface PlaceInto {
+  list: string | null;
+  mirror: string | null;
+  secondMirror: string | null;
 }

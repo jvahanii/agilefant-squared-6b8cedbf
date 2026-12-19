@@ -8,6 +8,7 @@ import {
   countOpenAds,
   findImportList,
   findMirrorTarget,
+  findSecondMirrorTarget,
   hasClosingDate,
   APPLIED_BACKLOG_ID,
   importListOrder,
@@ -120,6 +121,43 @@ describe("findMirrorTarget", () => {
   });
 });
 
+describe("findSecondMirrorTarget", () => {
+  const NEXT_TREE = "org::bt-next";
+  const SHARED_TREE = "other-org::bt-shared";
+  const first = { backlogId: "shortlist", treeId: NEXT_TREE };
+  const backlogs = {
+    shortlist: backlog("shortlist", "Hae näitä seuraavaksi", NEXT_TREE),
+    applied: backlog("applied", "Haettu", NEXT_TREE),
+    potential: backlog("potential", "potentiaaliset", SHARED_TREE),
+    inbox: backlog("inbox", "Inbox", TREE),
+  };
+
+  it("uses the list the search chose, found by id — in a tree shared with the organisation too", () => {
+    expect(findSecondMirrorTarget(backlogs, TREE, first, "potential")).toEqual({ backlogId: "potential", treeId: SHARED_TREE });
+  });
+
+  it("has no default: nothing until the search chooses one", () => {
+    expect(findSecondMirrorTarget(backlogs, TREE, first, null)).toBeNull();
+    expect(findSecondMirrorTarget(backlogs, TREE, first, undefined)).toBeNull();
+    expect(findSecondMirrorTarget(backlogs, TREE, first, "")).toBeNull();
+  });
+
+  it("gives nothing for a chosen list that has since been deleted", () => {
+    expect(findSecondMirrorTarget(backlogs, TREE, first, "gone")).toBeNull();
+  });
+
+  it("gives nothing for a list in the tree imported into, or in the first list's tree", () => {
+    // An item holds one list per tree: a second mirror there would take it
+    // out of the list the import or the first mirror filed it in.
+    expect(findSecondMirrorTarget(backlogs, TREE, first, "inbox")).toBeNull();
+    expect(findSecondMirrorTarget(backlogs, TREE, first, "applied")).toBeNull();
+  });
+
+  it("stands alone when there is no first list", () => {
+    expect(findSecondMirrorTarget(backlogs, TREE, null, "applied")).toEqual({ backlogId: "applied", treeId: NEXT_TREE });
+  });
+});
+
 describe("countOpenAds", () => {
   const NOW = "2026-09-21T12:00:00Z";
   const ad = (id: string, title: string) => ({ id, title });
@@ -187,24 +225,35 @@ describe("the lists the picker says a posting is already in", () => {
   });
 
   it("are the list mirrored to, then the list of jobs applied for — each by its id", () => {
-    expect(listsShownInPicker(lists(), TREE, mirror)).toEqual([mirror, { backlogId: APPLIED_BACKLOG_ID, treeId: NEXT }]);
+    expect(listsShownInPicker(lists(), TREE, [mirror])).toEqual([mirror, { backlogId: APPLIED_BACKLOG_ID, treeId: NEXT }]);
     // Renamed, it is still the same list.
     const renamed = lists({ [APPLIED_BACKLOG_ID]: backlog(APPLIED_BACKLOG_ID, "Waiting to hear", NEXT) });
-    expect(listsShownInPicker(renamed, TREE, mirror)[1]).toEqual({ backlogId: APPLIED_BACKLOG_ID, treeId: NEXT });
+    expect(listsShownInPicker(renamed, TREE, [mirror])[1]).toEqual({ backlogId: APPLIED_BACKLOG_ID, treeId: NEXT });
   });
 
   it("leave out the applied-for list where the organisation has no such list", () => {
-    expect(listsShownInPicker({ shortlist: backlog("shortlist", "Shortlist", NEXT) }, TREE, mirror)).toEqual([mirror]);
+    expect(listsShownInPicker({ shortlist: backlog("shortlist", "Shortlist", NEXT) }, TREE, [mirror])).toEqual([mirror]);
   });
 
   it("leave it out when it sits in the tree imported into, where the search already says", () => {
     const inImportTree = lists({ [APPLIED_BACKLOG_ID]: backlog(APPLIED_BACKLOG_ID, "Lanka vetämässä", TREE) });
-    expect(listsShownInPicker(inImportTree, TREE, mirror)).toEqual([mirror]);
+    expect(listsShownInPicker(inImportTree, TREE, [mirror])).toEqual([mirror]);
   });
 
   it("name it once when it is itself the list mirrored to, and alone when nothing is mirrored", () => {
     const itself = { backlogId: APPLIED_BACKLOG_ID, treeId: NEXT };
-    expect(listsShownInPicker(lists(), TREE, itself)).toEqual([itself]);
-    expect(listsShownInPicker(lists(), TREE, null)).toEqual([itself]);
+    expect(listsShownInPicker(lists(), TREE, [itself])).toEqual([itself]);
+    expect(listsShownInPicker(lists(), TREE, [null, null])).toEqual([itself]);
+  });
+
+  it("are both lists mirrored to, the first first, then the list of jobs applied for", () => {
+    const shared = { backlogId: "potential", treeId: "other-org::bt-shared" };
+    expect(listsShownInPicker(lists(), TREE, [mirror, shared])).toEqual([
+      mirror,
+      shared,
+      { backlogId: APPLIED_BACKLOG_ID, treeId: NEXT },
+    ]);
+    // With no first list, the second still counts.
+    expect(listsShownInPicker(lists(), TREE, [null, shared])[0]).toEqual(shared);
   });
 });
