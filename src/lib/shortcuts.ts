@@ -19,7 +19,13 @@ import { isPointsEnabled, isTimeLoggingEnabled } from "@/store/orgSettingsStore"
 import { computePointsVisible } from "@/lib/pointsVisibility";
 import { requestTopLevelRerank } from "@/store/rerankGuardStore";
 import { listSortModeFor, shownTopLevelOrder } from "@/store/listSortStore";
-import { visibleWorkItemIdsRef, visibleBacklogIdsRef, deleteDirectionRef } from "@/store/navigationRefs";
+import {
+  visibleWorkItemIdsRef,
+  visibleBacklogIdsRef,
+  deleteDirectionRef,
+  pickedResultItemIdsRef,
+} from "@/store/navigationRefs";
+import { statusKeysSharedBy } from "@/store/backlogStatusesStore";
 import { rowAfterStatusMove } from "@/lib/statusSelection";
 import { topLevelItems } from "@/lib/workItemRows";
 import { getEffectiveParentId, type WorkItemStatus } from "@/types/models";
@@ -99,13 +105,38 @@ function listAndBelow(state: ShortcutContext["state"], backlogId: string): strin
   return backlogIds;
 }
 
+/** The items picked in the search or filter results, if any are. */
+const pickedResults = () => pickedResultItemIdsRef.current?.() ?? [];
+
 /**
- * Set the status of every selected work item, as one undo step. In a list
- * whose sort the change reorders (sorted by status), the selection then moves
- * to the row below the old spot rather than following the item to its new
- * group — see lib/statusSelection.
+ * Set the status of the items picked in the search or filter results, as one
+ * undo step. They can be in lists of several trees: a status not all those
+ * lists have is not set, as their menu does not offer it.
  */
-function setSelectedStatus({ e, state }: ShortcutContext, status: WorkItemStatus, label: string) {
+function setPickedStatus({ e, state }: ShortcutContext, ids: string[], status: WorkItemStatus, label: string) {
+  e.preventDefault();
+  const shared = statusKeysSharedBy(ids);
+  if (shared && !shared.has(status)) {
+    toast({ title: `${label} is not a status in all of their lists` });
+    return;
+  }
+  state.runBulk(() => {
+    ids.forEach((id) => state.setWorkItemStatus(id, status));
+  });
+  toast({ title: `Marked ${ids.length} item(s) as ${label}` });
+}
+
+/**
+ * Set the status of every selected work item, as one undo step — or, while
+ * some search or filter results are picked, of those. In a list whose sort
+ * the change reorders (sorted by status), the selection then moves to the row
+ * below the old spot rather than following the item to its new group — see
+ * lib/statusSelection.
+ */
+function setSelectedStatus(ctx: ShortcutContext, status: WorkItemStatus, label: string) {
+  const picked = pickedResults();
+  if (picked.length > 0) return setPickedStatus(ctx, picked, status, label);
+  const { e, state } = ctx;
   if (state.selectedWorkItemIds.length === 0) return;
   e.preventDefault();
   const selectedIds = state.selectedWorkItemIds;
@@ -382,19 +413,25 @@ const stepPoints = (points: number | undefined, step: 1 | -1) =>
   step === 1 ? (points ?? 0) + 1 : (points ?? 0) > 1 ? points! - 1 : undefined;
 
 /**
- * + and −: the selected items' own points one up or down, as one undo step;
- * with no item selected, the selected list's. Only where points are on: in
- * the organization, and not turned off for the tree.
+ * + and −: the selected items' own points one up or down, as one undo step —
+ * or, while some search or filter results are picked, those items' — and with
+ * no item selected, the selected list's. Only where points are on: in the
+ * organization, and not turned off for the tree.
  */
 function changePoints({ e, state }: ShortcutContext, step: 1 | -1) {
-  const treeId = state.selectedTreeId;
-  const pointsOn = computePointsVisible(
-    isPointsEnabled(useOrgStore.getState().activeOrgId),
-    treeId ? state.backlogTrees[treeId]?.pointsEnabled : null,
-  );
-  if (!pointsOn) return;
+  const orgPoints = isPointsEnabled(useOrgStore.getState().activeOrgId);
+  const pointsOnIn = (treeId: string | null | undefined) =>
+    computePointsVisible(orgPoints, treeId ? state.backlogTrees[treeId]?.pointsEnabled : null);
   const shown = (p: number | undefined) => (p == null ? "none" : String(p));
-  const items = state.selectedWorkItemIds.filter((id) => state.workItems[id]);
+  const picked = pickedResults();
+  if (picked.length === 0 && !pointsOnIn(state.selectedTreeId)) return;
+  const items =
+    picked.length > 0
+      ? // Picks can be in several trees: those in one where points are on.
+        picked.filter((id) => Object.keys(state.workItems[id]?.backlogAssignments ?? {}).some(pointsOnIn))
+      : state.selectedWorkItemIds.filter((id) => state.workItems[id]);
+  // While results are picked, never the hidden list's points.
+  if (picked.length > 0 && items.length === 0) return;
   if (items.length > 0) {
     e.preventDefault();
     state.runBulk(() => {

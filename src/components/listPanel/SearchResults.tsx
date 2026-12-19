@@ -17,6 +17,7 @@ import { useAppStore } from "@/store/appStore";
 import { useOrgStore } from "@/store/orgStore";
 import { useSnoozeStore } from "@/store/snoozeStore";
 import { useBacklogStatusesStore, getEffectiveStatusesForTree } from "@/store/backlogStatusesStore";
+import { pickedResultItemIdsRef } from "@/store/navigationRefs";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useWorkItemTotalMinutes } from "@/lib/timeTotals";
 import { nothingFound, type ItemMatch } from "@/lib/itemSearch";
@@ -99,6 +100,16 @@ export function useResultPicks(places: ReadonlyArray<{ itemId: string; treeId: s
   const live = useMemo(() => keys.filter((k) => picked.has(k)), [keys, picked]);
   const liveRef = useRef(live);
   liveRef.current = live;
+  const byKeyRef = useRef(byKey);
+  byKeyRef.current = byKey;
+  // The keyboard's status and points shortcuts act on the picks (lib/shortcuts).
+  useEffect(() => {
+    const read = () => [...new Set(liveRef.current.map((k) => byKeyRef.current.get(k)!.itemId))];
+    pickedResultItemIdsRef.current = read;
+    return () => {
+      if (pickedResultItemIdsRef.current === read) pickedResultItemIdsRef.current = null;
+    };
+  }, []);
   return {
     has: (key) => picked.has(key) && byKey.has(key),
     count: live.length,

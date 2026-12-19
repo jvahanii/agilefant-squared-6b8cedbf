@@ -46,6 +46,7 @@ import { useBacklogStatusesStore } from "@/store/backlogStatusesStore";
 import { useOrgStore } from "@/store/orgStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { useSearchSortStore } from "@/lib/searchSort";
+import { handleShortcut } from "@/lib/shortcuts";
 import type { WorkItem } from "@/types/models";
 
 const ORG = "org";
@@ -316,6 +317,29 @@ describe("picking results to edit together", () => {
     fireEvent.click(done);
     const status = (id: string) => useAppStore.getState().workItems[id].status;
     expect([status("a"), status("b"), status("c")]).toEqual(["done", "not_started", "done"]);
+  });
+
+  it("sets the status of every picked item with the status keys, not of the list's selection", async () => {
+    seed([item("a", "Apply to Acme"), item("b", "Apply to Beta"), item("c", "Apply to Cee"), item("x", "Elsewhere")]);
+    // An item selected in the list before searching: hidden now, it must not change.
+    useAppStore.setState({ selectedWorkItemIds: ["x"] });
+    const input = renderPanel();
+    await type(input, "apply");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Apply to Acme" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Apply to Cee" }));
+    const press = (key: string) =>
+      act(() => handleShortcut(new KeyboardEvent("keydown", { key }), { dialogWasOpen: false, toggleShortcutsOverlay: () => {}, openTimesheet: () => {} }));
+    press("d");
+    const status = (id: string) => useAppStore.getState().workItems[id].status;
+    expect([status("a"), status("b"), status("c"), status("x")]).toEqual(["done", "not_started", "done", "not_started"]);
+    // One undo step puts both back.
+    act(() => useAppStore.getState().undo());
+    expect([status("a"), status("c")]).toEqual(["not_started", "not_started"]);
+    // Every status key, not only D.
+    for (const [key, value] of [["p", "pending"], ["i", "in_progress"], ["b", "blocked"], ["n", "not_started"], ["d", "done"]]) {
+      press(key);
+      expect([status("a"), status("b"), status("c"), status("x")]).toEqual([value, "not_started", value, "not_started"]);
+    }
   });
 
   it("leaves out moving and reparenting when the picks are in different trees", async () => {
