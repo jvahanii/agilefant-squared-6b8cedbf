@@ -362,28 +362,34 @@ function SearchResultItem({
                 }
               }}
             >
+              {/* The box's target is the row's whole left edge — its padding,
+                  the box and the number, top to bottom — so a click that just
+                  misses the box picks the result instead of going to it and
+                  closing the results. */}
               <button
                 type="button"
                 role="checkbox"
                 aria-checked={picked}
                 aria-label={`Select ${isScrambled ? "item" : item.title}`}
-                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-opacity ${
-                  picked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40 bg-background"
-                } ${picked || picks.count > 0 || isMobile ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"}`}
+                className="group/pick -my-1.5 -ml-3 -mr-1 flex shrink-0 cursor-pointer items-start gap-2 self-stretch rounded-l py-1.5 pl-3 pr-1 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   picks.pick(pickKey, e.shiftKey ? "run" : "one");
                 }}
               >
-                {picked && <Check className="h-3 w-3" aria-hidden="true" />}
+                <span
+                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-opacity ${
+                    picked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40 bg-background group-hover/pick:border-primary"
+                  } ${picked || picks.count > 0 || isMobile ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible/pick:opacity-100"}`}
+                  aria-hidden="true"
+                >
+                  {picked && <Check className="h-3 w-3" />}
+                </span>
+                <span className="text-[10px] tabular-nums text-muted-foreground w-5 text-right mt-1 select-none" aria-hidden="true">
+                  {idx + 1}
+                </span>
               </button>
-              <span
-                className="text-[10px] tabular-nums text-muted-foreground shrink-0 w-5 text-right mt-1 select-none"
-                aria-hidden="true"
-              >
-                {idx + 1}
-              </span>
               <span
                 className="w-3 h-3 rounded-full shrink-0 mt-1 border border-background/50"
                 style={{ backgroundColor: statusColor }}
