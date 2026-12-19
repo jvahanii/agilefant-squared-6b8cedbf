@@ -498,6 +498,7 @@ export type Database = {
           auto_place_backlog_id: string | null
           auto_place_dated_backlog_id: string | null
           auto_place_mirror_backlog_id: string | null
+          auto_place_second_mirror_backlog_id: string | null
           auto_place_undated_backlog_id: string | null
           backlog_id: string
           career_pages: string[]
@@ -522,6 +523,7 @@ export type Database = {
           auto_place_backlog_id?: string | null
           auto_place_dated_backlog_id?: string | null
           auto_place_mirror_backlog_id?: string | null
+          auto_place_second_mirror_backlog_id?: string | null
           auto_place_undated_backlog_id?: string | null
           backlog_id: string
           career_pages?: string[]
@@ -545,6 +547,7 @@ export type Database = {
           auto_place_backlog_id?: string | null
           auto_place_dated_backlog_id?: string | null
           auto_place_mirror_backlog_id?: string | null
+          auto_place_second_mirror_backlog_id?: string | null
           auto_place_undated_backlog_id?: string | null
           backlog_id?: string
           career_pages?: string[]
