@@ -331,9 +331,9 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 }
 
 
-/* LeSS Meetup Helsinki: three event cards */
+/* LeSS Meetup Helsinki: event cards, four across, two on tablets, one on phones */
 .meetups { display: grid; gap: 1.5rem; }
-.mgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.mgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .mcard { display: grid; grid-template-rows: auto 1fr; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
 .mimg { display: block; line-height: 0; }
 .mimg:hover { background: none; }
@@ -349,7 +349,8 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .mwho { font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
 .mwho b { color: var(--ink); font-weight: 600; }
 .mwhere { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
-@media (max-width: 860px) { .mgrid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .mgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .mgrid { grid-template-columns: minmax(0, 1fr); } }
 
 /* Organization Design & Systems Thinking */
 .od { display: grid; gap: 1.5rem; --app: var(--c-iq); }
@@ -932,9 +933,18 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
           </div>
         </article>
         <article class="mcard">
+          <a class="mimg" href="https://www.meetup.com/large-scale-scrum-less-meetup-helsinki/events/317641663/"><img src="/portfolio-images/less-v1.jpg" alt="Bas Vodde speaking on stage in front of the LeSS logo" width="600" height="338" loading="lazy"></a>
+          <div class="mbody">
+            <p class="mmeta"><span class="mvol">Vol 3</span> 16 Dec 2026</p>
+            <h3><a href="https://www.meetup.com/large-scale-scrum-less-meetup-helsinki/events/317641663/">Introduction to LeSS</a></h3>
+            <p class="mwho"><b>Bas Vodde</b> again, with a spontaneous introduction to LeSS followed by questions, discussion and experience sharing.</p>
+            <p class="mwhere">Hosted by Netlight · 27 signed up</p>
+          </div>
+        </article>
+        <article class="mcard">
           <a class="mimg" href="https://www.meetup.com/large-scale-scrum-less-meetup-helsinki/events/317393944/"><img src="/portfolio-images/less-v3.jpg" alt="Event banner for Ari Tikka's talk, with a drawing of team dynamics" width="600" height="338" loading="lazy"></a>
           <div class="mbody">
-            <p class="mmeta"><span class="mvol">Vol 3</span> 27 Jan 2027 <span class="mnext">Upcoming</span></p>
+            <p class="mmeta"><span class="mvol">Vol 4</span> 27 Jan 2027 <span class="mnext">Upcoming</span></p>
             <h3><a href="https://www.meetup.com/large-scale-scrum-less-meetup-helsinki/events/317393944/">Trust is the shared resource of an AI-powered team</a></h3>
             <p class="mwho"><b>Ari Tikka</b> on tacit knowledge, group dynamics and how teams build trust when everyone works with AI.</p>
             <p class="mwhere">Helsinki · <a href="https://www.meetup.com/large-scale-scrum-less-meetup-helsinki/events/317393944/">RSVP on Meetup</a></p>
