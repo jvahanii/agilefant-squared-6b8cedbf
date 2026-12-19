@@ -223,9 +223,6 @@ export async function loadFromSupabase(
           .filter((id: string) => id !== organizationId)
       )]
     : [];
-  const incomingItemsPromise = incomingPartnerOrgIds.length > 0
-    ? loadAllRowsIn('work_items', 'organization_id', incomingPartnerOrgIds)
-    : Promise.resolve({ data: [], error: null });
 
   // (B) Outgoing: orgs that have been granted access to our own trees.
   const outgoingPartnerOrgIds = [
@@ -235,8 +232,33 @@ export async function loadFromSupabase(
         .filter((id: string) => id !== organizationId)
     ),
   ];
-  const outgoingItemsPromise = outgoingPartnerOrgIds.length > 0
-    ? loadAllRowsIn('work_items', 'organization_id', outgoingPartnerOrgIds)
+
+  // Their items in our trees and in the trees shared with us, and those items'
+  // ranks, which are kept under the organization that owns them. The database
+  // picks them by tree (shared_work_items): reading all of a partner's items
+  // to keep these sent each of them through the row policy, and for a large
+  // partner — 7,580 items, to find twelve — that ran past the statement
+  // timeout, and the shared items were not there at all.
+  const hasPartners = incomingPartnerOrgIds.length + outgoingPartnerOrgIds.length > 0;
+  const sharedItemsPromise: Promise<SupabaseReadResult> = hasPartners
+    ? largeRead(() =>
+        paginateSelect<any>((from, to) =>
+          (supabase as any)
+            .rpc('shared_work_items', { _org_id: organizationId })
+            .order('id', { ascending: true })
+            .range(from, to),
+        ),
+      )
+    : Promise.resolve({ data: [], error: null });
+  const sharedRanksPromise: Promise<SupabaseReadResult> = hasPartners
+    ? paginateSelect<any>((from, to) =>
+        (supabase as any)
+          .rpc('shared_work_item_ranks', { _org_id: organizationId })
+          .order('board', { ascending: true })
+          .order('work_item_id', { ascending: true })
+          .order('backlog_id', { ascending: true })
+          .range(from, to),
+      )
     : Promise.resolve({ data: [], error: null });
 
   const backlogsRes = await backlogsPromise;
@@ -288,34 +310,11 @@ export async function loadFromSupabase(
   onStructureReady?.({ backlogs, backlogTrees });
 
   // ── Wave 4: the heavy payloads, awaited only after the caller has painted ─
-  const [ownItemsRes, incomingItemsRes, outgoingItemsRes] = await Promise.all([
-    ownItemsPromise,
-    incomingItemsPromise,
-    outgoingItemsPromise,
-  ]);
+  const [ownItemsRes, sharedItemsRes] = await Promise.all([ownItemsPromise, sharedItemsPromise]);
   if (ownItemsRes.error) throw ownItemsRes.error;
-
-  let sharedWorkItems: any[] = [];
-  if (incomingPartnerOrgIds.length > 0) {
-    const sharedTreeIdSet = new Set(sharedTreeIds);
-    sharedWorkItems = [
-      ...sharedWorkItems,
-      ...((incomingItemsRes.data ?? []) as any[]).filter((item) => {
-        const assignments = item.backlog_assignments as Record<string, string>;
-        return Object.keys(assignments).some(treeId => sharedTreeIdSet.has(treeId));
-      }),
-    ];
-  }
-  if (outgoingPartnerOrgIds.length > 0) {
-    const ownTreeIdSet = new Set(ownTreeIds);
-    sharedWorkItems = [
-      ...sharedWorkItems,
-      ...((outgoingItemsRes.data ?? []) as any[]).filter((item) => {
-        const assignments = item.backlog_assignments as Record<string, string>;
-        return Object.keys(assignments).some(treeId => ownTreeIdSet.has(treeId));
-      }),
-    ];
-  }
+  // The organization's own items still open without them.
+  if (sharedItemsRes.error) console.error('shared_work_items:', sharedItemsRes.error);
+  const sharedWorkItems: any[] = (sharedItemsRes.data ?? []) as any[];
 
   const itemsRes = ownItemsRes;
 
@@ -337,6 +336,13 @@ export async function loadFromSupabase(
   const allRanks = await ranksPromise;
   const ranksMap = filterRanksToIds(allRanks.backlog, workItemIds);
   const boardRanksMap = filterRanksToIds(allRanks.board, workItemIds);
+  const sharedRanks = await sharedRanksPromise;
+  if (sharedRanks.error) console.error('shared_work_item_ranks:', sharedRanks.error);
+  for (const r of (sharedRanks.data ?? []) as Array<{ board: boolean; work_item_id: string; backlog_id: string; rank: number | null }>) {
+    if (!workItemIds.has(r.work_item_id)) continue;
+    const map = r.board ? boardRanksMap : ranksMap;
+    map[r.work_item_id] = { ...map[r.work_item_id], [r.backlog_id]: r.rank ?? 0 };
+  }
 
   // Fallback: fetch by org+item IDs in case the parallel fetch returned
   // nothing (e.g. network glitch on first attempt but data available now).
