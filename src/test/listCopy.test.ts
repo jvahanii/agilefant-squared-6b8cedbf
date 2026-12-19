@@ -482,3 +482,69 @@ describe("expired ads moved aside (20261211120000)", () => {
     expect(code.match(/TO anon|TO authenticated/g)).toBeNull();
   });
 });
+
+describe("created dates in copies (20261219180000)", () => {
+  const code = readFileSync(join(process.cwd(), "supabase/migrations/20261219180000_copies_show_created_dates.sql"), "utf8").replace(/--[^\n]*/g, "");
+  const between = (from: string, to: string) => code.slice(code.indexOf(from), code.indexOf(to));
+  const copy = between("FUNCTION public.copy_published_list", "REVOKE EXECUTE ON FUNCTION public.copy_published_list");
+  const add = between("FUNCTION public.add_new_published_items_loudly", "REVOKE EXECUTE ON FUNCTION public.add_new_published_items_loudly");
+  const move = between("FUNCTION public.move_expired_copied_ads", "REVOKE EXECUTE ON FUNCTION public.move_expired_copied_ads");
+  const backfill = code.slice(code.indexOf("DO $backfill$"));
+
+  it("switches them on for a new copy where the public page shows them, and never off", () => {
+    expect(copy).toContain("_created_shown := coalesce((_payload ->> 'createdDatesVisible')::boolean, false)");
+    expect(copy).toContain("VALUES (_backlog, _list_name, NULL, _tree, 0, _organization_id, true, _created_shown)");
+    expect(copy).toContain(
+      "created_dates_enabled = public.organization_settings.created_dates_enabled OR EXCLUDED.created_dates_enabled",
+    );
+    // Ratings and deadlines as before.
+    expect(copy).toContain("SET ratings_enabled = true");
+    expect(copy).toContain("deadlines_enabled = public.organization_settings.deadlines_enabled OR EXCLUDED.deadlines_enabled");
+    expect(code).not.toMatch(/(ratings|deadlines|created_dates)_enabled = false/);
+  });
+
+  it("dates each copied ad as the public page does: none where it shows none, the day of copying where it shows no dates", () => {
+    expect(add).toContain("CASE WHEN c.i -> 'createdOn' IS NULL THEN current_date");
+    expect(add).toContain("ELSE (c.i ->> 'createdOn')::date END AS created_on");
+    expect(add).toContain("f.new_rank, 'not_started', _copy.organization_id, f.deadline, f.created_on");
+    expect(add).not.toMatch(/f\.deadline, current_date/);
+  });
+
+  it("gives the Deadline passed list the copied list's switch", () => {
+    expect(move).toContain("'Deadline passed', _list.parent_id, _list.tree_id, _list.rank + 1, _copy.organization_id, true,");
+    expect(move).toContain("_list.created_dates_enabled);");
+  });
+
+  it("brings the copies made before up to date, where their public page shows created dates", () => {
+    expect(backfill).toContain("CONTINUE WHEN _payload IS NULL OR NOT coalesce((_payload ->> 'createdDatesVisible')::boolean, false)");
+    expect(backfill).toContain("SET created_dates_enabled = true, updated_at = now()");
+    expect(backfill).toContain("WHERE b.id IN (_copy.backlog_id, _copy.expired_backlog_id)");
+    // Ads by the item each became, and older ones by title and first link, one to one.
+    expect(backfill).toContain("AND m.work_item_id IS NOT NULL");
+    expect(backfill).toContain("WHERE p.items_per_ad = 1");
+    expect(backfill).toContain("AND p.ads_per_item = 1");
+  });
+
+  it("changes nothing in a copy but the days it wrote itself, quietly, then has the open apps read it again", () => {
+    // The other one is the move aside, as in 20261211120000.
+    expect(code.match(/UPDATE\s+public\.work_items/gi)?.length).toBe(2);
+    expect(move).toMatch(/UPDATE public\.work_items w\s+SET backlog_assignments = jsonb_set/);
+    expect(copy + add).not.toMatch(/UPDATE\s+public\.work_items/i);
+    expect(backfill.match(/UPDATE\s+public\.work_items/gi)?.length).toBe(1);
+    expect(backfill).toMatch(/UPDATE public\.work_items w\s+SET created_on = n\.created_on\s+FROM _new_days n/);
+    expect(code).not.toMatch(/DELETE\s+FROM\s+public\.(work_items|published_list_copy_items)/i);
+    expect(code).not.toMatch(/UPDATE\s+public\.published_list_copy_items/i);
+    expect(backfill.indexOf("set_config('agilefant.quiet', 'on', true)")).toBeLessThan(backfill.indexOf("UPDATE public.work_items"));
+    expect(backfill).toContain("PERFORM set_config('agilefant.quiet', _was, true)");
+    expect(backfill).toMatch(/realtime\.send\([\s\S]*'organization_resync'[\s\S]*'org:' \|\| _o::text, true\)/);
+  });
+
+  it("keeps the functions' grants: copying for signed-in members, the rest for the server", () => {
+    expect(code).toContain("REVOKE EXECUTE ON FUNCTION public.copy_published_list(text, uuid) FROM PUBLIC, anon;");
+    expect(code).toContain("GRANT EXECUTE ON FUNCTION public.copy_published_list(text, uuid) TO authenticated, service_role;");
+    expect(code).toContain("REVOKE EXECUTE ON FUNCTION public.add_new_published_items_loudly(uuid, jsonb, integer) FROM PUBLIC, anon, authenticated;");
+    expect(code).toContain("REVOKE EXECUTE ON FUNCTION public.move_expired_copied_ads(uuid) FROM PUBLIC, anon, authenticated;");
+    expect(code.match(/TO anon/g)).toBeNull();
+    expect(copy).toContain("_uid IS NULL OR NOT public.is_member_of(_uid, _organization_id)");
+  });
+});

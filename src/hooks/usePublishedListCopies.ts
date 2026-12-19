@@ -90,7 +90,9 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
           }
           // The list opens with its first batch; the rest follow behind it,
           // so a new account lands in the list rather than in an empty one.
-          // The copy switches ratings on, and deadlines when the list has them.
+          // The copy switches ratings on, and deadlines and created dates where
+          // the public page shows them (migration 20261219180000), so the
+          // settings are read again with the items.
           await Promise.all([useAppStore.getState().loadFromSupabase(), useOrgSettingsStore.getState().loadSettings(orgId)]);
           openWhenLoaded(res.backlogId, res.treeId, starter && !res.existing && starter !== res.treeId ? () => dropStarter(starter) : undefined);
           opened();

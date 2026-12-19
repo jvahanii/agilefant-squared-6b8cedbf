@@ -612,6 +612,11 @@ export default function JobAdsGuide() {
           also gets a <Em>My jobs</Em> tree beside it, with lists for <Em>Apply to these</Em>,{" "}
           <Em>Applied, waiting</Em>, <Em>Ongoing processes</Em> and <Em>Rejected</Em>, ratings on.
         </P>
+        <P>
+          Your copy shows the dates the public page shows: each ad's deadline, and its created date, the day it came
+          to the public list. The sort button above the list orders the ads by deadline, soonest first, or by
+          created date, newest or oldest first.
+        </P>
         <P>The copy keeps itself up to date:</P>
         <Ul>
           <li>
