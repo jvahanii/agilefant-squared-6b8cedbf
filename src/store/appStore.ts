@@ -1,5 +1,5 @@
 import { toIsoDate, wellFormedDeadline } from "@/lib/deadlineFormat";
-import { forgetDeletedContainers } from './deletedContainers';
+import { forgetDeletedContainers, isRecentlyDeletedContainer } from './deletedContainers';
 import { isDemoMode } from "@/lib/demoMode";
 import { wellFormedPoints } from "@/lib/backlogPoints";
 import { create } from "zustand";
@@ -47,6 +47,7 @@ import { samePersistedWorkItem } from "./app/samePersistedWorkItem";
 import { selectionActions, storedSelection } from "./app/selection";
 import { liveUpdateActions } from "./app/liveUpdates";
 import { setFromElsewhere } from "./app/rebaseUndo";
+import { withArrivedStructure } from "./app/arrivedStructure";
 import { orderingActions } from "./app/ordering";
 import { movingActions } from "./app/moving";
 import {
@@ -681,10 +682,30 @@ export const useAppStore = create<AppState>()((set, get) => {
   };
 
   /**
+   * Trees and lists the page does not have yet — a tree shared with this
+   * organisation a moment ago — shown as soon as a refresh behind the page has
+   * read them, rather than once it has every item too (arrivedStructure.ts).
+   * Not if the reader has edited since the refresh began, when its result is
+   * not applied either; and not what this page has just deleted.
+   */
+  const showArrivedStructure = (
+    orgId: string,
+    structure: { backlogs: Record<string, Backlog>; backlogTrees: Record<string, BacklogTree> },
+    versionBeforeFetch: number,
+  ) => {
+    if (get().organizationId !== orgId || localMutationVersion !== versionBeforeFetch) return;
+    const fetched = sanitizeData({ ...structure, workItems: {} }, orgId);
+    // Into the undo copies too, as the whole refresh's result goes: an undo
+    // must not take a tree shared meanwhile off the page again.
+    setFromElsewhere(set, get, (state) => withArrivedStructure(state, fetched, isRecentlyDeletedContainer) ?? state);
+  };
+
+  /**
    * Behind the cached copy: send what is queued, fetch everything, and put it
    * in the store and the cache — unless the reader edited meanwhile, when only
    * the cache is written and another refresh follows. One at a time per
-   * organisation.
+   * organisation. Trees and lists new to the page are shown on the way, as
+   * soon as they are read (showArrivedStructure).
    */
   const refreshInBackground = (orgId: string) => {
     if (appDataBackgroundRefreshInFlight?.orgId === orgId) return;
@@ -701,7 +722,7 @@ export const useAppStore = create<AppState>()((set, get) => {
         await flushPendingRankUpserts(orgId).catch(() => {});
         await flushPendingBoardRankUpserts(orgId).catch(() => {});
         const [rawData, allHyperlinks] = await Promise.all([
-          loadFromSupabase(orgId),
+          loadFromSupabase(orgId, (structure) => showArrivedStructure(orgId, structure, versionBeforeFetch)),
           loadHyperlinksForWorkItems([], orgId).catch(() => ({} as Record<string, Hyperlink[]>)),
         ]);
         const cacheIt = (data: { workItems: Record<string, WorkItem>; backlogs: Record<string, Backlog>; backlogTrees: Record<string, BacklogTree> }, hyperlinks: Record<string, Hyperlink[]>) =>
