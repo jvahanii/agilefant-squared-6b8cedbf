@@ -29,6 +29,7 @@ import type { ImportMode, RunnableSearch } from "@/lib/gmailConnector";
 import { listsShownInPicker, postingUrlsIn } from "@/lib/autoPlace";
 import { useScramble } from "@/contexts/ScrambleContext";
 import { useOrgStore } from "@/store/orgStore";
+import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { useImportPlacement } from "@/components/jobSearch/useImportPlacement";
 import { useSearchRun } from "@/components/jobSearch/useSearchRun";
 import {
@@ -89,6 +90,10 @@ export function SavedSearchPicker({
   const itemsNow = useAppStore((s) => s.workItems);
   const linksNow = useAppStore((s) => s.hyperlinks);
   const setWorkItemRating = useAppStore((s) => s.setWorkItemRating);
+  const setWorkItemDeadline = useAppStore((s) => s.setWorkItemDeadline);
+  // An item already in the tree has a deadline of its own to change only where
+  // the organization keeps deadlines; elsewhere its date is part of its name.
+  const deadlinesAsField = useOrgSettingsStore((s) => s.settings[organizationId]?.deadlinesEnabled ?? false);
   /**
    * The item a posting already in this search's tree is filed as, by the
    * posting's address. An unticked "already in …" row acts on that item —
@@ -131,6 +136,13 @@ export function SavedSearchPicker({
 
   /** Star rating chosen per row, by row key; rows without an entry import unrated. */
   const [ratingByKey, setRatingByKey] = useState<Record<string, number | undefined>>({});
+  /** Closing dates the reader wrote in, by row key, in place of the one found. */
+  const [deadlineByKey, setDeadlineByKey] = useState<Record<string, string>>({});
+  /** A row as it will be imported: with the closing date the reader gave it. */
+  const withDeadline = (l: PreviewLink): PreviewLink => {
+    const deadline = deadlineByKey[rowKey(l)];
+    return deadline ? { ...l, deadline } : l;
+  };
   /** Rows switched on for mirroring, by row key, one record per list; every row starts off. */
   const [mirrorByKey, setMirrorByKey] = useState<Record<string, boolean>>({});
   const [secondMirrorByKey, setSecondMirrorByKey] = useState<Record<string, boolean>>({});
@@ -221,6 +233,7 @@ export function SavedSearchPicker({
   const pickedLinks = () =>
     preview
       .filter((l) => selected[rowKey(l)])
+      .map(withDeadline)
       .map((l) => {
         const rating = ratingByKey[rowKey(l)];
         // Unrated is the server's default; leaving it out keeps the payload
@@ -283,6 +296,25 @@ export function SavedSearchPicker({
       existing,
       rating: ratingByKey[key],
       onRate: (r) => (existing ? setWorkItemRating(existing.id, r) : setRatingByKey((prev) => ({ ...prev, [key]: r }))),
+      deadline: existing
+        ? deadlinesAsField
+          ? {
+              value: existing.deadline ?? l.deadline,
+              onChange: (d) => setWorkItemDeadline(existing.id, d),
+              clearLabel: existing.deadline ? "Remove deadline" : null,
+            }
+          : undefined
+        : {
+            value: deadlineByKey[key] ?? l.deadline,
+            onChange: (d) =>
+              setDeadlineByKey((prev) => {
+                const next = { ...prev };
+                if (d) next[key] = d;
+                else delete next[key];
+                return next;
+              }),
+            clearLabel: deadlineByKey[key] ? (l.deadline ? "Use the date found" : "Remove") : null,
+          },
       mirrors: mirrorLists.map(({ target, on, setOn }) => {
         const mirroredAlready = !!existing && existing.backlogAssignments?.[target.treeId] === target.backlogId;
         return {
@@ -409,7 +441,7 @@ export function SavedSearchPicker({
                       key={key}
                       link={l}
                       ticked={!!selected[key]}
-                      reasonUnticked={startingReason(l, repeats) ?? (untickedByHand[key] ? "you unticked it" : null)}
+                      reasonUnticked={startingReason(withDeadline(l), repeats) ?? (untickedByHand[key] ? "you unticked it" : null)}
                       folded={alsoIn.get(key)}
                       onTick={(on) => chooseRows([key], on)}
                       extras={extrasFor(l)}

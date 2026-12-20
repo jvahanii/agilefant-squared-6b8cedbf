@@ -38,9 +38,10 @@ const applySiblingOrder = vi.fn();
 const runBulk = vi.fn((fn: () => void) => fn());
 const moveWorkItemsToBacklog = vi.fn();
 const setWorkItemRating = vi.fn();
+const setWorkItemDeadline = vi.fn();
 /** The slice of the store the picker reads; backlogs decide auto-placing. */
 let storeState: Record<string, unknown> = {};
-const appStoreState = () => ({ loadFromSupabase, applySiblingOrder, runBulk, moveWorkItemsToBacklog, setWorkItemRating, workItems: {}, backlogs: {}, ...storeState });
+const appStoreState = () => ({ loadFromSupabase, applySiblingOrder, runBulk, moveWorkItemsToBacklog, setWorkItemRating, setWorkItemDeadline, workItems: {}, backlogs: {}, ...storeState });
 vi.mock("@/store/appStore", () => ({
   useAppStore: Object.assign(
     (select: (s: ReturnType<typeof appStoreState>) => unknown) => select(appStoreState()),
@@ -109,6 +110,7 @@ vi.mock("@/store/orgStore", () => ({
 }));
 
 import { SavedSearchPicker } from "@/components/SavedSearchPicker";
+import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { JobSearchRunButton } from "@/components/JobSearchRunButton";
 
 const SEARCH = { id: "q-1", query: "is:unread", tree_id: "tree-1", backlog_id: "bl-1" };
@@ -155,6 +157,8 @@ beforeEach(() => {
   runBulk.mockClear();
   moveWorkItemsToBacklog.mockReset();
   setWorkItemRating.mockReset();
+  setWorkItemDeadline.mockReset();
+  useOrgSettingsStore.setState({ settings: {} });
   storeState = {};
   checkClosed.mockClear();
   closedIds = new Set();
@@ -513,6 +517,97 @@ describe("SavedSearchPicker", () => {
     expect(links.find((l: { url: string }) => l.url === "https://x/b")).not.toHaveProperty("rating");
   });
 
+  describe("changing a closing date on a row", () => {
+    /** Opens the row's date editor, writes the date in and saves it. */
+    const setDate = (title: string, text: string) => {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^Change the closing date of ${title}:`) }));
+      fireEvent.change(screen.getByRole("textbox", { name: `Closing date of ${title}` }), { target: { value: text } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    };
+
+    it("imports the posting with the date written in, and leaves the others as found", async () => {
+      callGmail
+        .mockResolvedValueOnce({
+          links: [
+            link({ url: "https://x/a", title: "A", deadline: "2026-09-30" }),
+            link({ url: "https://x/b", title: "B", messageId: "m-2", deadline: "2026-10-05" }),
+          ],
+        })
+        .mockResolvedValueOnce({ created: 2, skipped: 0, collapsed: 0 });
+
+      render(<SavedSearchPicker search={SEARCH} mode="jobs" organizationId="org-1" onClose={vi.fn()} />);
+      await screen.findByText("A");
+      setDate("A", "15.10.2026");
+      // The row says the new date, and choosing it did not untick the row.
+      expect(screen.getByRole("button", { name: /^Change the closing date of A:/ })).toHaveTextContent(
+        `closes ${new Date("2026-10-15").toLocaleDateString()}`,
+      );
+      expect(screen.getByRole("checkbox", { name: "A" })).toBeChecked();
+      fireEvent.click(screen.getByRole("button", { name: /^Import selected into / }));
+
+      await waitFor(() => expect(callGmail.mock.calls.length).toBeGreaterThanOrEqual(2));
+      const links = callGmail.mock.calls[1][0].links;
+      expect(links.find((l: { url: string }) => l.url === "https://x/a")).toMatchObject({ deadline: "2026-10-15" });
+      expect(links.find((l: { url: string }) => l.url === "https://x/b")).toMatchObject({ deadline: "2026-10-05" });
+    });
+
+    it("goes back to the date found", async () => {
+      callGmail
+        .mockResolvedValueOnce({ links: [link({ url: "https://x/a", title: "A", deadline: "2026-09-30" })] })
+        .mockResolvedValueOnce({ created: 1, skipped: 0, collapsed: 0 });
+
+      render(<SavedSearchPicker search={SEARCH} mode="jobs" organizationId="org-1" onClose={vi.fn()} />);
+      await screen.findByText("A");
+      setDate("A", "2026-10-15");
+      fireEvent.click(screen.getByRole("button", { name: /^Change the closing date of A:/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Use the date found" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Import selected into / }));
+
+      await waitFor(() => expect(callGmail.mock.calls.length).toBeGreaterThanOrEqual(2));
+      expect(callGmail.mock.calls[1][0].links[0]).toMatchObject({ deadline: "2026-09-30" });
+    });
+
+    it("changes the deadline of an item already in the tree, where the organization keeps deadlines", async () => {
+      useOrgSettingsStore.setState({ settings: { "org-1": { deadlinesEnabled: true } as never } });
+      storeState = {
+        workItems: {
+          "alma-old": {
+            id: "alma-old", title: "Alma Media — AI", status: "not_started", parentId: null, childrenIds: [],
+            deadline: "2026-10-11", backlogAssignments: { "tree-1": "bl-1" }, ranks: {},
+          },
+        },
+        hyperlinks: { "alma-old": [{ url: "https://x/alma" }] },
+      };
+      callGmail.mockResolvedValueOnce({
+        links: [link({ url: "https://x/alma", title: "Alma", deadline: "2026-10-11", alreadyImported: true, alreadyIn: "Open jobs" })],
+      });
+
+      render(<SavedSearchPicker search={SEARCH} mode="jobs" organizationId="org-1" onClose={vi.fn()} />);
+      await screen.findByText("Alma");
+      setDate("Alma", "2026-10-20");
+      expect(setWorkItemDeadline).toHaveBeenCalledWith("alma-old", "2026-10-20");
+    });
+
+    it("leaves an item already in the tree alone where its date is part of its name", async () => {
+      storeState = {
+        workItems: {
+          "alma-old": {
+            id: "alma-old", title: "1011 Alma Media — AI", status: "not_started", parentId: null, childrenIds: [],
+            backlogAssignments: { "tree-1": "bl-1" }, ranks: {},
+          },
+        },
+        hyperlinks: { "alma-old": [{ url: "https://x/alma" }] },
+      };
+      callGmail.mockResolvedValueOnce({
+        links: [link({ url: "https://x/alma", title: "Alma", deadline: "2026-10-11", alreadyImported: true, alreadyIn: "Open jobs" })],
+      });
+
+      render(<SavedSearchPicker search={SEARCH} mode="jobs" organizationId="org-1" onClose={vi.fn()} />);
+      await screen.findByText("Alma");
+      expect(screen.queryByRole("button", { name: /^Change the closing date of Alma:/ })).not.toBeInTheDocument();
+    });
+  });
+
   describe("checking the ads already in the list for closed ones", () => {
     const existing = (id: string, backlogId: string) => ({
       id, title: id, status: "not_started", parentId: null, childrenIds: [],
@@ -754,9 +849,14 @@ describe("choosing rows", () => {
     fireEvent.click(screen.getByText("https://x/a"));
     expect(rowBoxes()[0]).toHaveAttribute("data-state", "checked");
 
-    // The title line does toggle it.
+    // Nor does its closing date, which opens the date to be changed.
     // Both rows carry this label; the first row is the one under test.
     fireEvent.click(screen.getAllByText("deadline unknown")[0]);
+    expect(rowBoxes()[0]).toHaveAttribute("data-state", "checked");
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+
+    // The title line does toggle it: the line itself, beside the link.
+    fireEvent.click(screen.getByText(/^Verohallinto/).parentElement!);
     await waitFor(() => expect(rowBoxes()[0]).toHaveAttribute("data-state", "unchecked"));
   });
 

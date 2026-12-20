@@ -2,11 +2,18 @@
  * How the picker lists what a search found: a heading for each email or
  * career page, and under it a row for each posting, with its tick, labels,
  * cities and — for one about to be imported or already in the tree — stars
- * and a switch for each list it can be mirrored to.
+ * and a switch for each list it can be mirrored to. Its closing date can be
+ * changed on the row.
  */
+import { useState } from "react";
 import { Globe, LinkIcon, Mail, MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { fromIsoDate, parseDeadlineInput, toIsoDate } from "@/lib/deadlineFormat";
 import { StarRating } from "@/components/StarRating";
 import {
   careerPageLine,
@@ -116,6 +123,22 @@ export interface RowExtras {
   /** A switch for each list the rows switched on are mirrored to; none when nowhere. */
   mirrors: MirrorSwitch[];
   importing: boolean;
+  /** The row's closing date, and how it is changed; absent where it cannot be. */
+  deadline?: DeadlineEdit;
+}
+
+/**
+ * A row's closing date as the reader may change it: for a posting to be
+ * imported, the date the import will give its item — the mail or the posting
+ * misread one now and then, or stated none; for one already in the tree, that
+ * item's own deadline.
+ */
+export interface DeadlineEdit {
+  /** yyyy-mm-dd: what the row shows, and the editor starts from. */
+  value: string | undefined;
+  onChange: (deadline: string | undefined) => void;
+  /** The button that takes the date away, or back to the one found; none when there is nothing to undo. */
+  clearLabel: string | null;
 }
 
 /** Whether a row's posting is mirrored to one list. */
@@ -148,6 +171,10 @@ export function PostingRow({
   extras: RowExtras;
 }) {
   const l = link;
+  const label = deadlineLabel(extras.deadline ? { ...l, deadline: extras.deadline.value } : l);
+  const labelClass = `align-middle text-[10px] font-normal uppercase tracking-wide border rounded px-1 py-0.5 ${
+    l.applicationsClosed ? "border-destructive/40 text-destructive" : (extras.deadline?.value ?? l.deadline) ? "" : "text-muted-foreground"
+  }`;
   return (
     // Not a <label>: a click anywhere on one toggled the row, so reading a
     // cut-off line of cities unticked the posting it belonged to. The tick
@@ -170,13 +197,17 @@ export function PostingRow({
             {l.title}
           </a>
           <span className="flex shrink-0 items-baseline gap-2">
-            <span
-              className={`align-middle text-[10px] font-normal uppercase tracking-wide border rounded px-1 py-0.5 ${
-                l.applicationsClosed ? "border-destructive/40 text-destructive" : l.deadline ? "" : "text-muted-foreground"
-              }`}
-            >
-              {deadlineLabel(l)}
-            </span>
+            {extras.deadline ? (
+              <DeadlineEditor
+                title={l.title || l.url}
+                label={label}
+                className={labelClass}
+                edit={extras.deadline}
+                disabled={extras.importing}
+              />
+            ) : (
+              <span className={labelClass}>{label}</span>
+            )}
             {l.alreadyImported && (
               // Its own colour: which list a posting is already in is the
               // thing worth spotting while scanning, and it read as one more
@@ -253,5 +284,110 @@ function RateAndMirror({ title, extras }: { title: string; extras: RowExtras }) 
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * The closing date on a row, as a button: it opens a field to write the date
+ * in, as YYYY-MM-DD or the Finnish 30.9., with a calendar beside it — as the
+ * item's own deadline dialog does.
+ */
+function DeadlineEditor({
+  title,
+  label,
+  className,
+  edit,
+  disabled,
+}: {
+  title: string;
+  label: string;
+  className: string;
+  edit: DeadlineEdit;
+  disabled: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const due = parseDeadlineInput(value);
+  const invalid = value.trim() !== "" && !due;
+  const apply = (deadline: string | undefined) => {
+    edit.onChange(deadline);
+    setOpen(false);
+  };
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setValue(edit.value ?? "");
+        setOpen(next);
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={disabled}
+          // Changing the date is not choosing the posting.
+          onClick={(e) => e.stopPropagation()}
+          className={`${className} cursor-pointer hover:border-primary hover:text-primary disabled:cursor-default`}
+          aria-label={`Change the closing date of ${title}: ${label}`}
+          title="Change the closing date"
+        >
+          {label}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 space-y-2" align="start" onClick={(e) => e.stopPropagation()}>
+        <p className="text-xs font-medium">Closing date</p>
+        <div className="flex gap-2">
+          <Input
+            value={value}
+            placeholder="YYYY-MM-DD"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label={`Closing date of ${title}`}
+            aria-invalid={invalid}
+            onChange={(e) => setValue(e.target.value)}
+            onBlur={() => due && setValue(due)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && due) apply(due);
+            }}
+            className="h-8 font-mono tabular-nums"
+            autoFocus
+          />
+          <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="outline" size="sm" className="h-8">
+                Calendar
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="single"
+                weekStartsOn={1}
+                selected={due ? fromIsoDate(due) : undefined}
+                defaultMonth={due ? fromIsoDate(due) : undefined}
+                onSelect={(d) => {
+                  if (d) setValue(toIsoDate(d));
+                  setCalendarOpen(false);
+                }}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+        {invalid && <p className="text-xs text-destructive">Write it as YYYY-MM-DD, or 30.9.2026.</p>}
+        <div className="flex items-center justify-between gap-2">
+          {edit.clearLabel ? (
+            <Button type="button" variant="ghost" size="sm" onClick={() => apply(undefined)}>
+              {edit.clearLabel}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button type="button" size="sm" disabled={!due} onClick={() => apply(due)}>
+            Save
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
