@@ -1081,6 +1081,39 @@ export type Database = {
           },
         ]
       }
+      organization_backup_parts: {
+        Row: {
+          backup_id: string
+          data: NonNullable<Json>
+          part: string
+          row_count: number
+          seq: number
+        }
+        ComputedFields: never
+        Insert: {
+          backup_id: string
+          data: NonNullable<Json>
+          part: string
+          row_count: number
+          seq: number
+        }
+        Update: {
+          backup_id?: string
+          data?: NonNullable<Json>
+          part?: string
+          row_count?: number
+          seq?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_backup_parts_backup_id_fkey"
+            columns: ["backup_id"]
+            isOneToOne: false
+            referencedRelation: "organization_backups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_backups: {
         Row: {
           created_at: string
@@ -1267,6 +1300,30 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      organization_use: {
+        Row: {
+          opened_at: string
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          opened_at?: string
+          organization_id: string
+        }
+        Update: {
+          opened_at?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_use_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       organizations: {
         Row: {
@@ -1522,6 +1579,8 @@ export type Database = {
           backlog_id: string
           created_at: string
           created_by: string | null
+          expired_backlog_id: string | null
+          filled_at: string | null
           id: string
           organization_id: string
           token: string
@@ -1531,6 +1590,8 @@ export type Database = {
           backlog_id: string
           created_at?: string
           created_by?: string | null
+          expired_backlog_id?: string | null
+          filled_at?: string | null
           id?: string
           organization_id: string
           token: string
@@ -1539,6 +1600,8 @@ export type Database = {
           backlog_id?: string
           created_at?: string
           created_by?: string | null
+          expired_backlog_id?: string | null
+          filled_at?: string | null
           id?: string
           organization_id?: string
           token?: string
@@ -1560,19 +1623,59 @@ export type Database = {
           },
         ]
       }
-      published_list_copy_items: {
+      published_list_copy_expired: {
         Row: {
           copy_id: string
-          source_item_id: string
+          moved_at: string
+          work_item_id: string
         }
         ComputedFields: never
         Insert: {
           copy_id: string
-          source_item_id: string
+          moved_at?: string
+          work_item_id: string
         }
         Update: {
           copy_id?: string
+          moved_at?: string
+          work_item_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "published_list_copy_expired_copy_id_fkey"
+            columns: ["copy_id"]
+            isOneToOne: false
+            referencedRelation: "published_list_copies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_list_copy_expired_work_item_id_fkey"
+            columns: ["work_item_id"]
+            isOneToOne: false
+            referencedRelation: "work_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      published_list_copy_items: {
+        Row: {
+          copy_id: string
+          received_at: string
+          source_item_id: string
+          work_item_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          copy_id: string
+          received_at?: string
+          source_item_id: string
+          work_item_id?: string | null
+        }
+        Update: {
+          copy_id?: string
+          received_at?: string
           source_item_id?: string
+          work_item_id?: string | null
         }
         Relationships: [
           {
@@ -2369,7 +2472,6 @@ export type Database = {
         Returns: number
       }
       apply_retention: { Args: Record<PropertyKey, never>; Returns: Json }
-      build_organization_snapshot: { Args: { _org_id: string }; Returns: Json }
       bulk_delete_work_items: { Args: { _ids: string[] }; Returns: number }
       can_manage_invites: {
         Args: { _organization_id: string }
@@ -2441,6 +2543,14 @@ export type Database = {
       get_published_link_options: {
         Args: { _backlog_id: string; _tree_id: string }
         Returns: Json
+      }
+      get_tree_shares: {
+        Args: { _tree_id: string }
+        Returns: {
+          org_id: string
+          org_name: string
+          share_id: string
+        }[]
       }
       get_tree_sharing_info: {
         Args: { _exclude_org_id: string; _tree_id: string }
@@ -2578,6 +2688,14 @@ export type Database = {
         Returns: undefined
       }
       link_clerk_identity: { Args: Record<PropertyKey, never>; Returns: string }
+      list_copies_in_organization: {
+        Args: { _organization_id: string }
+        Returns: {
+          copied_list_id: string
+          last_received_at: string
+          public_token: string
+        }[]
+      }
       lookup_org_by_slug: {
         Args: { _slug: string }
         Returns: {
@@ -2586,15 +2704,27 @@ export type Database = {
         }[]
       }
       may_hear_topic: { Args: { _topic: string }; Returns: boolean }
+      move_expired_copied_ads: { Args: { _copy_id: string }; Returns: number }
       move_time_entries: {
         Args: { _entry_ids: string[]; _target_id: string; _target_kind: string }
         Returns: number
       }
       my_superuser_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      organization_backup_has: {
+        Args: { _backup_id: string; _part: string }
+        Returns: boolean
+      }
+      organization_backup_rows: {
+        Args: { _backup_id: string; _part: string }
+        Returns: {
+          value: Json
+        }[]
+      }
       organization_changed_since: {
         Args: { _org_id: string; _since: string }
         Returns: boolean
       }
+      organization_in_use: { Args: { _org_id: string }; Returns: boolean }
       public_links_enabled_for_tree: {
         Args: { _tree_id: string }
         Returns: boolean
@@ -2688,6 +2818,55 @@ export type Database = {
         Args: { _backlog_id: string; _on: boolean; _tree_id: string }
         Returns: boolean
       }
+      share_tree_with_organization: {
+        Args: { _organization_slug: string; _tree_id: string }
+        Returns: {
+          org_id: string
+          org_name: string
+          share_id: string
+        }[]
+      }
+      shared_work_item_ranks: {
+        Args: { _org_id: string }
+        Returns: {
+          backlog_id: string
+          board: boolean
+          rank: number
+          work_item_id: string
+        }[]
+      }
+      shared_work_items: {
+        Args: { _org_id: string }
+        Returns: {
+          backlog_assignments: NonNullable<Json>
+          changed_at: string
+          created_on: string | null
+          deadline: string | null
+          description: string | null
+          ended_on: string | null
+          id: string
+          organization_id: string | null
+          parent_id: string | null
+          parent_id_overrides: NonNullable<Json>
+          points: number | null
+          rank: number
+          rating: number | null
+          respawn_enabled: boolean
+          respawn_hour: number | null
+          respawn_interval_days: number | null
+          respawn_last_triggered_at: string | null
+          respawn_minute: number | null
+          started_on: string | null
+          status: string
+          title: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "work_items"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       superuser_org_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2713,6 +2892,10 @@ export type Database = {
           time_entries: number
         }[]
       }
+      sync_all_published_list_copies: {
+        Args: { _batch?: number; _budget?: string }
+        Returns: number
+      }
       sync_published_list_copies: {
         Args: { _limit?: number; _organization_id: string }
         Returns: number
@@ -2732,6 +2915,10 @@ export type Database = {
       unscramble_work_item: {
         Args: { _pin: string; _work_item_id: string }
         Returns: string
+      }
+      write_organization_backup_parts: {
+        Args: { _backup_id: string; _org_id: string }
+        Returns: number
       }
     }
     Enums: {
