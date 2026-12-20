@@ -469,6 +469,22 @@ export function WorkItemTreePanel() {
   );
 
   useRevealRows(visibleItemIdsRef, scrollToWorkItem);
+  const [mobileCreatedId, setMobileCreatedId] = useState<string | null>(null);
+  useEffect(() => {
+    const created = (event: Event) => {
+      const id = (event as CustomEvent<{ id: string }>).detail?.id;
+      if (!id) return;
+      filters.clear();
+      setMobileCreatedId(id);
+    };
+    window.addEventListener("mobile:item-created", created);
+    return () => window.removeEventListener("mobile:item-created", created);
+  }, [filters.clear]);
+  useEffect(() => {
+    if (!mobileCreatedId || isSearchMode || isFilterMode || !visibleItemIds.includes(mobileCreatedId)) return;
+    scrollToWorkItem(mobileCreatedId);
+    setMobileCreatedId(null);
+  }, [mobileCreatedId, isSearchMode, isFilterMode, visibleItemIds, scrollToWorkItem]);
   useTabReparent(visibleItemIdsRef, showTimelineRef);
 
   // Assign a 1-based running number to each item that will actually be rendered

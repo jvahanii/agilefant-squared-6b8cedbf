@@ -35,6 +35,7 @@ import { DeleteGuardHost } from "@/components/DeleteGuardHost";
 import { RerankGuardHost } from "@/components/RerankGuardHost";
 import { JobSearchRunButton } from "@/components/JobSearchRunButton";
 import { JiraSyncHeaderButton } from "@/components/JiraSyncHeaderButton";
+import { MobileAddWorkItemButton } from "@/components/MobileAddWorkItemButton";
 import { PatternTrainerHeaderButton } from "@/components/PatternTrainerHeaderButton";
 import { handleShortcut, isSymbolKey, shortcutRowsByGroup } from "@/lib/shortcuts";
 import { useListNameKeys } from "@/hooks/useListNameKeys";
@@ -731,6 +732,7 @@ function AppLayoutInner({ banner, tryOut }: { banner?: ReactNode; tryOut: boolea
 
             {/* Mobile: undo/redo + overflow menu */}
             <div className="flex md:hidden items-center gap-0.5">
+              <MobileAddWorkItemButton />
               <button
                 className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${canUndo ? "text-foreground" : "text-muted-foreground/30"}`}
                 onClick={undo}
