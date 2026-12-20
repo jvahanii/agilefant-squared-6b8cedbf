@@ -179,6 +179,16 @@ describe('deadlineLabel', () => {
     expect(deadlineLabel({ deadlineOpen: true })).toBe('open until further notice');
     expect(deadlineLabel({})).toBe('deadline unknown');
   });
+
+  it('says an Indeed posting may state its deadline on the ad, which Agilefant cannot read', () => {
+    expect(deadlineLabel({ url: 'https://fi.indeed.com/viewjob?jk=80404579eb189dc5' })).toBe('Indeed · deadline may be on the ad');
+    expect(deadlineLabel({ url: 'https://engage.indeed.com/f/a/abc' })).toBe('Indeed · deadline may be on the ad');
+    // A date found or typed still wins, and so does a closed ad.
+    expect(deadlineLabel({ url: 'https://fi.indeed.com/viewjob?jk=1', deadline: '2027-01-17' })).toContain('closes');
+    expect(deadlineLabel({ url: 'https://fi.indeed.com/viewjob?jk=1', applicationsClosed: true })).toBe('no longer accepting applications');
+    // Not every address with "indeed" in it.
+    expect(deadlineLabel({ url: 'https://notindeed.com/job/1' })).toBe('deadline unknown');
+  });
 });
 
 /**

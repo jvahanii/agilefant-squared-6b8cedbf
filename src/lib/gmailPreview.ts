@@ -426,10 +426,27 @@ export function alreadyInSummary(links: { alreadyImported: boolean; alreadyIn?: 
     .join(", ");
 }
 
+/**
+ * A posting on Indeed, or an Indeed alert's link to one. Indeed answers
+ * anything but a person's browser with a sign-in page ("401 Authenticating..."),
+ * so Agilefant never reads its ads, and their alerts state no deadline: an
+ * Indeed posting's deadline is unknown because it was never looked for, not
+ * because the ad has none.
+ */
+export function isIndeedPosting(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    return /(^|\.)indeed\.com$/i.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function deadlineLabel(link: {
   deadline?: string;
   deadlineOpen?: boolean;
   applicationsClosed?: boolean;
+  url?: string;
 }): string {
   // A closed posting outranks whatever date it carried: the date is moot once
   // nobody can apply.
@@ -439,5 +456,8 @@ export function deadlineLabel(link: {
     return Number.isNaN(d.getTime()) ? link.deadline : `closes ${d.toLocaleDateString()}`;
   }
   if (link.deadlineOpen) return "open until further notice";
+  // Said so, rather than "deadline unknown": an Indeed ad often states one,
+  // and only opening it shows it.
+  if (isIndeedPosting(link.url)) return "Indeed · deadline may be on the ad";
   return "deadline unknown";
 }
