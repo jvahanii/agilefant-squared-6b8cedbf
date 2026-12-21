@@ -2,7 +2,7 @@
  * Sharing a tree with another organisation (2026-12-19; migration
  * 20261219170000). The dialog used to look the organisation up itself, in
  * organizations, which shows a person only the organisations they belong to:
- * the owner of "Ella Vähäniitty" typed "agilefant" and was told there was no
+ * an owner of another organization typed "agilefant" and was told there was no
  * such organisation. The database now finds it by slug and makes the share.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -28,10 +28,15 @@ vi.mock("@/integrations/supabase/client", () => {
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-toast", () => ({ toast }));
 vi.mock("@/store/orgSettingsStore", () => ({ usePublicLinksEnabled: () => false }));
+const leaveTree = vi.hoisted(() => vi.fn());
+vi.mock("@/store/appStore", () => ({ useAppStore: { getState: () => ({ leaveTree }) } }));
 
 import { ShareTreeDialog } from "@/components/ShareTreeDialog";
 
-const TREE = "ella-org::bt-f6e09d2d";
+const TREE = "partner-org::bt-f6e09d2d";
+// The organisation that owns the tree, and the one it is shared with.
+const PARTNER = "partner-org";
+const AGILEFANT = "agilefant-org";
 
 function answers(map: Record<string, (args: Record<string, unknown>) => unknown>) {
   rpc.mockImplementation((name: string, args: Record<string, unknown>) =>
@@ -39,8 +44,20 @@ function answers(map: Record<string, (args: Record<string, unknown>) => unknown>
   );
 }
 
-function openDialog() {
-  render(<ShareTreeDialog treeId={TREE} treeName="ellan duunit" open onOpenChange={() => {}} />);
+const onOpenChange = vi.fn();
+
+/** The dialog as the owning organisation's page shows it, unless said otherwise. */
+function openDialog({ activeOrgId = PARTNER, canRemoveShares = true } = {}) {
+  render(
+    <ShareTreeDialog
+      treeId={TREE}
+      treeName="jobs to pass on"
+      open
+      onOpenChange={onOpenChange}
+      activeOrgId={activeOrgId}
+      canRemoveShares={canRemoveShares}
+    />,
+  );
 }
 
 async function share(slug: string) {
@@ -51,6 +68,8 @@ async function share(slug: string) {
 beforeEach(() => {
   rpc.mockReset();
   toast.mockReset();
+  leaveTree.mockReset();
+  onOpenChange.mockReset();
   tablesRead.length = 0;
 });
 
@@ -134,6 +153,157 @@ describe("the share dialog", () => {
   });
 });
 
+/**
+ * Removing a share, from either side (2026-12-20; migration 20261220090000).
+ * Only the owning side could: the receiving organisation's dialog showed a
+ * remove button that failed with "Permission denied". Since 20261219170000
+ * anyone who may share a tree can share it into any organisation whose slug
+ * they know, so the receiving side has to be able to get rid of it. Removing
+ * can keep a copy for the organisation that loses the tree, or not.
+ */
+describe("removing a share", () => {
+  /** The share into Agilefant, until it is removed. */
+  function sharedWithAgilefant(removeAnswer: { data: null; error: { code: string; message: string } | null } = { data: null, error: null }) {
+    let shared = true;
+    const remove = () => {
+      if (!removeAnswer.error) shared = false;
+      return removeAnswer;
+    };
+    answers({
+      get_tree_shares: () => ({
+        data: shared ? [{ share_id: "s1", org_id: AGILEFANT, org_name: "Agilefant" }] : [],
+        error: null,
+      }),
+      remove_tree_share: remove,
+      remove_tree_share_with_copy: remove,
+    });
+  }
+  const removals = () => rpc.mock.calls.filter(([name]) => String(name).startsWith("remove_tree_share"));
+
+  describe("by the organisation the tree is shared with", () => {
+    it("takes the tree off its page without a copy, and closes", async () => {
+      sharedWithAgilefant();
+      openDialog({ activeOrgId: AGILEFANT });
+      fireEvent.click(await screen.findByRole("button", { name: "Remove from Agilefant" }));
+      expect(screen.getByText('Remove "jobs to pass on" from Agilefant?')).toBeTruthy();
+      expect(screen.getByText(/The organization that shared it keeps the tree/)).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "Remove without a copy" }));
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(removals()).toEqual([["remove_tree_share", { _share_id: "s1" }]]);
+      expect(toast).toHaveBeenCalledWith({ title: "Tree removed", description: '"jobs to pass on" no longer shows in Agilefant.' });
+      // Off the page at once, and kept off by a refresh that read it before.
+      expect(leaveTree).toHaveBeenCalledWith(TREE);
+    });
+
+    it("keeps a copy for itself when asked to", async () => {
+      sharedWithAgilefant();
+      openDialog({ activeOrgId: AGILEFANT });
+      fireEvent.click(await screen.findByRole("button", { name: "Remove from Agilefant" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove, keep a copy" }));
+
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(removals()).toEqual([["remove_tree_share_with_copy", { _share_id: "s1" }]]);
+      expect(toast).toHaveBeenCalledWith({ title: "Tree removed", description: 'Agilefant now has its own copy of "jobs to pass on".' });
+      expect(leaveTree).toHaveBeenCalledWith(TREE);
+    });
+
+    it("gives a plain member nothing to remove it with", async () => {
+      sharedWithAgilefant();
+      openDialog({ activeOrgId: AGILEFANT, canRemoveShares: false });
+      expect(await screen.findByText("Agilefant")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Remove|Stop sharing/ })).toBeNull();
+    });
+
+    it("passes on the database's refusal, and keeps the tree", async () => {
+      sharedWithAgilefant({
+        data: null,
+        error: { code: "42501", message: "Only an owner or admin of either organization can remove this share" },
+      });
+      openDialog({ activeOrgId: AGILEFANT });
+      fireEvent.click(await screen.findByRole("button", { name: "Remove from Agilefant" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove without a copy" }));
+
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith({
+          title: "Not allowed",
+          description: "Only an owner or admin of either organization can remove this share.",
+          variant: "destructive",
+        }),
+      );
+      expect(leaveTree).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(await screen.findByRole("button", { name: "Remove from Agilefant" })).toBeTruthy();
+    });
+  });
+
+  describe("by the organisation that owns the tree", () => {
+    it("stops sharing without a copy, and stays open on the list", async () => {
+      sharedWithAgilefant();
+      openDialog();
+      fireEvent.click(await screen.findByRole("button", { name: "Stop sharing with Agilefant" }));
+      expect(screen.getByText("Stop sharing with Agilefant?")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Remove without a copy" }));
+
+      expect(await screen.findByText("Not shared with any organizations yet.")).toBeTruthy();
+      expect(removals()).toEqual([["remove_tree_share", { _share_id: "s1" }]]);
+      expect(toast).toHaveBeenCalledWith({ title: "Share removed", description: "Agilefant no longer sees the tree." });
+      // The tree is this organisation's: it stays on the page.
+      expect(leaveTree).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("lets them keep a copy, as every removal did before", async () => {
+      sharedWithAgilefant();
+      openDialog();
+      fireEvent.click(await screen.findByRole("button", { name: "Stop sharing with Agilefant" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove, they keep a copy" }));
+
+      expect(await screen.findByText("Not shared with any organizations yet.")).toBeTruthy();
+      expect(removals()).toEqual([["remove_tree_share_with_copy", { _share_id: "s1" }]]);
+      expect(toast).toHaveBeenCalledWith({ title: "Share removed", description: "Agilefant now has its own copy of the tree." });
+    });
+
+    it("removes nothing when the question is cancelled", async () => {
+      sharedWithAgilefant();
+      openDialog();
+      fireEvent.click(await screen.findByRole("button", { name: "Stop sharing with Agilefant" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByText("Stop sharing with Agilefant?")).toBeNull();
+      expect(screen.getByRole("button", { name: "Stop sharing with Agilefant" })).toBeTruthy();
+      expect(removals()).toEqual([]);
+    });
+
+    it("says so when the other side has removed it already, and shows the list as it is", async () => {
+      let shared = true;
+      answers({
+        get_tree_shares: () => ({
+          data: shared ? [{ share_id: "s1", org_id: AGILEFANT, org_name: "Agilefant" }] : [],
+          error: null,
+        }),
+        remove_tree_share: () => {
+          shared = false;
+          return { data: null, error: { code: "P0002", message: "Share not found" } };
+        },
+      });
+      openDialog();
+      fireEvent.click(await screen.findByRole("button", { name: "Stop sharing with Agilefant" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove without a copy" }));
+
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith({
+          title: "Already removed",
+          description: "The tree is no longer shared with that organization.",
+          variant: "destructive",
+        }),
+      );
+      expect(await screen.findByText("Not shared with any organizations yet.")).toBeTruthy();
+    });
+  });
+});
+
 describe("the migration", () => {
   const sql = readFileSync(
     join(process.cwd(), "supabase/migrations/20261219170000_share_trees_with_any_organization.sql"),
@@ -167,5 +337,79 @@ describe("the migration", () => {
     expect(list).toContain("public.is_tree_owner_member(me.id, s.tree_id)");
     expect(list).toContain("public.is_member_of(me.id, s.organization_id)");
     expect(list).toContain("public.is_superuser(me.id)");
+  });
+});
+
+/**
+ * Removing from either side (20261220090000). Run against production in a
+ * transaction that rolled back, 2026-12-20: receiving owners and admins removed
+ * a share with and without a copy; plain members of either side, an unrelated
+ * organisation's owner, an unknown caller, and a receiving admin trying another
+ * receiver's share were refused, by the functions and the delete policy alike.
+ */
+describe("the removal migration", () => {
+  const sql = readFileSync(
+    join(process.cwd(), "supabase/migrations/20261220090000_remove_shared_trees_from_either_side.sql"),
+    "utf8",
+  ).replace(/--[^\n]*/g, "");
+  const body = (fn: string) => {
+    const start = sql.indexOf(`FUNCTION public.${fn}(`);
+    return sql.slice(start, sql.indexOf("$function$;", start));
+  };
+  const rule = body("can_remove_tree_share");
+  const withCopy = body("remove_tree_share_with_copy");
+  const withoutCopy = body("remove_tree_share");
+
+  it("lets owners and admins of either organisation remove a share, and superusers", () => {
+    expect(rule).toContain("public.is_tree_admin(me.id, _tree_id)");
+    expect(rule).toContain("public.has_org_role(me.id, _organization_id, 'owner')");
+    expect(rule).toContain("public.has_org_role(me.id, _organization_id, 'admin')");
+    expect(rule).toContain("public.is_superuser(me.id)");
+    // Only about the caller: nobody can ask it about someone else.
+    expect(sql).toContain("FUNCTION public.can_remove_tree_share(_tree_id text, _organization_id uuid)");
+    expect(rule).toContain("public.current_user_id()");
+  });
+
+  it("asks the same rule in both functions before anything is copied or deleted", () => {
+    for (const fn of [withCopy, withoutCopy]) {
+      const asked = fn.indexOf("public.can_remove_tree_share(_tree_id, _org_id)");
+      expect(asked).toBeGreaterThan(0);
+      expect(asked).toBeLessThan(fn.indexOf("DELETE FROM"));
+      expect(fn).toMatch(/SECURITY DEFINER\s+SET search_path TO 'public'/);
+      // Both sides removing it at once do not both go ahead.
+      expect(fn).toMatch(/WHERE (s\.)?id = _share_id\s+FOR UPDATE/);
+    }
+    expect(withCopy.indexOf("public.can_remove_tree_share(_tree_id, _org_id)")).toBeLessThan(
+      withCopy.indexOf("INSERT INTO backlog_trees"),
+    );
+  });
+
+  it("and the delete policy asks it too, in place of the owner-only one", () => {
+    expect(sql).toContain('DROP POLICY IF EXISTS "Owner org admins can delete shares" ON public.backlog_tree_shares;');
+    expect(sql).toMatch(
+      /FOR DELETE TO authenticated\s+USING \(public\.can_remove_tree_share\(tree_id, organization_id\)\);/,
+    );
+  });
+
+  it("copies the tree for the organisation that loses it, or copies nothing", () => {
+    expect(withCopy).toContain("_new_tree_id := _org_id::text || '::' || gen_random_uuid()::text;");
+    expect(withCopy).toContain("INSERT INTO backlog_trees (id, name, organization_id, rank)");
+    expect(withoutCopy).not.toContain("INSERT");
+    expect(withoutCopy).toContain("DELETE FROM public.backlog_tree_shares WHERE id = _share_id;");
+  });
+
+  it("tells a share that is gone from one the caller may not remove", () => {
+    for (const fn of [withCopy, withoutCopy]) {
+      expect(fn).toContain("RAISE EXCEPTION 'Share not found' USING ERRCODE = 'P0002';");
+      expect(fn).toMatch(/RAISE EXCEPTION 'Only an owner or admin of either organization can remove this share'\s+USING ERRCODE = '42501';/);
+    }
+  });
+
+  it("is for signed-in callers only", () => {
+    expect(sql).not.toMatch(/TO anon/);
+    for (const signature of ["can_remove_tree_share(text, uuid)", "remove_tree_share(uuid)", "remove_tree_share_with_copy(uuid)"]) {
+      expect(sql).toContain(`REVOKE ALL ON FUNCTION public.${signature} FROM PUBLIC, anon;`);
+      expect(sql).toContain(`GRANT EXECUTE ON FUNCTION public.${signature} TO authenticated, service_role;`);
+    }
   });
 });

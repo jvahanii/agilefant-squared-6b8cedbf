@@ -1291,6 +1291,8 @@ export function BacklogTreePanel({ mobileCollapsed, onToggleMobileCollapse }: Ba
           onOpenChange={(open) => {
             if (!open) setSharingTree(null);
           }}
+          activeOrgId={activeOrgId}
+          canRemoveShares={canManage}
         />
       )}
 

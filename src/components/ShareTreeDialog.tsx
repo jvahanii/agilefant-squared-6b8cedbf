@@ -9,6 +9,7 @@ import { toast } from '@/hooks/use-toast';
 import { Trash2, Plus } from 'lucide-react';
 import { PublicLinkControls } from './PublicLinkControls';
 import { usePublicLinksEnabled } from '@/store/orgSettingsStore';
+import { useAppStore } from '@/store/appStore';
 
 interface Share {
   id: string;
@@ -42,21 +43,53 @@ function refusal(error: { code?: string; message: string }): { title: string; de
   }
 }
 
+/** The same for removing a share: remove_tree_share() and remove_tree_share_with_copy(). */
+function removalRefusal(error: { code?: string; message: string }): { title: string; description: string } {
+  switch (error.code) {
+    case 'P0002':
+      return { title: 'Already removed', description: 'The tree is no longer shared with that organization.' };
+    case '42501':
+      return { title: 'Not allowed', description: `${error.message}.` };
+    default:
+      return { title: 'Error', description: error.message };
+  }
+}
+
+/** What the toast says once a share is gone. */
+function removed(orgName: string, incoming: boolean, keepCopy: boolean, treeName: string): { title: string; description: string } {
+  if (incoming) {
+    return keepCopy
+      ? { title: 'Tree removed', description: `${orgName} now has its own copy of "${treeName}".` }
+      : { title: 'Tree removed', description: `"${treeName}" no longer shows in ${orgName}.` };
+  }
+  return keepCopy
+    ? { title: 'Share removed', description: `${orgName} now has its own copy of the tree.` }
+    : { title: 'Share removed', description: `${orgName} no longer sees the tree.` };
+}
+
 export function ShareTreeDialog({
   treeId,
   treeName,
   open,
   onOpenChange,
+  activeOrgId,
+  canRemoveShares,
 }: {
   treeId: string;
   treeName: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The organisation the page is for: a share into it is one another organisation made. */
+  activeOrgId: string | null;
+  /** Owners and admins, and superusers not simulating a role. The database asks again. */
+  canRemoveShares: boolean;
 }) {
   const [shares, setShares] = useState<Share[]>([]);
   const publicLinksEnabled = usePublicLinksEnabled();
   const [slug, setSlug] = useState('');
   const [loading, setLoading] = useState(false);
+  // The share whose removal is being asked about: with a copy, or without.
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   // The database finds and names the other organisation (migration
   // 20261219170000). This dialog used to read organizations itself, which
@@ -99,19 +132,34 @@ export function ShareTreeDialog({
     setLoading(false);
   };
 
-  const handleRemove = async (shareId: string) => {
+  // Either side may remove a share: owners and admins of the organisation that
+  // owns the tree, or of the one it is shared with (migration 20261220090000).
+  // The organisation that loses the tree keeps a copy of it, or does not: a
+  // copy suits a tree it worked in, none a share it never wanted, or a share
+  // made into the wrong organisation.
+  const handleRemove = async (share: Share, keepCopy: boolean) => {
+    // A share into the page's own organisation: the tree leaves this page.
+    const incoming = share.organization_id === activeOrgId;
     setLoading(true);
-    // Use the RPC function so that the leaving org gets a copy of the tree
-    // before the share is deleted (no data is lost).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).rpc('remove_tree_share_with_copy', { _share_id: shareId });
+    const { error } = await (supabase as any).rpc(keepCopy ? 'remove_tree_share_with_copy' : 'remove_tree_share', {
+      _share_id: share.id,
+    });
+    setConfirming(null);
     if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
-    } else {
-      toast({ title: 'Share removed', description: 'The organization now has its own independent copy of the tree.' });
+      toast({ ...removalRefusal(error), variant: 'destructive' });
       await loadShares();
+      setLoading(false);
+      return;
     }
+    toast(removed(share.org_name, incoming, keepCopy, treeName));
     setLoading(false);
+    if (incoming) {
+      useAppStore.getState().leaveTree(treeId);
+      onOpenChange(false);
+      return;
+    }
+    await loadShares();
   };
 
   return (
@@ -144,17 +192,58 @@ export function ShareTreeDialog({
         {shares.length > 0 && (
           <div className="space-y-2 mt-2">
             <Label className="text-xs text-muted-foreground">Shared with</Label>
-            {shares.map(share => (
-              <div key={share.id} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-muted/50">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm">{share.org_name}</span>
-                  <Badge variant="outline" className="text-xs">{share.organization_id.slice(0, 8)}</Badge>
+            {shares.map(share => {
+              const incoming = share.organization_id === activeOrgId;
+              return (
+                <div key={share.id} className="rounded-md bg-muted/50">
+                  <div className="flex items-center justify-between py-1.5 px-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">{share.org_name}</span>
+                      <Badge variant="outline" className="text-xs">{share.organization_id.slice(0, 8)}</Badge>
+                    </div>
+                    {/* Plain members see who has the tree, and nothing to remove it with. */}
+                    {canRemoveShares && confirming !== share.id && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 text-destructive"
+                        disabled={loading}
+                        onClick={() => setConfirming(share.id)}
+                        aria-label={incoming ? `Remove from ${share.org_name}` : `Stop sharing with ${share.org_name}`}
+                        title={incoming ? `Remove from ${share.org_name}` : `Stop sharing with ${share.org_name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                  {confirming === share.id && (
+                    <div className="space-y-2 px-2 pb-2">
+                      <p className="text-xs">
+                        <span className="font-medium">
+                          {incoming ? `Remove "${treeName}" from ${share.org_name}?` : `Stop sharing with ${share.org_name}?`}
+                        </span>{' '}
+                        <span className="text-muted-foreground">
+                          {incoming
+                            ? `The organization that shared it keeps the tree. ${share.org_name} can keep a copy of its lists and items.`
+                            : `${share.org_name} can keep a copy of the tree's lists and items.`}
+                        </span>
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button size="sm" variant="outline" className="h-7 text-xs" disabled={loading} onClick={() => handleRemove(share, true)}>
+                          {incoming ? 'Remove, keep a copy' : 'Remove, they keep a copy'}
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-7 text-xs" disabled={loading} onClick={() => handleRemove(share, false)}>
+                          Remove without a copy
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={loading} onClick={() => setConfirming(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-destructive" disabled={loading} onClick={() => handleRemove(share.id)}>
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

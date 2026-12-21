@@ -142,6 +142,12 @@ export interface AppState extends DataSnapshot {
   moveBacklog: (backlogId: string, targetParentId: string | null, treeId: string) => void;
   addBacklogTree: (name: string) => void;
   deleteBacklogTree: (treeId: string) => void;
+  /**
+   * A tree another organisation shared with this one, which this one no longer
+   * has: its share was removed here. Off the page at once and kept off it,
+   * nothing deleted (store/app/treesThatLeft.ts).
+   */
+  leaveTree: (treeId: string) => void;
   renameBacklogTree: (treeId: string, name: string) => void;
   setTreePointsEnabled: (treeId: string, enabled: boolean | null) => void;
   reorderBacklogTree: (treeId: string, targetIndex: number) => void;

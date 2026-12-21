@@ -48,6 +48,7 @@ import { selectionActions, storedSelection } from "./app/selection";
 import { liveUpdateActions } from "./app/liveUpdates";
 import { setFromElsewhere } from "./app/rebaseUndo";
 import { withArrivedStructure } from "./app/arrivedStructure";
+import { leftSince, markTreeLeft, removalsSoFar, withoutTree, withoutTreesThatLeft } from "./app/treesThatLeft";
 import { orderingActions } from "./app/ordering";
 import { movingActions } from "./app/moving";
 import {
@@ -686,18 +687,21 @@ export const useAppStore = create<AppState>()((set, get) => {
    * organisation a moment ago — shown as soon as a refresh behind the page has
    * read them, rather than once it has every item too (arrivedStructure.ts).
    * Not if the reader has edited since the refresh began, when its result is
-   * not applied either; and not what this page has just deleted.
+   * not applied either; and not what this page has just deleted, nor a tree
+   * that has left it since the refresh began (treesThatLeft.ts).
    */
   const showArrivedStructure = (
     orgId: string,
     structure: { backlogs: Record<string, Backlog>; backlogTrees: Record<string, BacklogTree> },
     versionBeforeFetch: number,
+    removalsBeforeFetch: number,
   ) => {
     if (get().organizationId !== orgId || localMutationVersion !== versionBeforeFetch) return;
     const fetched = sanitizeData({ ...structure, workItems: {} }, orgId);
+    const notToShow = (id: string) => isRecentlyDeletedContainer(id) || leftSince(id, removalsBeforeFetch);
     // Into the undo copies too, as the whole refresh's result goes: an undo
     // must not take a tree shared meanwhile off the page again.
-    setFromElsewhere(set, get, (state) => withArrivedStructure(state, fetched, isRecentlyDeletedContainer) ?? state);
+    setFromElsewhere(set, get, (state) => withArrivedStructure(state, fetched, notToShow) ?? state);
   };
 
   /**
@@ -717,14 +721,17 @@ export const useAppStore = create<AppState>()((set, get) => {
         // round-trip was in-flight. If they did, we skip overwriting
         // state to avoid losing their changes.
         const versionBeforeFetch = localMutationVersion;
+        // A tree that leaves the page while this is under way stays off it.
+        const removalsBeforeFetch = removalsSoFar();
         const pendingAtLoad = readPendingWorkItemUpserts(orgId);
         await flushPendingWorkItemUpserts(orgId, { backlogs: get().backlogs, backlogTrees: get().backlogTrees }).catch(() => {});
         await flushPendingRankUpserts(orgId).catch(() => {});
         await flushPendingBoardRankUpserts(orgId).catch(() => {});
-        const [rawData, allHyperlinks] = await Promise.all([
-          loadFromSupabase(orgId, (structure) => showArrivedStructure(orgId, structure, versionBeforeFetch)),
+        const [fetched, allHyperlinks] = await Promise.all([
+          loadFromSupabase(orgId, (structure) => showArrivedStructure(orgId, structure, versionBeforeFetch, removalsBeforeFetch)),
           loadHyperlinksForWorkItems([], orgId).catch(() => ({} as Record<string, Hyperlink[]>)),
         ]);
+        const rawData = withoutTreesThatLeft(fetched, removalsBeforeFetch, orgId);
         const cacheIt = (data: { workItems: Record<string, WorkItem>; backlogs: Record<string, Backlog>; backlogTrees: Record<string, BacklogTree> }, hyperlinks: Record<string, Hyperlink[]>) =>
           writeCachedAppData(orgId, {
             workItems: data.workItems,
@@ -807,6 +814,8 @@ export const useAppStore = create<AppState>()((set, get) => {
     try {
       if (get().organizationId !== orgId) return;
       set({ loadingProgress: 5 });
+      // A tree that leaves the page while this is under way stays off it.
+      const removalsBeforeFetch = removalsSoFar();
 
       const pendingAtLoad = readPendingWorkItemUpserts(orgId);
       // Queued saves go out alongside the load rather than before it, so a
@@ -834,7 +843,7 @@ export const useAppStore = create<AppState>()((set, get) => {
           // is identical to the one the final commit installs below and
           // nothing the user sees now shifts when the items land.
           if (get().organizationId !== orgId) return;
-          const structureOnly = sanitizeData({ ...structure, workItems: {} }, orgId);
+          const structureOnly = sanitizeData({ ...withoutTreesThatLeft(structure, removalsBeforeFetch, orgId), workItems: {} }, orgId);
           const selection = storedSelection(orgId, structureOnly);
           set({
             backlogs: structureOnly.backlogs,
@@ -860,7 +869,12 @@ export const useAppStore = create<AppState>()((set, get) => {
       if (get().organizationId !== orgId) return;
       rankFlushPromise.catch(() => {});
       const rankRepairs: LoadRankRepair[] = [];
-      const cleanData = mergePendingWorkItems(sanitizeData(rawData, orgId, rankRepairs), orgId, pendingAtLoad, { backlogs: get().backlogs, backlogTrees: get().backlogTrees });
+      const cleanData = mergePendingWorkItems(
+        sanitizeData(withoutTreesThatLeft(rawData, removalsBeforeFetch, orgId), orgId, rankRepairs),
+        orgId,
+        pendingAtLoad,
+        { backlogs: get().backlogs, backlogTrees: get().backlogTrees },
+      );
       set({ loadingProgress: 80 });
 
       const hyperlinks = linksOfKept(allHyperlinks, cleanData.workItems);
@@ -2117,6 +2131,28 @@ export const useAppStore = create<AppState>()((set, get) => {
         ...(wasSelectedTree ? { selectedTreeId: null, selectedBacklogIds: [], selectedWorkItemIds: [] } : {}),
         redoStack: [],
       });
+    },
+
+    leaveTree: (treeId) => {
+      const orgId = get().organizationId;
+      if (!orgId) return;
+      // Kept off the page by any fetch already under way (treesThatLeft.ts).
+      markTreeLeft(treeId);
+      // Nothing is deleted: the tree is still its owner's. Into the undo
+      // copies too, so that an undo does not put it back.
+      setFromElsewhere(set, get, (state) => withoutTree(state, treeId, orgId) ?? state);
+      // A copy of the tree, where one was kept, comes with a fetch begun after
+      // the removal. One already under way read before it, and refreshes run
+      // one at a time, so the one the share's own change asks for would be let
+      // go while it runs: the fetch follows it instead.
+      const underWay =
+        appDataBackgroundRefreshInFlight?.orgId === orgId ? appDataBackgroundRefreshInFlight.promise
+          : appDataLoadInFlight?.orgId === orgId ? appDataLoadInFlight.promise
+            : undefined;
+      void Promise.resolve(underWay)
+        .catch(() => {})
+        .then(() => (get().organizationId === orgId ? get().loadFromSupabase() : undefined))
+        .catch(() => {});
     },
 
     renameBacklogTree: (treeId, name) => {

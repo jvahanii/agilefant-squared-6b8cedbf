@@ -138,9 +138,33 @@ slug; that organisation's members can then see and change the tree.
   `get_tree_shares()` lists the shares by name for the dialog.
 - **Anyone who may share a tree can share it into any organisation whose slug
   they know**; owners and admins see their own slug in Organization Settings.
-  The receiving organisation cannot remove a share itself:
-  `remove_tree_share_with_copy()` and the delete policy allow only the owning
-  side and superusers.
+  The receiving organisation is not asked, so it can remove the share itself.
+- **Owners and admins of either organisation can remove a share**, and
+  superusers; plain members of either cannot, and an owner or admin of one
+  receiving organisation cannot remove another's share. `can_remove_tree_share()`
+  is that rule, and `remove_tree_share()`, `remove_tree_share_with_copy()` and
+  the delete policy on `backlog_tree_shares` all ask it, so they cannot drift
+  apart (migration `20261220090000`). Until then only the owning side could,
+  and the receiving side's remove button failed with "Permission denied".
+  `20260402133720` had allowed the receiving side, but the function went back
+  to the owning side only that same day, and the policy later.
+- **Removing keeps a copy for the organisation that loses the tree, or not**,
+  and the dialog asks which. `remove_tree_share_with_copy()` gives it a tree of
+  its own with every list and item in the tree as they are, whichever
+  organisation made them — but not their deadlines, ratings, dates, links,
+  logged time or list settings. `remove_tree_share()` copies nothing: for a
+  share that was never wanted, or one made into the wrong organisation through
+  a mistyped slug, which until then always left that organisation a copy.
+- **What the leaving organisation added stays its rows.** The owning side no
+  longer sees those items, unless the two organisations still share another
+  tree. The leaving side keeps them, though in none of its trees unless they
+  were mirrored into one; with a copy it has them twice, as the copy's items
+  too. Nothing is deleted on either side.
+- **The tree leaves the receiving page at once** (`leaveTree`), and a fetch
+  begun before the removal does not put it back (`store/app/treesThatLeft.ts`).
+  That guard goes by the order of removals and fetches, not by time: the
+  deleted-container guard would also stop the tree's lists being saved for a
+  day, should it be shared again.
 
 ## Scrambled item names
 

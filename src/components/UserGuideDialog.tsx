@@ -546,7 +546,14 @@ function buildSections(): Section[] {
                 action: "Mirror work items",
                 how: "When drag-dropping across trees, choose Mirror to keep the item visible in both views.",
               },
-              { action: "Revoke access", how: "Return to the Share dialog and remove the organisation from the list." },
+              {
+                action: "Revoke access",
+                how: "Return to the Share dialog and remove the organisation from the list. Choose whether it keeps a copy of the tree's lists and items, or keeps nothing — for a share made by mistake.",
+              },
+              {
+                action: "Remove a tree shared with you",
+                how: "Owners and admins of the organisation a tree was shared with can remove it too: open the tree's Share dialog and remove your organisation. Keep a copy of its lists and items as your own, or remove it without one. The organisation that shared it keeps the tree.",
+              },
               {
                 action: "Publish a public link",
                 how: "Right-click a list and choose Public link… (on mobile, open its attributes sheet and tap Public link). For a whole tree, open the tree's Share dialog — the public link sits below organisation sharing. Anyone with the link can view it without signing in, and with nothing published yet, Enter creates the link. Public links are off unless an owner or admin turns on Public links in organisation settings; turning them off again stops every existing link working, without deleting any.",
