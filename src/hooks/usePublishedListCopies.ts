@@ -72,9 +72,15 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
       const starter = untouchedStarter();
       // A new account: nothing of its own yet, so it came for the ads.
       const fresh = noItems(useAppStore.getState().workItems);
+      // What follows the copy runs to the end even if this effect has re-run
+      // or the page has gone meanwhile. The request is taken, so nothing
+      // would do it again: a new account's loading state flips while a long
+      // list is copied, and on 2026-12-17 one was left with its empty starter
+      // and no applications tree. Every step acts on this organisation's own
+      // ids, so with another organisation on screen opening the list and
+      // removing the starter find nothing to act on.
       copyPublishedList(token, orgId)
         .then(async (res) => {
-          if (cancelled) return opened();
           // The note above a copied list (listPanel/CopiedListNote.tsx) asks again.
           useCopiedListsStore.getState().invalidate();
           let added = res.added;
@@ -119,7 +125,8 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
               : { title: "The list could not be copied", description: e.message, variant: "destructive" },
           );
         });
-    } else if (claimSync(orgId)) {
+    } else if (!useListCopyStore.getState().copying && claimSync(orgId)) {
+      // Not while a copy is being made: it fetches its own new items.
       fillCopies(orgId)
         .then(async (added) => {
           if (cancelled || added === 0) return;

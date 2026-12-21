@@ -238,6 +238,32 @@ describe("in the app", () => {
       expect(useAppStore.getState().undoStack).toBe(undoStack);
     });
 
+    it("finishes what follows the copy when the page's loading state flips meanwhile", async () => {
+      // 2026-12-17: a new account kept its starter and got no applications
+      // tree, since the effect's re-run cut off the copy it had started.
+      rememberListToCopy(TOKEN);
+      let answer!: (v: unknown) => void;
+      rpc.mockImplementation((name: string) =>
+        name === "copy_published_list" ? new Promise((r) => (answer = r)) : Promise.resolve({ data: 0, error: null }),
+      );
+      useAppStore.setState({ workItems: {}, ...starter, deleteBacklogTree, undoStack: [], selectBacklog: vi.fn() } as never);
+      reload.mockImplementation(async () => {
+        const s = useAppStore.getState();
+        useAppStore.setState({ backlogs: { ...s.backlogs, ...copied }, workItems: { ...s.workItems, c1: copiedItem } } as never);
+      });
+      const page = renderHook(({ loaded }) => usePublishedListCopies(ORG, loaded), { initialProps: { loaded: true } });
+      page.rerender({ loaded: false });
+      page.rerender({ loaded: true });
+      answer({ data: { treeId: "t", backlogId: "b", added: 1, existing: false }, error: null });
+
+      await waitFor(() => expect(toast).toHaveBeenCalled());
+      expect(addApplicationsTree).toHaveBeenCalledWith(ORG);
+      expect(deleteBacklogTree).toHaveBeenCalledWith(STARTER);
+      expect(useAppStore.getState().selectBacklog).toHaveBeenCalledWith("b", "t");
+      // The re-run left the new items to the copy rather than asking alongside it.
+      expect(rpc.mock.calls.filter(([n]) => n === "sync_published_list_copies")).toEqual([]);
+    });
+
     it("keeps the starter when the copy fails", async () => {
       await signUpAndCopy({}, { data: null, error: { message: "This list is no longer public" } });
       expect(deleteBacklogTree).not.toHaveBeenCalled();
