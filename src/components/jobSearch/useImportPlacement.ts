@@ -1,14 +1,15 @@
 /**
  * Where a job search's picked postings go: the one list they are imported
  * into, and the lists in other trees the rows switched on are mirrored to — a
- * first, and a second if the search has one. All are saved on the search, by
+ * first, and a second unless the search has chosen none. Each mirror has a
+ * default until the search chooses another. All are saved on the search, by
  * backlog id, as soon as they are chosen.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/store/appStore";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { findImportList, findMirrorTarget, findSecondMirrorTarget } from "@/lib/autoPlace";
+import { NO_SECOND_MIRROR, findImportList, findMirrorTarget, findSecondMirrorTarget } from "@/lib/autoPlace";
 import type { ImportMode, RunnableSearch } from "@/lib/gmailConnector";
 import type { Backlog, BacklogTree } from "@/types/models";
 
@@ -82,7 +83,8 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
   );
   /**
    * The second list the rows switched on for it are mirrored to, beside the
-   * first. Null when the search has none, or its list cannot be used.
+   * first: the list this search chose, or the default until it chooses one.
+   * Null when it has chosen none, or its list cannot be used.
    */
   const secondMirrorTarget = useMemo(
     () =>
@@ -99,8 +101,13 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
     [backlogs, backlogTrees, search.tree_id, mirrorTarget?.treeId],
   );
 
-  /** Choosing a list saves it on the search straight away; a failure puts it back. */
-  const choosePlaceInto = async (which: keyof PlaceInto, id: string | null) => {
+  /**
+   * Choosing a list saves it on the search straight away; a failure puts it
+   * back. Null for the second list is Nowhere, saved as such: left null, the
+   * search would be back at the default the next time it is opened.
+   */
+  const choosePlaceInto = async (which: keyof PlaceInto, chosen: string | null) => {
+    const id = which === "secondMirror" ? (chosen ?? NO_SECOND_MIRROR) : chosen;
     const before = placeInto;
     setPlaceInto({ ...before, [which]: id });
     // The list chosen here becomes the search's own list as well, so there is
@@ -152,7 +159,11 @@ function mirrorChoices(
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** The lists saved on the search, by backlog id: null where it has chosen none. */
+/**
+ * The lists saved on the search, by backlog id: null where it has chosen none,
+ * which for a mirror means its default. A second list chosen to be none is
+ * NO_SECOND_MIRROR.
+ */
 interface PlaceInto {
   list: string | null;
   mirror: string | null;

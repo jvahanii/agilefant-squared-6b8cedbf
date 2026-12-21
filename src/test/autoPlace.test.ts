@@ -5,6 +5,8 @@
 import { describe, it, expect } from "vitest";
 import {
   DEFAULT_MIRROR_BACKLOG_ID,
+  DEFAULT_SECOND_MIRROR_BACKLOG_ID,
+  NO_SECOND_MIRROR,
   countOpenAds,
   findImportList,
   findMirrorTarget,
@@ -131,26 +133,49 @@ describe("findSecondMirrorTarget", () => {
     potential: backlog("potential", "potentiaaliset", SHARED_TREE),
     inbox: backlog("inbox", "Inbox", TREE),
   };
+  /** The same lists with the default among them, in the tree given. */
+  const withDefault = (treeId = SHARED_TREE) => ({
+    ...backlogs,
+    [DEFAULT_SECOND_MIRROR_BACKLOG_ID]: backlog(DEFAULT_SECOND_MIRROR_BACKLOG_ID, "Renamed", treeId),
+  });
 
   it("uses the list the search chose, found by id — in a tree shared with the organisation too", () => {
     expect(findSecondMirrorTarget(backlogs, TREE, first, "potential")).toEqual({ backlogId: "potential", treeId: SHARED_TREE });
+    expect(findSecondMirrorTarget(withDefault(), TREE, first, "potential")).toEqual({
+      backlogId: "potential",
+      treeId: SHARED_TREE,
+    });
   });
 
-  it("has no default: nothing until the search chooses one", () => {
+  it("falls back to the default list until the search chooses one", () => {
+    const theDefault = { backlogId: DEFAULT_SECOND_MIRROR_BACKLOG_ID, treeId: SHARED_TREE };
+    expect(findSecondMirrorTarget(withDefault(), TREE, first, null)).toEqual(theDefault);
+    expect(findSecondMirrorTarget(withDefault(), TREE, first, undefined)).toEqual(theDefault);
+    expect(findSecondMirrorTarget(withDefault(), TREE, first, "")).toEqual(theDefault);
+  });
+
+  it("has none where the default is not in the organisation's data — a list of the same name does not count", () => {
     expect(findSecondMirrorTarget(backlogs, TREE, first, null)).toBeNull();
-    expect(findSecondMirrorTarget(backlogs, TREE, first, undefined)).toBeNull();
-    expect(findSecondMirrorTarget(backlogs, TREE, first, "")).toBeNull();
   });
 
-  it("gives nothing for a chosen list that has since been deleted", () => {
+  it("has none once the search has chosen Nowhere, though the default is there", () => {
+    // Saved on searches: another value would put those back on the default.
+    expect(NO_SECOND_MIRROR).toBe("none");
+    expect(findSecondMirrorTarget(withDefault(), TREE, first, NO_SECOND_MIRROR)).toBeNull();
+  });
+
+  it("gives nothing for a chosen list that has since been deleted — not the default either", () => {
     expect(findSecondMirrorTarget(backlogs, TREE, first, "gone")).toBeNull();
+    expect(findSecondMirrorTarget(withDefault(), TREE, first, "gone")).toBeNull();
   });
 
-  it("gives nothing for a list in the tree imported into, or in the first list's tree", () => {
+  it("gives nothing for a list in the tree imported into, or in the first list's tree — the default included", () => {
     // An item holds one list per tree: a second mirror there would take it
     // out of the list the import or the first mirror filed it in.
     expect(findSecondMirrorTarget(backlogs, TREE, first, "inbox")).toBeNull();
     expect(findSecondMirrorTarget(backlogs, TREE, first, "applied")).toBeNull();
+    expect(findSecondMirrorTarget(withDefault(TREE), TREE, first, null)).toBeNull();
+    expect(findSecondMirrorTarget(withDefault(NEXT_TREE), TREE, first, null)).toBeNull();
   });
 
   it("stands alone when there is no first list", () => {

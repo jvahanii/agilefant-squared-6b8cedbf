@@ -1650,7 +1650,7 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
       expect(moveWorkItemsToBacklog).toHaveBeenCalledWith(["metsa-item"], SHORTLIST, NEXT_TREE, "mirror", "tree-1");
     });
 
-    it("is none to begin with, offers only lists outside both trees, and saves a choice on the search", async () => {
+    it("is none where the default list is not in the data, offers only lists outside both trees, and saves a choice — Nowhere too", async () => {
       await openPicker(null, lists);
       const alsoTo = screen.getByRole("combobox", { name: "Also mirror to" });
       expect(alsoTo).toHaveValue("");
@@ -1672,9 +1672,43 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
         [...screen.getByRole("combobox", { name: "Mirror to" }).querySelectorAll("option")].map((o) => o.textContent),
       ).toEqual(["MWB uuden työn saaminen › Hae näitä seuraavaksi", "MWB uuden työn saaminen › Haettu"]);
 
+      // Nowhere is saved as a choice of its own: null would be the default again.
       fireEvent.change(alsoTo, { target: { value: "" } });
-      await waitFor(() => expect(updates).toContainEqual({ auto_place_second_mirror_backlog_id: null }));
+      await waitFor(() => expect(updates).toContainEqual({ auto_place_second_mirror_backlog_id: "none" }));
       expect(screen.queryByRole("switch", { name: /to potentiaaliset$/ })).not.toBeInTheDocument();
+    });
+
+    describe("where the organisation has the default list", () => {
+      /** "potentiaaliset": the list the second mirror starts at until the search chooses another. */
+      const POTENTIAL = "227ff1d1-36df-4f46-b97e-483ada92ccfb::bl-24045a9a";
+      const withDefault = {
+        [SHORTLIST]: backlog(SHORTLIST, "Hae näitä seuraavaksi", NEXT_TREE),
+        [POTENTIAL]: backlog(POTENTIAL, "potentiaaliset", SHARED_TREE),
+      };
+
+      it("starts there, with every row's switch for it off, and mirrors only the rows switched on", async () => {
+        await openPicker(null, withDefault);
+        expect(screen.getByRole("combobox", { name: "Also mirror to" })).toHaveValue(POTENTIAL);
+        for (const title of ["Metsä", "Alma"]) {
+          expect(screen.getByRole("switch", { name: `Mirror ${title} to potentiaaliset` })).toHaveAttribute(
+            "aria-checked",
+            "false",
+          );
+        }
+        fireEvent.click(screen.getByRole("switch", { name: "Mirror Alma to potentiaaliset" }));
+        await importAndAutoPlace();
+
+        expect(moveWorkItemsToBacklog).toHaveBeenCalledTimes(1);
+        expect(moveWorkItemsToBacklog).toHaveBeenCalledWith(["alma-item"], POTENTIAL, SHARED_TREE, "mirror", "tree-1");
+        // Nothing was chosen, so nothing was saved: the search stays on the default.
+        expect(updates.some((u) => "auto_place_second_mirror_backlog_id" in u)).toBe(false);
+      });
+
+      it("stays at Nowhere once the search has chosen it", async () => {
+        await openPicker(null, withDefault, "none");
+        await waitFor(() => expect(screen.getByRole("combobox", { name: "Also mirror to" })).toHaveValue(""));
+        expect(screen.queryByRole("switch", { name: /to potentiaaliset$/ })).not.toBeInTheDocument();
+      });
     });
 
     it("says on its row when a posting is already in the second list", async () => {

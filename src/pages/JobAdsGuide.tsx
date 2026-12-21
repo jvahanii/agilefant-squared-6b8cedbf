@@ -408,8 +408,9 @@ export default function JobAdsGuide() {
           should see too, a list in a tree another organization shares with yours, say. Each posting then has a
           second <Em>Mirror</Em> switch, for that list, and goes to whichever of the two lists it is switched on
           for — both, one or neither. The list can be in neither this tree nor the <Em>Mirror to</Em> list&apos;s
-          tree, since an item holds one list per tree. It starts as <Em>Nowhere</Em>, and is saved on the search
-          like the others.
+          tree, since an item holds one list per tree. It starts at the default list where your organization has
+          one, and at <Em>Nowhere</Em> where it has not; the switches for it start off, like the first. Whatever is
+          chosen — <Em>Nowhere</Em> included — is saved on the search like the others.
         </P>
         <SubHeading id="rating">Rating postings</SubHeading>
         <P>

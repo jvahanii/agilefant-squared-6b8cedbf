@@ -85,15 +85,30 @@ export function findMirrorTarget(
 export type ListInTree = { backlogId: string; treeId: string };
 
 /**
- * A second list the postings switched on for it are mirrored to, beside the
- * first: a list in a tree another organization shares with this one, say,
- * for the jobs that are someone else's to apply for too. Chosen per search,
- * and none until it is: unlike the first, it has no default.
+ * "potentiaaliset", in a tree another organization shares with this one. The
+ * second list a saved search mirrors into until it chooses another, or none.
  *
- * Null when none is chosen, when the chosen list is not in this organisation's
- * data, or when it sits in the tree imported into or in the first list's tree.
- * An item holds one list per tree, so a second mirror there would take the
- * item out of the list the first one filed it in.
+ * By id, like the shortlist: found by name, a rename would quietly stop it.
+ */
+export const DEFAULT_SECOND_MIRROR_BACKLOG_ID = "227ff1d1-36df-4f46-b97e-483ada92ccfb::bl-24045a9a";
+
+/**
+ * What a search saves when it is to have no second list. Null already means
+ * the default, as it does for the first list, so Nowhere needs a value of its
+ * own — or a search that chose it would be back at the default next time.
+ */
+export const NO_SECOND_MIRROR = "none";
+
+/**
+ * A second list the postings switched on for it are mirrored to, beside the
+ * first: a list in a tree another organization shares with this one, say, for
+ * the jobs that are someone else's to apply for too. The list the search chose,
+ * or the default until it chooses one; none once it has chosen Nowhere.
+ *
+ * Null when it has none, when the list is not in this organisation's data, or
+ * when it sits in the tree imported into or in the first list's tree. An item
+ * holds one list per tree, so a second mirror there would take the item out of
+ * the list the first one filed it in.
  */
 export function findSecondMirrorTarget(
   backlogs: Record<string, Backlog>,
@@ -101,7 +116,8 @@ export function findSecondMirrorTarget(
   first: ListInTree | null,
   chosenBacklogId: string | null | undefined,
 ): ListInTree | null {
-  const target = chosenBacklogId ? backlogs?.[chosenBacklogId] : undefined;
+  if (chosenBacklogId === NO_SECOND_MIRROR) return null;
+  const target = backlogs?.[chosenBacklogId || DEFAULT_SECOND_MIRROR_BACKLOG_ID];
   if (!target || target.treeId === importTreeId || target.treeId === first?.treeId) return null;
   return { backlogId: target.id, treeId: target.treeId };
 }

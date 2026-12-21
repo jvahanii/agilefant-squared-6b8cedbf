@@ -499,9 +499,10 @@ export function SavedSearchPicker({
           </label>
           {/* A second list, for postings that belong in a third tree as well —
               one another organization shares with this one, say. Each row has
-              a switch of its own for it. None until chosen; only lists outside
-              this tree and the first list's tree, since an item holds one list
-              per tree. Offered once there is a first list. */}
+              a switch of its own for it, off to begin with. Shows the default
+              until the search chooses another list or Nowhere; only lists
+              outside this tree and the first list's tree, since an item holds
+              one list per tree. Offered once there is a first list. */}
           {(mirrorTarget || secondMirrorTarget) && (
             <label className="flex min-w-0 items-center gap-1.5">
               and to
