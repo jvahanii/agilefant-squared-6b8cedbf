@@ -1,13 +1,13 @@
 -- Items in a shared tree: the partner organisation could neither load them in
 -- time nor save a change to them.
 --
--- On 2026-12-19 "Ella Vähäniitty" shared the tree "ellan duunit" with
+-- On 2026-12-19 another organisation shared one of its trees with
 -- "Agilefant", and twelve job ads of Agilefant's were moved into its lists.
--- In Ella's account the lists stayed empty, and "Failed to save ranking" came
--- up.
+-- In that organisation's account the lists stayed empty, and "Failed to save
+-- ranking" came up.
 --
 -- Loading. A load read every item of each partner organisation and kept those
--- in a shared tree: for Ella, all 7,580 of Agilefant's, each one passed
+-- in a shared tree: all 7,580 of Agilefant's, each one passed
 -- through the row policy's functions (has_accessible_tree_assignment and the
 -- rest) to find the twelve. That ran past the 8 s statement timeout, the
 -- error was dropped, and the shared items were simply not there.

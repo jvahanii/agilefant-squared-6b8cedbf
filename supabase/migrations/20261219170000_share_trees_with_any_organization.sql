@@ -6,7 +6,7 @@
 -- for everyone else the lookup came back empty and the dialog said "No
 -- organization with that slug" -- for every organisation they were not in.
 -- Sharing only ever worked for someone in both organisations, or a superuser.
--- On 2026-12-19 the owner of "Ella Vähäniitty" tried to share a tree with
+-- On 2026-12-19 the owner of another organisation tried to share a tree with
 -- "Agilefant", as "agilefant" and then "agilefant.org"; neither got as far as
 -- the insert.
 --

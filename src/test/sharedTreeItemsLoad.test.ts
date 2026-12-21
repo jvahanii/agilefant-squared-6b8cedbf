@@ -3,10 +3,10 @@
  * shared — come from shared_work_items(), with their ranks, which are kept
  * under the organisation that owns them.
  *
- * On 2026-12-19 a tree of "Ella Vähäniitty" was shared with "Agilefant" and
- * Agilefant's job ads were moved into it. Ella's lists stayed empty: the load
- * read all 7,580 of Agilefant's items to keep the twelve in her tree, and that
- * ran past the statement timeout.
+ * On 2026-12-19 another organisation shared a tree with "Agilefant", and
+ * Agilefant's job ads were moved into it. The sharing organisation's lists
+ * stayed empty: the load read all 7,580 of Agilefant's items to keep the
+ * twelve in its tree, and that ran past the statement timeout.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 

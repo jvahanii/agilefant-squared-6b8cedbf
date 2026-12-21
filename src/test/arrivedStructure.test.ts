@@ -162,7 +162,7 @@ describe("a refresh behind the page", () => {
   const withShared = (ids: Ids): Structure => {
     const own = ownStructure(ids);
     return {
-      backlogTrees: { ...own.backlogTrees, [ids.sharedTree]: tree(ids.sharedTree, [ids.sharedList], 0, "ellan duunit") },
+      backlogTrees: { ...own.backlogTrees, [ids.sharedTree]: tree(ids.sharedTree, [ids.sharedList], 0, "jobs to pass on") },
       backlogs: { ...own.backlogs, [ids.sharedList]: list(ids.sharedList, ids.sharedTree, null, 0) },
     };
   };
@@ -252,7 +252,7 @@ describe("a refresh behind the page", () => {
     fetch.releaseLists();
     await until(() => !!state().backlogTrees[ids.sharedTree], "the shared tree to be shown");
     expect(state().workItemsRefreshing).toBe(true);
-    expect(state().backlogTrees[ids.sharedTree].name).toBe("ellan duunit");
+    expect(state().backlogTrees[ids.sharedTree].name).toBe("jobs to pass on");
     expect(state().backlogTrees[ids.sharedTree].rootBacklogIds).toEqual([ids.sharedList]);
     expect(state().backlogs[ids.sharedList].treeId).toBe(ids.sharedTree);
     expect(state().workItems[ids.item].title).toBe("Own item");

@@ -1315,7 +1315,7 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
   const SHARED_TREE = "other-org::bt-shared";
   const TREE_NAMES = {
     [NEXT_TREE]: { id: NEXT_TREE, name: "MWB uuden työn saaminen" },
-    [SHARED_TREE]: { id: SHARED_TREE, name: "ellan duunit" },
+    [SHARED_TREE]: { id: SHARED_TREE, name: "jobs to pass on" },
   };
   const backlog = (id: string, name: string, treeId = "tree-1") => ({
     id, name, parentId: null, childrenIds: [], treeId, rank: 0,
@@ -1657,7 +1657,7 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
       // Not the lists of the tree imported into, nor those of the first list's tree.
       expect([...alsoTo.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
         "Nowhere",
-        "ellan duunit › potentiaaliset",
+        "jobs to pass on › potentiaaliset",
       ]);
       expect(screen.queryByRole("switch", { name: /to potentiaaliset$/ })).not.toBeInTheDocument();
 
