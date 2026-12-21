@@ -488,3 +488,71 @@ describe("the copy keeps deadlines, dates and logged time", () => {
     expect(sql).toContain("GRANT EXECUTE ON FUNCTION public.remove_tree_share_with_copy(uuid) TO authenticated, service_role;");
   });
 });
+
+describe("the copy keeps ratings and links", () => {
+  const read = (name: string) =>
+    readFileSync(join(process.cwd(), "supabase/migrations", name), "utf8")
+      .replace(/\r\n/g, "\n")
+      .replace(/--[^\n]*/g, "");
+  const copyFunction = (sql: string) => {
+    const start = sql.indexOf("FUNCTION public.remove_tree_share_with_copy(");
+    return sql.slice(start, sql.indexOf("$function$;", start));
+  };
+  const flat = (text: string) => text.replace(/\s+/g, " ");
+  const sql = read("20261221113000_tree_copy_keeps_ratings_and_links.sql");
+  const now = flat(copyFunction(sql));
+  const before = flat(copyFunction(read("20261221110000_tree_copy_keeps_dates_and_time.sql")));
+  const linkCopy =
+    "INSERT INTO work_item_hyperlinks (work_item_id, url, alt_text, rank, organization_id, created_at) " +
+    "SELECT wm.new_id, h.url, h.alt_text, h.rank, _org_id, h.created_at FROM work_item_hyperlinks h " +
+    "JOIN _wi_id_map wm ON wm.old_id = h.work_item_id;";
+
+  it("keeps each item's rating, and each list's ratings switch", () => {
+    expect(now).toContain("deadline, created_on, started_on, ended_on, rating FROM work_items");
+    expect(now).toContain("deadline, created_on, started_on, ended_on, rating) VALUES");
+    expect(now).toContain("_rec.ended_on, _rec.rating );");
+    expect(now).toContain("created_dates_enabled, start_end_dates_enabled, ratings_enabled FROM backlogs");
+    expect(now).toContain("created_dates_enabled, start_end_dates_enabled, ratings_enabled) VALUES");
+    expect(now).toContain("_rec.start_end_dates_enabled, _rec.ratings_enabled );");
+  });
+
+  it("copies every link of the copied items to the copy, a Jira issue's as a plain link", () => {
+    expect(now).toContain(linkCopy);
+    // Not the Jira marker: no Jira space syncs the copy.
+    expect(now).not.toMatch(/INSERT INTO work_item_hyperlinks \([^)]*jira_issue_link/);
+    expect(now.indexOf(linkCopy)).toBeGreaterThan(now.indexOf("INSERT INTO _wi_id_map"));
+  });
+
+  it("sends no message a row while it copies, and is heard again before the share goes", () => {
+    const on = now.indexOf("PERFORM set_config('agilefant.quiet', 'on', true);");
+    const off = now.indexOf("PERFORM set_config('agilefant.quiet', _was_quiet, true);");
+    expect(now).toContain("_was_quiet := coalesce(current_setting('agilefant.quiet', true), '');");
+    expect(on).toBeGreaterThan(now.indexOf("public.can_remove_tree_share(_tree_id, _org_id)"));
+    expect(on).toBeLessThan(now.indexOf("INSERT INTO backlog_trees"));
+    expect(off).toBeGreaterThan(now.indexOf(linkCopy));
+    // The moved time and the share's removal are sent: the removal has each side reload.
+    expect(off).toBeLessThan(now.indexOf("UPDATE time_entries te"));
+    expect(off).toBeLessThan(now.indexOf("DELETE FROM backlog_tree_shares"));
+  });
+
+  it("is the previous definition otherwise", () => {
+    const undone = [
+      ["_rec record; _was_quiet text; BEGIN", "_rec record; BEGIN"],
+      [" _was_quiet := coalesce(current_setting('agilefant.quiet', true), ''); PERFORM set_config('agilefant.quiet', 'on', true);", ""],
+      ["start_end_dates_enabled, ratings_enabled FROM", "start_end_dates_enabled FROM"],
+      ["start_end_dates_enabled, ratings_enabled)", "start_end_dates_enabled)"],
+      ["_rec.start_end_dates_enabled, _rec.ratings_enabled );", "_rec.start_end_dates_enabled );"],
+      ["ended_on, rating FROM", "ended_on FROM"],
+      ["ended_on, rating)", "ended_on)"],
+      ["_rec.ended_on, _rec.rating );", "_rec.ended_on );"],
+      [` ${linkCopy} PERFORM set_config('agilefant.quiet', _was_quiet, true);`, ""],
+    ].reduce((text, [added, was]) => text.replace(added, was), now);
+    expect(undone).toBe(before);
+  });
+
+  it("is for signed-in callers only", () => {
+    expect(sql).not.toMatch(/TO anon/);
+    expect(sql).toContain("REVOKE ALL ON FUNCTION public.remove_tree_share_with_copy(uuid) FROM PUBLIC, anon;");
+    expect(sql).toContain("GRANT EXECUTE ON FUNCTION public.remove_tree_share_with_copy(uuid) TO authenticated, service_role;");
+  });
+});

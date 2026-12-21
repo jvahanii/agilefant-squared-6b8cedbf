@@ -151,9 +151,13 @@ slug; that organisation's members can then see and change the tree.
 - **Removing keeps a copy for the organisation that loses the tree, or not**,
   and the dialog asks which. `remove_tree_share_with_copy()` gives it a tree of
   its own with every list and item in the tree as they are, whichever
-  organisation made them: their deadlines and created, start and end dates
-  too, and each list's two date switches (migration `20261221110000`). Not
-  their ratings, links, or the lists' other settings. `remove_tree_share()`
+  organisation made them: their deadlines, created, start and end dates and
+  ratings too, and each list's date and ratings switches (migrations
+  `20261221110000`, `20261221113000`). Every link on those items comes too,
+  whoever added it, since the leaving side could read them all; a Jira
+  issue's link becomes a plain one, as no Jira space syncs the copy. Not the
+  lists' other settings. The copy sends no realtime message a row; the
+  share's removal, sent after it, has each side reload. `remove_tree_share()`
   copies nothing: for a share that was never wanted, or one made into the
   wrong organisation through a mistyped slug, which until then always left
   that organisation a copy.
