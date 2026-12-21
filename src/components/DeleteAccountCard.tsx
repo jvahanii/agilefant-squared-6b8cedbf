@@ -25,11 +25,19 @@ import {
 /** What the person types to confirm. */
 export const CONFIRM_WORD = "delete";
 
+/** Enough rounds of empty_my_account() for 100 000 items. */
+const MAX_EMPTYING_ROUNDS = 400;
+
 /**
  * Deleting your own account (the right to erasure). The database does the
  * deciding and the deleting in one go, delete_my_account(): it refuses, with a
  * reason to show, when an organisation would be left without an owner. Then
  * the sign-in goes at Clerk, and this browser forgets what it had cached.
+ *
+ * The items go first, a batch per call of empty_my_account(), which refuses
+ * for the same reasons: in one statement an account holding a copied job list
+ * of 1845 items outran the database's 8-second limit (2026-12-21, migration
+ * 20261221115000).
  */
 export function DeleteAccountCard() {
   const { signOut } = useAuth();
@@ -40,7 +48,13 @@ export function DeleteAccountCard() {
 
   const deleteAccount = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("delete_my_account");
+    let error: { message: string } | null = null;
+    for (let round = 0; round < MAX_EMPTYING_ROUNDS; round++) {
+      const res = await supabase.rpc("empty_my_account" as never);
+      error = res.error;
+      if (error || !((res.data as unknown as number) > 0)) break;
+    }
+    if (!error) error = (await supabase.rpc("delete_my_account")).error;
     if (error) {
       toast({ title: "Your account was not deleted", description: error.message, variant: "destructive" });
       setBusy(false);
