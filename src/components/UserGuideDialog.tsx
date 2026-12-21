@@ -552,7 +552,7 @@ function buildSections(): Section[] {
               },
               {
                 action: "Remove a tree shared with you",
-                how: "Owners and admins of the organisation a tree was shared with can remove it too: open the tree's Share dialog and remove your organisation. Keep a copy of its lists and items as your own, or remove it without one. The organisation that shared it keeps the tree.",
+                how: "Owners and admins of the organisation a tree was shared with can remove it too: open the tree's Share dialog and remove your organisation. Keep a copy of its lists and items as your own, with their deadlines and dates and the time your organisation logged on them, or remove it without one. The organisation that shared it keeps the tree.",
               },
               {
                 action: "Publish a public link",

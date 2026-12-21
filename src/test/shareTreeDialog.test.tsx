@@ -413,3 +413,78 @@ describe("the removal migration", () => {
     }
   });
 });
+
+describe("the copy keeps deadlines, dates and logged time", () => {
+  // Line endings as git checks them out here, comments out.
+  const read = (name: string) =>
+    readFileSync(join(process.cwd(), "supabase/migrations", name), "utf8")
+      .replace(/\r\n/g, "\n")
+      .replace(/--[^\n]*/g, "");
+  const copyFunction = (sql: string) => {
+    const start = sql.indexOf("FUNCTION public.remove_tree_share_with_copy(");
+    return sql.slice(start, sql.indexOf("$function$;", start));
+  };
+  const sql = read("20261221110000_tree_copy_keeps_dates_and_time.sql");
+  const now = copyFunction(sql);
+  const before = copyFunction(read("20261220090000_remove_shared_trees_from_either_side.sql"));
+  const flat = (text: string) => text.replace(/\s+/g, " ");
+
+  it("keeps each item's deadline and its created, start and end dates", () => {
+    expect(flat(now)).toContain("respawn_last_triggered_at, deadline, created_on, started_on, ended_on FROM work_items");
+    expect(flat(now)).toContain(
+      "respawn_last_triggered_at, deadline, created_on, started_on, ended_on) VALUES",
+    );
+    expect(flat(now)).toContain("_rec.respawn_last_triggered_at, _rec.deadline, _rec.created_on, _rec.started_on, _rec.ended_on );");
+  });
+
+  it("keeps each list's date switches, so the dates show where they showed", () => {
+    expect(flat(now)).toContain("SELECT id, name, parent_id, rank, created_dates_enabled, start_end_dates_enabled FROM backlogs");
+    expect(flat(now)).toContain(
+      "INSERT INTO backlogs (id, name, tree_id, parent_id, rank, organization_id, created_dates_enabled, start_end_dates_enabled)",
+    );
+    expect(flat(now)).toContain("_org_id, _rec.created_dates_enabled, _rec.start_end_dates_enabled );");
+  });
+
+  it("moves the leaving organisation's own time to the copy, and copies nobody's", () => {
+    const move = flat(now).match(/UPDATE time_entries te .*? END;/)?.[0] ?? "";
+    expect(move).toContain("SET work_item_id = COALESCE((SELECT wm.new_id FROM _wi_id_map wm WHERE wm.old_id = te.work_item_id), te.work_item_id)");
+    expect(move).toContain("backlog_id = COALESCE((SELECT bm.new_id FROM _backlog_id_map bm WHERE bm.old_id = te.backlog_id), te.backlog_id)");
+    expect(move).toContain("tree_id = CASE WHEN te.tree_id = _tree_id THEN _new_tree_id ELSE te.tree_id END");
+    // Its own entries only: others' are readable by their own members alone.
+    expect(move).toContain("WHERE te.organization_id = _org_id");
+    expect(now).not.toContain("INSERT INTO time_entries");
+    // Before the share goes, after the items are copied and mapped.
+    expect(now.indexOf("UPDATE time_entries te")).toBeGreaterThan(now.indexOf("INSERT INTO _wi_id_map"));
+    expect(now.indexOf("UPDATE time_entries te")).toBeLessThan(now.indexOf("DELETE FROM backlog_tree_shares"));
+  });
+
+  it("leaves time on an item that another tree the organisation keeps still shows", () => {
+    const move = flat(now).match(/UPDATE time_entries te .*? END;/)?.[0] ?? "";
+    expect(move).toContain("FROM work_items w, jsonb_object_keys(w.backlog_assignments) k WHERE w.id = te.work_item_id AND k <> _tree_id");
+    expect(move).toContain("EXISTS (SELECT 1 FROM backlog_trees bt WHERE bt.id = k AND bt.organization_id = _org_id)");
+    expect(move).toContain("EXISTS (SELECT 1 FROM backlog_tree_shares s WHERE s.tree_id = k AND s.organization_id = _org_id)");
+    // Time on a list or on the tree itself, with no item, moves with them.
+    expect(move).toContain("ELSE te.backlog_id IN (SELECT old_id FROM _backlog_id_map) OR te.tree_id = _tree_id");
+  });
+
+  it("is the previous definition otherwise", () => {
+    const undone = [
+      ["SELECT id, name, parent_id, rank, created_dates_enabled, start_end_dates_enabled FROM", "SELECT id, name, parent_id, rank FROM"],
+      ["organization_id, created_dates_enabled, start_end_dates_enabled)", "organization_id)"],
+      ["_org_id, _rec.created_dates_enabled, _rec.start_end_dates_enabled );", "_org_id );"],
+      ["respawn_last_triggered_at, deadline, created_on, started_on, ended_on FROM", "respawn_last_triggered_at FROM"],
+      ["respawn_last_triggered_at, deadline, created_on, started_on, ended_on)", "respawn_last_triggered_at)"],
+      ["_rec.respawn_last_triggered_at, _rec.deadline, _rec.created_on, _rec.started_on, _rec.ended_on );", "_rec.respawn_last_triggered_at );"],
+    ].reduce((text, [added, was]) => text.replace(added, was), flat(now)).replace(/ UPDATE time_entries te .*? END; /, " ");
+    expect(undone).toBe(flat(before));
+    // Asked first, and locked, as before.
+    expect(now.indexOf("public.can_remove_tree_share(_tree_id, _org_id)")).toBeLessThan(now.indexOf("INSERT INTO backlog_trees"));
+    expect(now).toMatch(/WHERE id = _share_id\s+FOR UPDATE/);
+  });
+
+  it("is for signed-in callers only", () => {
+    expect(sql).not.toMatch(/TO anon/);
+    expect(sql).toContain("REVOKE ALL ON FUNCTION public.remove_tree_share_with_copy(uuid) FROM PUBLIC, anon;");
+    expect(sql).toContain("GRANT EXECUTE ON FUNCTION public.remove_tree_share_with_copy(uuid) TO authenticated, service_role;");
+  });
+});

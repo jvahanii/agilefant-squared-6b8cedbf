@@ -151,10 +151,19 @@ slug; that organisation's members can then see and change the tree.
 - **Removing keeps a copy for the organisation that loses the tree, or not**,
   and the dialog asks which. `remove_tree_share_with_copy()` gives it a tree of
   its own with every list and item in the tree as they are, whichever
-  organisation made them — but not their deadlines, ratings, dates, links,
-  logged time or list settings. `remove_tree_share()` copies nothing: for a
-  share that was never wanted, or one made into the wrong organisation through
-  a mistyped slug, which until then always left that organisation a copy.
+  organisation made them: their deadlines and created, start and end dates
+  too, and each list's two date switches (migration `20261221110000`). Not
+  their ratings, links, or the lists' other settings. `remove_tree_share()`
+  copies nothing: for a share that was never wanted, or one made into the
+  wrong organisation through a mistyped slug, which until then always left
+  that organisation a copy.
+- **With a copy, the leaving organisation's logged time goes with it.** Its own
+  time entries on the tree's items, lists and the tree itself are moved to the
+  copy, not copied, so nothing is counted twice; time on an item that another
+  of its trees still shows stays on that item. Nobody else's time is copied:
+  only an organisation's own members can read its time entries, so the leaving
+  side never saw them. Without a copy its time stays where it was, on items it
+  no longer sees.
 - **What the leaving organisation added stays its rows.** The owning side no
   longer sees those items, unless the two organisations still share another
   tree. The leaving side keeps them, though in none of its trees unless they
