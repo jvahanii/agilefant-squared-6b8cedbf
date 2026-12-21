@@ -178,6 +178,30 @@ slug; that organisation's members can then see and change the tree.
   That guard goes by the order of removals and fetches, not by time: the
   deleted-container guard would also stop the tree's lists being saved for a
   day, should it be shared again.
+- **A tree shared into an organisation is not its to delete.** On such a tree
+  the header's delete button says "Remove from" the organisation: owners and
+  admins get the Share dialog with the removal already asked, plain members are
+  told whose the tree is and who can remove it, and the store's
+  `deleteBacklogTree` refuses it whoever asks (`store/app/treeOwner.ts`, by the
+  tree row's organisation, else its id's prefix). Until 2026-12-21 the button
+  deleted as on the organisation's own trees, for every role: the delete policy
+  on `backlogs` admits any organisation a tree is shared with, so the owner's
+  lists went, and the owner's items were deleted or left in no tree, with no
+  copy to undo it from. The tree row stayed, empty — its delete policy admits
+  only the owner's members.
+- **Items deleted in a shared tree go through `bulk_delete_work_items()`**,
+  which deletes, item by item, what the `work_items` delete policy allows the
+  caller (its organisation's own items, and items in a tree it can reach),
+  keeps a copy of each in `deleted_work_items`, and leaves the rest. Until
+  migration `20261221120000` it refused any batch holding another
+  organisation's item, which a delete in a shared tree may hold on either side,
+  and the app then deleted the rows directly: what the policy allowed went,
+  with no copy, so undo could not bring back links, financials or scrambled
+  names. The app no longer deletes directly when the function fails; it says
+  so. `restore_deleted_work_items()` restores, item by item, its organisation's
+  own items and what the caller deleted itself from a tree it can still reach.
+  Whether members of a receiving organisation should delete the owner's items
+  at all is the policy's question; this left it as it was.
 
 ## Scrambled item names
 

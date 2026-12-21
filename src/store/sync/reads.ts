@@ -275,7 +275,11 @@ export async function loadFromSupabase(
 
   const backlogTrees: Record<string, BacklogTree> = {};
   for (const row of cleanTreeRows) {
-    backlogTrees[row.id] = { id: row.id, name: row.name, rootBacklogIds: [], rank: row.rank, pointsEnabled: (row as { points_enabled?: boolean | null }).points_enabled ?? null };
+    backlogTrees[row.id] = {
+      id: row.id, name: row.name, rootBacklogIds: [], rank: row.rank,
+      pointsEnabled: (row as { points_enabled?: boolean | null }).points_enabled ?? null,
+      organizationId: row.organization_id ?? undefined,
+    };
   }
 
   // Auto-cleanup malformed (double-prefixed) backlog IDs

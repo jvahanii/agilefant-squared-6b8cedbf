@@ -97,7 +97,17 @@ export async function deleteWorkItemBacklogRanks(
  * any such save still waiting is skipped.
  *
  * bulk_delete_work_items keeps a copy of each item and its child rows, which
- * restoreWorkItems puts back when the delete is undone.
+ * restoreWorkItems puts back when the delete is undone. It deletes what the
+ * work_items delete policy lets the caller delete — the organisation's own
+ * items, and items in a tree shared with it — and leaves the rest
+ * (migration 20261221120000).
+ *
+ * When it failed, this used to delete the rows directly instead. Until that
+ * migration the function refused any batch holding another organisation's
+ * item, which every delete in a shared tree may hold, on either side: the
+ * direct delete then did what the policy allowed, and kept no copy, so undo
+ * could not bring back the items' links, financials or scrambled names. It
+ * also made the function's own check a formality.
  */
 export async function deleteWorkItems(ids: string[]) {
   if (ids.length === 0) return;
@@ -114,12 +124,17 @@ export async function deleteWorkItems(ids: string[]) {
       });
       // Route through bulk_delete_work_items RPC which sets burnups.skip_history=on
       // to suppress per-row history snapshots for cascade deletes.
-      const { error } = await supabase.rpc('bulk_delete_work_items', { _ids: [...allIds] });
+      const { error } = await withStallRetry(() =>
+        withSessionRetry(() => withDeadlockRetry(() => supabase.rpc('bulk_delete_work_items', { _ids: [...allIds] }))),
+      );
       if (error) {
         console.error('deleteWorkItems (rpc):', error);
-        // Fallback in case RPC is unavailable
-        const { error: fallbackErr } = await supabase.from('work_items').delete().in('id', [...allIds]);
-        if (fallbackErr) console.error('deleteWorkItems (fallback):', fallbackErr);
+        toast({
+          title: 'Failed to delete',
+          description: error.message || 'The items could not be deleted. Please check your connection and try again.',
+          variant: 'destructive',
+        });
+        return;
       }
       notifyPersistDebug('workitem', ids.length === 1 ? `Deleted` : `Deleted ${ids.length} items`);
     } finally {

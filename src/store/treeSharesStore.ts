@@ -12,6 +12,8 @@ import { create } from "zustand";
 export interface TreeShare {
   orgId: string;
   orgName: string;
+  /** The organisation that owns the tree, listed for a tree shared with this one. */
+  isOwner?: boolean;
 }
 
 interface TreeSharesState {
@@ -38,8 +40,8 @@ async function read(orgId: string, treeIds: readonly string[]): Promise<Record<s
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const all = await (supabase as any).rpc("get_trees_sharing_info", { _tree_ids: treeIds, _exclude_org_id: orgId });
   if (!all.error && Array.isArray(all.data)) {
-    for (const row of all.data as Array<{ tree_id: string; org_id: string; org_name: string }>) {
-      (result[row.tree_id] ??= []).push({ orgId: row.org_id, orgName: row.org_name });
+    for (const row of all.data as Array<{ tree_id: string; org_id: string; org_name: string; is_owner?: boolean }>) {
+      (result[row.tree_id] ??= []).push({ orgId: row.org_id, orgName: row.org_name, isOwner: row.is_owner ?? undefined });
     }
     return result;
   }

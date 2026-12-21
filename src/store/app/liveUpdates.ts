@@ -492,6 +492,7 @@ export function liveUpdateActions(set: SetState, get: GetState): LiveUpdateActio
           rank: row.rank as number,
           rootBacklogIds: state.backlogTrees[id]?.rootBacklogIds ?? [],
           pointsEnabled: (row as { points_enabled?: boolean | null }).points_enabled ?? null,
+          organizationId: (row.organization_id as string | null | undefined) ?? state.backlogTrees[id]?.organizationId,
         };
 
         return { backlogTrees: { ...state.backlogTrees, [id]: newTree } };

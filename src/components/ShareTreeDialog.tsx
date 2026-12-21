@@ -74,6 +74,7 @@ export function ShareTreeDialog({
   onOpenChange,
   activeOrgId,
   canRemoveShares,
+  askToRemove = false,
 }: {
   treeId: string;
   treeName: string;
@@ -83,6 +84,12 @@ export function ShareTreeDialog({
   activeOrgId: string | null;
   /** Owners and admins, and superusers not simulating a role. The database asks again. */
   canRemoveShares: boolean;
+  /**
+   * Opened from the delete button of a tree another organisation shared with
+   * this one: the question of removing it from here is asked at once. Deleting
+   * it is up to the organisation that owns it (store/app/treeOwner.ts).
+   */
+  askToRemove?: boolean;
 }) {
   const [shares, setShares] = useState<Share[]>([]);
   const publicLinksEnabled = usePublicLinksEnabled();
@@ -96,17 +103,18 @@ export function ShareTreeDialog({
   // shows a person only the organisations they belong to: sharing with any
   // other said "No organization with that slug", and a share's name came
   // back "Unknown".
-  const loadShares = async () => {
+  const loadShares = async (askAboutIncoming = false) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any).rpc('get_tree_shares', { _tree_id: treeId });
     if (error) { console.error(error); return; }
-    setShares(
-      ((data ?? []) as ShareRow[]).map((s) => ({ id: s.share_id, organization_id: s.org_id, org_name: s.org_name })),
-    );
+    const rows = ((data ?? []) as ShareRow[]).map((s) => ({ id: s.share_id, organization_id: s.org_id, org_name: s.org_name }));
+    setShares(rows);
+    const incoming = rows.find((s) => s.organization_id === activeOrgId);
+    if (askAboutIncoming && canRemoveShares && incoming) setConfirming(incoming.id);
   };
 
   useEffect(() => {
-    if (open) loadShares();
+    if (open) loadShares(askToRemove);
   }, [open, treeId]);
 
   const handleAdd = async (e: React.FormEvent) => {

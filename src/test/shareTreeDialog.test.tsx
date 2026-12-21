@@ -47,7 +47,7 @@ function answers(map: Record<string, (args: Record<string, unknown>) => unknown>
 const onOpenChange = vi.fn();
 
 /** The dialog as the owning organisation's page shows it, unless said otherwise. */
-function openDialog({ activeOrgId = PARTNER, canRemoveShares = true } = {}) {
+function openDialog({ activeOrgId = PARTNER, canRemoveShares = true, askToRemove = false } = {}) {
   render(
     <ShareTreeDialog
       treeId={TREE}
@@ -56,6 +56,7 @@ function openDialog({ activeOrgId = PARTNER, canRemoveShares = true } = {}) {
       onOpenChange={onOpenChange}
       activeOrgId={activeOrgId}
       canRemoveShares={canRemoveShares}
+      askToRemove={askToRemove}
     />,
   );
 }
@@ -214,6 +215,46 @@ describe("removing a share", () => {
       openDialog({ activeOrgId: AGILEFANT, canRemoveShares: false });
       expect(await screen.findByText("Agilefant")).toBeTruthy();
       expect(screen.queryByRole("button", { name: /Remove|Stop sharing/ })).toBeNull();
+    });
+
+    /**
+     * The tree header's delete button opens the dialog this way on a tree
+     * shared with the page's organisation (2026-12-21): deleting it from there
+     * deleted the owner's lists and items. See sharedInTreeDelete.test.tsx.
+     */
+    describe("opened from the tree's delete button", () => {
+      it("asks at once whether to remove it from here", async () => {
+        sharedWithAgilefant();
+        openDialog({ activeOrgId: AGILEFANT, askToRemove: true });
+        expect(await screen.findByText('Remove "jobs to pass on" from Agilefant?')).toBeTruthy();
+        // The question is open: the row's own remove button is not shown meanwhile.
+        expect(screen.queryByRole("button", { name: "Remove from Agilefant" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Remove without a copy" }));
+
+        await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+        expect(removals()).toEqual([["remove_tree_share", { _share_id: "s1" }]]);
+        expect(leaveTree).toHaveBeenCalledWith(TREE);
+      });
+
+      it("lets the question be put away, leaving the share as it is", async () => {
+        sharedWithAgilefant();
+        openDialog({ activeOrgId: AGILEFANT, askToRemove: true });
+        fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+
+        expect(screen.queryByText('Remove "jobs to pass on" from Agilefant?')).toBeNull();
+        expect(screen.getByRole("button", { name: "Remove from Agilefant" })).toBeTruthy();
+        expect(removals()).toEqual([]);
+        expect(leaveTree).not.toHaveBeenCalled();
+      });
+
+      it("asks nothing of a plain member", async () => {
+        sharedWithAgilefant();
+        openDialog({ activeOrgId: AGILEFANT, canRemoveShares: false, askToRemove: true });
+        expect(await screen.findByText("Agilefant")).toBeTruthy();
+        expect(screen.queryByText(/Remove "jobs to pass on"/)).toBeNull();
+        expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+      });
     });
 
     it("passes on the database's refusal, and keeps the tree", async () => {

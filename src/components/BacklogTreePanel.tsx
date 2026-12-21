@@ -1,4 +1,5 @@
 import { useAppStore } from "@/store/appStore";
+import { isSharedInTree } from "@/store/app/treeOwner";
 import { useTreeSharesStore } from "@/store/treeSharesStore";
 import { ChevronRight, ChevronDown, ChevronUp, Plus, Trash2, GripVertical, Share2, Users, Clock, Tag, TrendingUp, Globe, Lock } from "lucide-react";
 import { useBurnupDialogStore } from "@/store/burnupDialogStore";
@@ -851,6 +852,7 @@ function DraggableTreeHeader({
   tree,
   onAddBacklog,
   onDeleteTree,
+  deleteTitle,
   onShareTree,
   onEditStatuses,
   canEditStatuses,
@@ -860,6 +862,8 @@ function DraggableTreeHeader({
   tree: { id: string; name: string; rank: number; rootBacklogIds: string[] };
   onAddBacklog: () => void;
   onDeleteTree: () => void;
+  /** What the delete button does: deletes the tree, or, on a tree shared with this organisation, removes it from here. */
+  deleteTitle: string;
   onShareTree: () => void;
   onEditStatuses: () => void;
   canEditStatuses: boolean;
@@ -1022,6 +1026,8 @@ function DraggableTreeHeader({
           <button
             className="w-6 h-6 flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
             onClick={(e) => { e.stopPropagation(); onDeleteTree(); }}
+            title={deleteTitle}
+            aria-label={deleteTitle}
           ><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all hidden md:flex">
@@ -1076,7 +1082,8 @@ function DraggableTreeHeader({
               e.stopPropagation();
               onDeleteTree();
             }}
-            title="Delete tree"
+            title={deleteTitle}
+            aria-label={deleteTitle}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -1118,9 +1125,12 @@ export function BacklogTreePanel({ mobileCollapsed, onToggleMobileCollapse }: Ba
   // activeOrgId / savingsIncomeVisible are declared below alongside other org-scoped selectors.
   const [addingToTree, setAddingToTree] = useState<string | null>(null);
   const [isAddingTree, setIsAddingTree] = useState(false);
-  const [sharingTree, setSharingTree] = useState<{ id: string; name: string } | null>(null);
+  // askToRemove: opened from the delete button of a tree shared with this organisation.
+  const [sharingTree, setSharingTree] = useState<{ id: string; name: string; askToRemove?: boolean } | null>(null);
   const [editingStatusesTree, setEditingStatusesTree] = useState<{ id: string; name: string } | null>(null);
   const [pendingDeleteTree, setPendingDeleteTree] = useState<{ id: string; name: string } | null>(null);
+  // A plain member's delete of a tree shared with this organisation: why not.
+  const [refusedTree, setRefusedTree] = useState<{ name: string; owner: string | null } | null>(null);
 
   const sortedTrees = useMemo(
     () => Object.values(backlogTrees).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)),
@@ -1181,6 +1191,24 @@ export function BacklogTreePanel({ mobileCollapsed, onToggleMobileCollapse }: Ba
   const effectiveSuperuser = isSuperuser && !roleOverride;
   const canManage = activeOrgRole === "owner" || activeOrgRole === "admin" || effectiveSuperuser;
   const canEditStatuses = customStatusesEnabled && canManage;
+  const activeOrgName = useOrgStore(
+    (s) => s.memberships.find((m) => m.organization_id === s.activeOrgId)?.organization_name ?? null,
+  );
+  const thisOrg = activeOrgName ?? "this organization";
+
+  // A tree another organisation shared with this one is not this one's to
+  // delete (store/app/treeOwner.ts): deleting it from here deleted the owner's
+  // lists and items. Owners and admins remove it from here instead, through
+  // the Share dialog; plain members are told who can.
+  const requestTreeDelete = (tree: { id: string; name: string; organizationId?: string }) => {
+    if (!isSharedInTree(tree, activeOrgId)) {
+      setPendingDeleteTree({ id: tree.id, name: tree.name });
+    } else if (canManage) {
+      setSharingTree({ id: tree.id, name: tree.name, askToRemove: true });
+    } else {
+      setRefusedTree({ name: tree.name, owner: treeShares[tree.id]?.find((s) => s.isOwner)?.orgName ?? null });
+    }
+  };
 
   // A tree is scrambled only when scramble is enabled AND it has no shares with any org.
   const isTreeScrambled = (treeId: string) =>
@@ -1231,7 +1259,8 @@ export function BacklogTreePanel({ mobileCollapsed, onToggleMobileCollapse }: Ba
                 <DraggableTreeHeader
                   tree={tree}
                   onAddBacklog={() => setAddingToTree(tree.id)}
-                  onDeleteTree={() => setPendingDeleteTree({ id: tree.id, name: tree.name })}
+                  onDeleteTree={() => requestTreeDelete(tree)}
+                  deleteTitle={isSharedInTree(tree, activeOrgId) ? `Remove from ${thisOrg}` : "Delete tree"}
                   onShareTree={() => setSharingTree({ id: tree.id, name: tree.name })}
                   onEditStatuses={() => setEditingStatusesTree({ id: tree.id, name: tree.name })}
                   canEditStatuses={canEditStatuses}
@@ -1293,8 +1322,24 @@ export function BacklogTreePanel({ mobileCollapsed, onToggleMobileCollapse }: Ba
           }}
           activeOrgId={activeOrgId}
           canRemoveShares={canManage}
+          askToRemove={sharingTree.askToRemove}
         />
       )}
+
+      <AlertDialog open={!!refusedTree} onOpenChange={(open) => { if (!open) setRefusedTree(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Can't delete "{refusedTree?.name}"</AlertDialogTitle>
+            <AlertDialogDescription>
+              It belongs to {refusedTree?.owner ?? "another organization"}, which shared it with {thisOrg}: deleting it
+              is up to them. An owner or admin of {thisOrg} can remove it from {thisOrg}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
 
       <AlertDialog open={!!pendingDeleteTree} onOpenChange={(open) => { if (!open) setPendingDeleteTree(null); }}>

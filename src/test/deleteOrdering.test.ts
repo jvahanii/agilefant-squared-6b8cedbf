@@ -48,7 +48,8 @@ vi.mock("@/integrations/supabase/pagination", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   paginateSelect: async (run: any) => run(0, 999),
 }));
-vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn() }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-toast", () => ({ toast }));
 vi.mock("@/lib/persistDebug", () => ({ notifyPersistDebug: vi.fn() }));
 
 import { deleteWorkItems, restoreWorkItems, upsertWorkItems } from "@/store/supabaseSync";
@@ -70,7 +71,57 @@ beforeEach(() => {
   releaseUpsert = null;
   holdNextUpsert = false;
   rpcResults = {};
+  toast.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+/**
+ * 2026-12-21: when bulk_delete_work_items failed, the rows were deleted
+ * directly instead. It refused any batch holding another organisation's item,
+ * which a delete in a shared tree may hold on either side, so every such delete
+ * went the direct way — keeping no copy to undo it from, and doing whatever the
+ * delete policy allowed whatever the function had said. Since 20261221120000
+ * the function deletes what the policy allows and keeps a copy of each.
+ */
+describe("a delete the database does not carry out", () => {
+  it("is not done directly instead, and says so", async () => {
+    rpcResults.bulk_delete_work_items = {
+      data: null,
+      error: { code: "42501", message: "Permission denied: sign in first" },
+    };
+    await deleteWorkItems([`${ORG}::wi-1`]);
+
+    expect(log.some((l) => l.startsWith("rpc bulk_delete_work_items"))).toBe(true);
+    expect(log.filter((l) => l.startsWith("direct delete"))).toEqual([]);
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Failed to delete", variant: "destructive" }));
+    // A save of the item still waiting does not put it back meanwhile.
+    expect(isRecentlyDeletedWorkItem(`${ORG}::wi-1`)).toBe(true);
+  });
+
+  it("is tried again when the database was only too busy", async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      rpcResults = new Proxy({}, {
+        get: (_target, name) => {
+          if (name !== "bulk_delete_work_items") return undefined;
+          calls += 1;
+          return calls === 1
+            ? { data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } }
+            : { data: 1, error: null };
+        },
+      });
+      const done = deleteWorkItems([`${ORG}::wi-busy`]);
+      await vi.runAllTimersAsync();
+      await done;
+
+      expect(log.filter((l) => l.startsWith("rpc bulk_delete_work_items"))).toHaveLength(2);
+      expect(log.filter((l) => l.startsWith("direct delete"))).toEqual([]);
+      expect(toast).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("a delete behind queued saves", () => {

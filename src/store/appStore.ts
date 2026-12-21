@@ -49,6 +49,7 @@ import { liveUpdateActions } from "./app/liveUpdates";
 import { setFromElsewhere } from "./app/rebaseUndo";
 import { withArrivedStructure } from "./app/arrivedStructure";
 import { leftSince, markTreeLeft, removalsSoFar, withoutTree, withoutTreesThatLeft } from "./app/treesThatLeft";
+import { isSharedInTree } from "./app/treeOwner";
 import { orderingActions } from "./app/ordering";
 import { movingActions } from "./app/moving";
 import {
@@ -2079,7 +2080,7 @@ export const useAppStore = create<AppState>()((set, get) => {
         if (t.rank > maxRank) maxRank = t.rank;
       });
       const rank = maxRank + 1;
-      const newTree: BacklogTree = { id, name, rootBacklogIds: [], rank };
+      const newTree: BacklogTree = { id, name, rootBacklogIds: [], rank, organizationId: orgId };
       upsertBacklogTree(newTree, orgId);
       // Pinned statuses are seeded automatically on new root backlogs by a DB trigger.
       internalLog({ action: "Add", entityType: "backlog_tree", entityId: id, entityName: name });
@@ -2092,6 +2093,12 @@ export const useAppStore = create<AppState>()((set, get) => {
 
     deleteBacklogTree: (treeId) => {
       const state = get();
+      // Another organisation's tree, shared with this one, is not this page's
+      // to delete (treeOwner.ts): it leaves by its share being removed.
+      if (isSharedInTree(state.backlogTrees[treeId] ?? { id: treeId }, state.organizationId)) {
+        console.warn("deleteBacklogTree: the tree belongs to another organization; remove its share instead", treeId);
+        return;
+      }
       const blIdsToDelete = Object.values(state.backlogs)
         .filter((bl) => bl.treeId === treeId)
         .map((bl) => bl.id);

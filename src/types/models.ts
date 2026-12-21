@@ -97,6 +97,13 @@ export interface BacklogTree {
    *  - `true`: reserved for future symmetry (currently equivalent to inherit)
    */
   pointsEnabled?: boolean | null;
+  /**
+   * The organisation that owns the tree, as its row says. Another
+   * organisation's tree, shared with the page's, is not the page's to delete
+   * (store/app/treeOwner.ts). Absent on a page started from a copy kept before
+   * trees carried it; the id's prefix says the same.
+   */
+  organizationId?: string;
 }
 
 export interface Hyperlink {
