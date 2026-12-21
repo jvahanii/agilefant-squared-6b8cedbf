@@ -8,6 +8,7 @@ import { acceptPendingInvite, pendingInvite } from '@/lib/invites';
 import { supabase } from '@/integrations/supabase/client';
 import { PLANS, type PlanKey } from '@/hooks/useSubscription';
 import { toast } from '@/hooks/use-toast';
+import { hasListToCopy } from '@/lib/listCopy';
 
 function slugify(value: string): string {
   return value
@@ -75,7 +76,10 @@ export default function Onboarding() {
 
       for (const attempt of attempts) {
         try {
-          const orgId = await createOrganization(attempt.name, attempt.slug, currentUser.id);
+          // Signed up to copy a public list: no starter, which showed as
+          // My work › Now / Later until the copy replaced it (2026-12-21).
+          // The copy puts it in if it fails (hooks/usePublishedListCopies.ts).
+          const orgId = await createOrganization(attempt.name, attempt.slug, currentUser.id, !hasListToCopy());
           await loadMemberships(currentUser.id);
 
           const pendingPlan = localStorage.getItem('pendingPlan') as PlanKey | null;

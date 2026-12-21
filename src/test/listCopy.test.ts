@@ -9,8 +9,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const rpc = vi.fn();
+// Rows the organisation has, by table, as the database counts them.
+const rowsInDb: Record<string, number> = {};
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { rpc: (...args: unknown[]) => rpc(...args) },
+  supabase: {
+    rpc: (...args: unknown[]) => rpc(...args),
+    from: (table: string) => ({ select: () => ({ eq: async () => ({ count: rowsInDb[table] ?? 0, error: null }) }) }),
+  },
+}));
+const resetOrgData = vi.fn(async () => {});
+vi.mock("@/store/supabaseSync", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  resetOrgData: (...args: unknown[]) => resetOrgData(...(args as [])),
 }));
 const toast = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
@@ -33,6 +43,8 @@ beforeEach(() => {
   rpc.mockReset();
   toast.mockReset();
   addApplicationsTree.mockClear();
+  resetOrgData.mockClear();
+  for (const k of Object.keys(rowsInDb)) delete rowsInDb[k];
 });
 
 describe("the request to copy", () => {
@@ -193,6 +205,38 @@ describe("in the app", () => {
     renderHook(() => usePublishedListCopies(ORG, true));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast.mock.calls[0][0]).toMatchObject({ title: "The list is in your account" });
+    quiet.mockRestore();
+  });
+
+  it("gives an account made without a starter its starter when the copy is refused, and nothing else", async () => {
+    rememberListToCopy(TOKEN);
+    rpc.mockResolvedValue({ data: null, error: { message: "This list is no longer public" } });
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(resetOrgData).toHaveBeenCalledWith(ORG, starterContent));
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+
+    // An account with anything in it is never cleared to make room for it.
+    for (const has of [{ backlog_trees: 1 }, { work_items: 1 }]) {
+      resetOrgData.mockClear();
+      Object.assign(rowsInDb, { backlog_trees: 0, work_items: 0 }, has);
+      toast.mockReset();
+      rememberListToCopy(TOKEN);
+      renderHook(() => usePublishedListCopies(ORG, true));
+      await waitFor(() => expect(toast).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 20));
+      expect(resetOrgData).not.toHaveBeenCalled();
+    }
+  });
+
+  it("does not put a starter in when the copy was made but a later step failed", async () => {
+    rememberListToCopy(TOKEN);
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: { treeId: "t", backlogId: "b", added: 1, existing: false }, error: null });
+    reload.mockRejectedValueOnce(new Error("offline"));
+    renderHook(() => usePublishedListCopies(ORG, true));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(resetOrgData).not.toHaveBeenCalled();
     quiet.mockRestore();
   });
 

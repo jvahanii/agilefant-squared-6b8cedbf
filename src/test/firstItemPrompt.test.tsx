@@ -109,7 +109,12 @@ describe("the starter content", () => {
 
   it("is what a new organisation is given", async () => {
     const source = await import("@/store/orgStore?raw").then((m) => m.default as string);
-    expect(source).toContain("resetOrgData(orgId, structuredClone(starterContent))");
+    expect(source).toContain("if (withStarter) await resetOrgData(orgId, structuredClone(starterContent))");
+  });
+
+  it("is left out of an account made to copy a public list, which shows only the copy", async () => {
+    const source = await import("@/pages/Onboarding?raw").then((m) => m.default as string);
+    expect(source).toContain("createOrganization(attempt.name, attempt.slug, currentUser.id, !hasListToCopy())");
   });
 });
 

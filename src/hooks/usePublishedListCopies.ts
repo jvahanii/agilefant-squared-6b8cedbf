@@ -7,6 +7,9 @@ import { useListSortStore } from "@/store/listSortStore";
 import { starterShape } from "@/components/listPanel/startPresets";
 import { noItems } from "@/components/listPanel/useOrgIsEmpty";
 import { addApplicationsTree } from "@/lib/jobApplicationsTree";
+import { starterContent } from "@/store/starterContent";
+import { resetOrgData } from "@/store/supabaseSync";
+import { supabase } from "@/integrations/supabase/client";
 
 /**
  * The starter tree of an account that has nothing else (startPresets.ts):
@@ -31,6 +34,25 @@ function dropStarter(treeId: string) {
   const undoStack = state.undoStack;
   state.deleteBacklogTree(treeId);
   useAppStore.setState({ undoStack });
+}
+
+/**
+ * An account made to copy a list starts without the starter (Onboarding.tsx).
+ * When the copy is refused it would have nothing at all, so it gets the
+ * starter then, as every other account does. Asked of the database, not the
+ * store, since resetOrgData clears the organisation before it writes: only
+ * one with no trees and no items is given it.
+ */
+async function starterIfBare(orgId: string) {
+  const count = async (table: "backlog_trees" | "work_items") => {
+    const { count: n, error } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("organization_id", orgId);
+    if (error) throw new Error(error.message);
+    return n ?? 0;
+  };
+  const [trees, items] = await Promise.all([count("backlog_trees"), count("work_items")]);
+  if (trees > 0 || items > 0) return;
+  await resetOrgData(orgId, structuredClone(starterContent));
+  await useAppStore.getState().loadFromSupabase();
 }
 
 /** Opens a list once the reload has brought it in, then does what follows. */
@@ -79,8 +101,10 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
       // and no applications tree. Every step acts on this organisation's own
       // ids, so with another organisation on screen opening the list and
       // removing the starter find nothing to act on.
+      let copied = false;
       copyPublishedList(token, orgId)
         .then(async (res) => {
+          copied = true;
           // The note above a copied list (listPanel/CopiedListNote.tsx) asks again.
           useCopiedListsStore.getState().invalidate();
           let added = res.added;
@@ -119,6 +143,7 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
         })
         .catch((e: Error) => {
           opened();
+          if (!copied) void starterIfBare(orgId).catch((err: Error) => console.error("starterIfBare:", err.message));
           toast(
             e.message === ALREADY_HERE
               ? { title: ALREADY_HERE, description: "Its ads are here already: there is nothing to copy." }
