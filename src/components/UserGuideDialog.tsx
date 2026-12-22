@@ -832,6 +832,10 @@ function buildSections(): Section[] {
                 how: "The sort button beside Search results orders them by best match, by status (in the order of the item's list's statuses), by deadline, soonest first, or by created date, newest or oldest first; deadline and created date where your organization uses them. Sorted by created date, each result shows its date. The choice stays for every search in this browser, and the label and team filter results take it too (by name when nothing else is chosen).",
               },
               {
+                action: "Show only leaf items",
+                how: "The leaf button beside Search results leaves only the items that have no child items, and hides lists found by name. It works on the label and team filter results too, and stays on until you click it again or reload the page.",
+              },
+              {
                 action: "Edit several results at once",
                 how: "Tick results with the box at the start of each, Ctrl-click (⌘-click on a Mac) to pick one more and Shift-click to pick a run, or choose Select all above the results. Edit selected…, or right-clicking a picked result, opens the item menu for all of them: status, deadline, labels, teams, snooze, duplicate, delete, and moving and reparenting while they are all in one tree. Status offers only the statuses all their lists have. The label and team filter results work the same way.",
               },

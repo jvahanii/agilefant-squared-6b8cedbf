@@ -20,6 +20,7 @@ import { useBacklogStatusesStore, getEffectiveStatusesForTree } from "@/store/ba
 import { pickedResultItemIdsRef } from "@/store/navigationRefs";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useWorkItemTotalMinutes } from "@/lib/timeTotals";
+import { useLeavesOnlyStore } from "@/lib/leavesOnly";
 import { nothingFound, type ItemMatch } from "@/lib/itemSearch";
 import { IconizedTitle, MarkedTitle } from "@/components/IconizedTitle";
 import type { WorkItem } from "@/types/models";
@@ -461,6 +462,21 @@ function SearchResultItem({
   );
 }
 
+/** With nothing found while only leaf items are shown: that may be why. */
+function LeavesOnlyNote() {
+  const on = useLeavesOnlyStore((s) => s.on);
+  const toggle = useLeavesOnlyStore((s) => s.toggle);
+  if (!on) return null;
+  return (
+    <span className="text-xs">
+      Only leaf items are shown.{" "}
+      <button type="button" className="underline hover:text-foreground" onClick={toggle}>
+        Show all
+      </button>
+    </span>
+  );
+}
+
 /** The search's results, best first, fifty at a time; one may be chosen with the arrow keys. */
 export function SearchResultsList({
   search,
@@ -555,8 +571,9 @@ export function SearchResultsList({
           )}
         </div>
       ) : results ? (
-        <div className="flex items-center justify-center h-32 text-sm text-muted-foreground px-4 text-center">
+        <div className="flex flex-col items-center justify-center gap-1 h-32 text-sm text-muted-foreground px-4 text-center">
           {nothingFound(search.parsed, search.deferredQuery)}
+          <LeavesOnlyNote />
         </div>
       ) : null}
     </div>
@@ -600,8 +617,9 @@ export function FilterResultsList({
           ))}
         </div>
       ) : (
-        <div className="flex items-center justify-center h-32 text-sm text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-1 h-32 text-sm text-muted-foreground px-4 text-center">
           No items match the selected filter{filters.labelIds.size + filters.teamIds.size !== 1 ? "s" : ""}
+          <LeavesOnlyNote />
         </div>
       )}
     </div>

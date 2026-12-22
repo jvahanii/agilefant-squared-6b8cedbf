@@ -11,6 +11,7 @@ import { useTeamStore } from "@/store/teamStore";
 import { placesOf, type ItemPlace } from "./itemPlaces";
 import { useBacklogStatusesStore } from "@/store/backlogStatusesStore";
 import { effectiveSearchSort, sortSearchResults, statusPositionInList, useSearchSortStore } from "@/lib/searchSort";
+import { isLeafResult, useLeavesOnlyStore } from "@/lib/leavesOnly";
 import { useDeadlinesEnabled } from "@/lib/workItemDeadline";
 import { useCreatedDatesEnabled } from "@/lib/workItemCreated";
 
@@ -31,6 +32,7 @@ export function useListFilters(selectedBacklogId: string | null) {
   const statusesByBacklog = useBacklogStatusesStore((s) => s.statusesByBacklog);
   // The search results' order, by name where they go by best match.
   const sortMode = effectiveSearchSort(useSearchSortStore((s) => s.mode), useDeadlinesEnabled(), useCreatedDatesEnabled());
+  const leavesOnly = useLeavesOnlyStore((s) => s.on);
   const [labelIds, setLabelIds] = useState<Set<string>>(new Set());
   const [teamIds, setTeamIds] = useState<Set<string>>(new Set());
 
@@ -92,12 +94,13 @@ export function useListFilters(selectedBacklogId: string | null) {
         const wi = workItems[itemId];
         return wi ? placesOf(wi, workItems, backlogs, backlogTrees) : [];
       })
+      .filter((place) => !leavesOnly || isLeafResult(workItems, place))
       .sort((a, b) => a.item.title.localeCompare(b.item.title) || a.treeName.localeCompare(b.treeName))
       .map((place) => ({ ...place, kind: "workitem" as const }));
     return sortSearchResults(byName, sortMode, statusPositionInList).map(({ kind: _kind, ...place }) => place);
     // statusesByBacklog: statusPositionInList() reads the store it comes from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matching, workItems, backlogTrees, backlogs, sortMode, statusesByBacklog]);
+  }, [matching, workItems, backlogTrees, backlogs, sortMode, statusesByBacklog, leavesOnly]);
 
   const byLabel = labelIds.size > 0;
   const byTeam = teamIds.size > 0;

@@ -8,7 +8,7 @@
  * While searching or filtering, ResultsHeader stands in its place.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownAZ, Ban, BellOff, ChartGantt, ClipboardPaste, Clock, LayoutGrid, List as ListIcon, Lock, Plus, X } from "lucide-react";
+import { ArrowDownAZ, Ban, BellOff, ChartGantt, ClipboardPaste, Clock, LayoutGrid, Leaf, List as ListIcon, Lock, Plus, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,6 +39,7 @@ import { backlogPoints } from "@/lib/backlogPoints";
 import { computeBacklogTotalMinutes } from "@/lib/timeUtils";
 import { listSortLabel, listSortModes, type ListSortMode } from "@/lib/listSort";
 import { effectiveSearchSort, searchSortLabel, searchSortModes, useSearchSortStore, type SearchSortMode } from "@/lib/searchSort";
+import { useLeavesOnlyStore } from "@/lib/leavesOnly";
 import { useRatingsEnabled } from "@/lib/ratingsVisibility";
 import { useDeadlinesEnabled } from "@/lib/workItemDeadline";
 import { useCreatedDatesEnabled } from "@/lib/workItemCreated";
@@ -164,9 +165,39 @@ export function ResultsHeader({
           {count} item{count !== 1 ? "s" : ""} found
         </p>
       </div>
-      {/* Nothing to order with fewer than two. */}
-      {sortable && count > 1 && <SearchSortMenu firstOrder={firstOrder} />}
+      <div className="flex items-center gap-1 shrink-0">
+        {/* Stays with nothing found, so it can be switched off again. */}
+        <LeavesOnlyToggle />
+        {/* Nothing to order with fewer than two. */}
+        {sortable && count > 1 && <SearchSortMenu firstOrder={firstOrder} />}
+      </div>
     </div>
+  );
+}
+
+/** Only the results with no items under them (lib/leavesOnly.ts), on and off. */
+function LeavesOnlyToggle() {
+  const on = useLeavesOnlyStore((s) => s.on);
+  const toggle = useLeavesOnlyStore((s) => s.toggle);
+  return (
+    <button
+      type="button"
+      className={`h-7 flex items-center justify-center gap-1 rounded-md transition-colors ${
+        on
+          ? "px-2 border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
+          : "w-7 text-muted-foreground hover:text-foreground hover:bg-accent"
+      }`}
+      onClick={(e) => {
+        e.stopPropagation();
+        toggle();
+      }}
+      aria-pressed={on}
+      aria-label="Leaf items only"
+      title={on ? "Showing only leaf items (no child items). Click to show all" : "Show only leaf items (no child items)"}
+    >
+      <Leaf className="w-4 h-4" />
+      {on && <span className="hidden sm:inline text-xs font-medium">Leaf items only</span>}
+    </button>
   );
 }
 
