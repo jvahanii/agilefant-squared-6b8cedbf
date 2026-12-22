@@ -127,7 +127,7 @@ describe("the first-item prompt", () => {
     expect(screen.getByText("My work › Now")).toBeTruthy();
     expect(screen.queryByText("Select a list to view work items")).toBeNull();
     // Nothing to filter yet, and on a phone it pushed the box down.
-    expect(screen.queryByPlaceholderText(/Filter items/)).toBeNull();
+    expect(screen.queryByPlaceholderText(/Search items/)).toBeNull();
   });
 
   it("adds the item to the first list and opens that list", () => {
@@ -143,7 +143,7 @@ describe("the first-item prompt", () => {
     expect(items[0].backlogAssignments[TREE]).toBe(NOW);
     expect(state.selectedBacklogIds).toEqual([NOW]);
     expect(screen.queryByRole("heading", { name: "Add your first item" })).toBeNull();
-    expect(screen.getByPlaceholderText(/Filter items/)).toBeTruthy();
+    expect(screen.getByPlaceholderText(/Search items/)).toBeTruthy();
   });
 
   it("does nothing with an empty title", () => {

@@ -106,18 +106,20 @@ export function FilterBar({
 
   return (
     <div
-      className="px-1 pt-1 pb-0.5 border-b shrink-0"
+      className="px-1.5 py-1.5 border-b shrink-0"
       onClick={(e) => e.stopPropagation()}
       onMouseEnter={() => !isMobile && setIsHovered(true)}
       onMouseLeave={() => !isMobile && setIsHovered(false)}
     >
       <div className="relative">
-        <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 pointer-events-none" />
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary pointer-events-none" />
         <input
           ref={inputRef}
           type="text"
-          className="w-full h-7 pl-7 pr-6 text-xs bg-muted/50 rounded-md border border-transparent focus:border-primary/40 focus:bg-background outline-none transition-colors placeholder:text-muted-foreground/50"
-          placeholder="Filter items... (/)"
+          // A white field with a clear edge: it was a borderless grey strip,
+          // and people did not see there was a search at all.
+          className="w-full h-9 pl-9 pr-9 text-sm bg-card rounded-md border border-muted-foreground/70 shadow-sm hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/25 outline-none transition-colors placeholder:text-muted-foreground"
+          placeholder="Search items in all lists…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
@@ -167,13 +169,21 @@ export function FilterBar({
             <p className="px-2 pt-1 text-[10px] text-muted-foreground">Tab completes the first. Commands combine with words.</p>
           </div>
         )}
+        {!query && !filters.active && !isFocused && (
+          <kbd
+            className="absolute right-2 top-1/2 -translate-y-1/2 hidden md:block rounded border bg-muted px-1.5 font-mono text-xs text-muted-foreground pointer-events-none"
+            aria-hidden="true"
+          >
+            /
+          </kbd>
+        )}
         {(query || filters.active) && (
           <button
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
             onClick={clearAll}
             title="Clear all filters"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>

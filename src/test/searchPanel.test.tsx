@@ -88,7 +88,7 @@ function renderPanel() {
       <WorkItemTreePanel />
     </TooltipProvider>,
   );
-  return screen.getByPlaceholderText(/Filter items/);
+  return screen.getByPlaceholderText(/Search items/);
 }
 
 /** The titles of the results, in order. */

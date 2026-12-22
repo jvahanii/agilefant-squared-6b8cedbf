@@ -805,7 +805,7 @@ function buildSections(): Section[] {
       content: (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            The <strong className="text-foreground">search bar</strong> at the top of the left panel finds work
+            The <strong className="text-foreground">search bar</strong> above the list finds work
             items and lists across all trees in your organisation. Results are shown in the right panel with full
             context so you can navigate directly to any item.
           </p>
@@ -813,7 +813,7 @@ function buildSections(): Section[] {
             {[
               {
                 action: "Open search",
-                how: 'Click inside the search bar at the top of the left panel, or press "/" from anywhere (when no text input is focused) to jump to it.',
+                how: 'Click inside the search bar above the list, or press "/" from anywhere (when no text input is focused) to jump to it.',
               },
               {
                 action: "Find items",

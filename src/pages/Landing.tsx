@@ -337,7 +337,7 @@ function ProductPicture() {
           ))}
         </div>
         <div className="min-w-0">
-          <div className="border-b px-3 py-1.5 text-muted-foreground">Filter items… (/)</div>
+          <div className="border-b px-3 py-1.5 text-muted-foreground">Search items in all lists…</div>
           <div className="flex items-end justify-between gap-3 px-3 pb-2 pt-2.5">
             <div>
               <p className="text-base font-semibold leading-tight">Release 4.2</p>
