@@ -773,7 +773,7 @@ export const SHORTCUTS: Shortcut[] = [
     // Handled by WorkItemTreePanel, which owns the search box.
     id: "search",
     group: "Other",
-    rows: [{ keys: ["/"], description: "Focus search bar" }],
+    rows: [{ keys: ["/"], description: "Search, and list the filters" }],
   },
   {
     id: "help",

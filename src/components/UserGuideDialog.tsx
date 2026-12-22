@@ -813,7 +813,7 @@ function buildSections(): Section[] {
             {[
               {
                 action: "Open search",
-                how: 'Click inside the search bar above the list, or press "/" from anywhere (when no text input is focused) to jump to it.',
+                how: 'Click inside the search bar above the list, or press "/" from anywhere (when no text input is focused) to jump to it and see the filters you can use.',
               },
               {
                 action: "Find items",
@@ -845,7 +845,7 @@ function buildSections(): Section[] {
               },
               {
                 action: "Commands",
-                how: 'Type "/" for the list of commands; Tab completes the first. "/due today", "/due this week", "/overdue", "/open", "/done", "/label name", "/team name", "/rated 4+" (or "/rated 4" for exactly 4), "/status name" (the start of the status name the item’s list uses: "/status in progress", "/status blocked") and "/scrambled". Commands combine with each other and with words: "/open /label urgent api". Put a label or team name with spaces in quotes: /label "very urgent".',
+                how: 'Press or type "/" for the list of commands, which filter the items; Tab completes the first. "/due today", "/due this week", "/overdue", "/open", "/done", "/label name", "/team name", "/rated 4+" (or "/rated 4" for exactly 4), "/status name" (the start of the status name the item’s list uses: "/status in progress", "/status blocked") and "/scrambled". Commands combine with each other and with words: "/open /label urgent api". Put a label or team name with spaces in quotes: /label "very urgent".',
               },
               {
                 action: "Find what is scrambled",

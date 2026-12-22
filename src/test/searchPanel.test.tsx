@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SEARCH_COMMANDS } from "@/lib/itemSearch";
 
 vi.mock("@/integrations/supabase/client", () => {
   const builder: Record<string, unknown> = {};
@@ -147,6 +148,26 @@ describe("the search box", () => {
     });
     expect(useAppStore.getState().searchQuery).toBe("");
     expect(useAppStore.getState().selectedWorkItemIds).toEqual(["b"]);
+  });
+
+  it("lists every command on one press of /, until something is typed", async () => {
+    seed([item("a", "Beta")]);
+    const input = renderPanel();
+    fireEvent.keyDown(window, { key: "/" });
+    expect(document.activeElement).toBe(input);
+    const list = () => screen.queryByRole("listbox", { name: "Search commands" });
+    expect(within(list()!).getAllByRole("option")).toHaveLength(SEARCH_COMMANDS.length);
+
+    await type(input, "beta");
+    expect(list()).toBeNull();
+    await type(input, "");
+    expect(list()).toBeNull();
+
+    act(() => input.blur());
+    fireEvent.keyDown(window, { key: "/" });
+    fireEvent.click(within(list()!).getByText("/open"));
+    expect(useAppStore.getState().searchQuery).toBe("/open");
+    expect(list()).toBeNull();
   });
 
   it("offers the commands while one is typed, and Tab completes the first", async () => {
