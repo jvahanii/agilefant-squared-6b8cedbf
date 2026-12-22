@@ -14,7 +14,7 @@ vi.mock("@/store/supabaseSync", async (importOriginal) => ({
   upsertWorkItems: vi.fn(),
 }));
 
-import { compareDeadlines, formatDeadline, isDeadlinePassed, wellFormedDeadline } from "@/lib/deadlineFormat";
+import { compareDeadlines, dateLocale, formatDeadline, isDeadlinePassed, wellFormedDeadline } from "@/lib/deadlineFormat";
 import { listSortModes, sortTopLevel } from "@/lib/listSort";
 import { countOpenAds } from "@/lib/autoPlace";
 import { useAppStore } from "@/store/appStore";
@@ -68,6 +68,31 @@ describe("how a deadline reads", () => {
   it("shows day and month this year, and the year only when it is another", () => {
     expect(formatDeadline("2026-09-30", NOW, "fi-FI")).toBe("30.9.");
     expect(formatDeadline("2027-01-15", NOW, "fi-FI")).toBe("15.1.2027");
+  });
+
+  it("follows the browser's preferred languages, the one from the reader's own country first", () => {
+    // English menus with Finnish further down the list, in Finland.
+    expect(dateLocale(["en-US", "fi-FI", "fi", "en"], "Europe/Helsinki")).toBe("fi-FI");
+    expect(dateLocale(["en-US", "fi"], "Europe/Helsinki")).toBe("fi");
+    expect(dateLocale(["en-US", "en-GB"], "Europe/London")).toBe("en-GB");
+    // The same languages elsewhere, and languages of other countries only.
+    expect(dateLocale(["en-US", "fi-FI"], "America/New_York")).toBe("en-US");
+    expect(dateLocale(["en-GB", "en"], "Europe/Helsinki")).toBe("en-GB");
+    // Nothing to go by: Intl's own default. A malformed one is passed over.
+    expect(dateLocale([], "Europe/Helsinki")).toBeUndefined();
+    expect(dateLocale(["not a language", "fi-FI"], "Europe/Helsinki")).toBe("fi-FI");
+  });
+
+  it("uses them when a list asks for a date without naming a language", async () => {
+    vi.resetModules();
+    vi.stubGlobal("navigator", { languages: ["de-DE"] });
+    try {
+      const fresh = await import("@/lib/deadlineFormat");
+      expect(fresh.formatDeadline("2026-12-31", NOW)).toBe("31.12.");
+      expect(fresh.formatDeadline("2027-01-11", NOW)).toBe("11.1.2027");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("counts the day itself as still open", () => {

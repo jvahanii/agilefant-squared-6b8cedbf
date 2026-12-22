@@ -13,11 +13,46 @@ function asDate(iso: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** The time zones of a language's country: "fi" and "fi-FI" both mean Finland. */
+function zonesOf(language: string): string[] {
+  try {
+    const { region } = new Intl.Locale(language).maximize();
+    const country = new Intl.Locale("und", { region }) as Intl.Locale & { getTimeZones?: () => string[]; timeZones?: string[] };
+    return country.getTimeZones?.() ?? country.timeZones ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Whose date format to use, from the browser's preferred languages: the first
+ * whose country keeps the browser's time zone, else the first of them all.
+ *
+ * Intl's own default is no guide: in Chrome it is the language of the menus,
+ * so with English menus dates came as 12/31 whatever languages were preferred
+ * (2026-12-22). Nor is the first preferred language alone, since Chrome puts
+ * its menu language there: "en-US, fi-FI" in Helsinki means a reader in
+ * Finland. Region settings of the system are not shown to web pages.
+ */
+export function dateLocale(languages: readonly string[], timeZone: string): string | undefined {
+  return languages.find((language) => zonesOf(language).includes(timeZone)) ?? languages[0];
+}
+
+/** This reader's, worked out once: every row with a date asks for it. */
+let readerLocale: { value: string | undefined } | null = null;
+function readersDateLocale(): string | undefined {
+  if (!readerLocale) {
+    const languages = typeof navigator === "undefined" ? [] : (navigator.languages ?? []);
+    readerLocale = { value: dateLocale(languages, Intl.DateTimeFormat().resolvedOptions().timeZone) };
+  }
+  return readerLocale.value;
+}
+
 /**
  * A deadline as a row shows it: day and month in the reader's own format
  * ("30.9." in Finland), with the year only when it is not this one.
  */
-export function formatDeadline(iso: string, now: Date = new Date(), locale?: string): string {
+export function formatDeadline(iso: string, now: Date = new Date(), locale: string | undefined = readersDateLocale()): string {
   const d = asDate(iso);
   if (!d) return iso;
   const sameYear = d.getFullYear() === now.getFullYear();
