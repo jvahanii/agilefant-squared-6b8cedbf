@@ -79,7 +79,8 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 68rem; margin: 0 auto; padding-block: 3.5rem 4rem; display: grid; gap: 4.5rem; }
+/* minmax(0, …): without it the strip of section links widens the whole page on narrow screens */
+.wrap { max-width: 68rem; margin: 0 auto; padding-block: 3.5rem 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4.5rem; }
 
 a { color: var(--link); text-decoration-color: var(--fant); text-decoration-thickness: 0.18em; text-underline-offset: 0.18em; }
 a:hover { background: var(--fant); color: var(--fant-ink); text-decoration-color: var(--fant-ink); }
@@ -364,6 +365,22 @@ h2 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; }
 .od-photo figcaption { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
 @media (max-width: 860px) { .od-top { grid-template-columns: minmax(0, 1fr); } }
 
+/* Career: one row per employer (when, where, what), then education and certifications side by side */
+.career { display: grid; gap: 1.5rem; }
+.jobs { list-style: none; margin: 0; padding: 0.5rem 2rem; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+.jobs > li { display: grid; grid-template-columns: 6.5rem minmax(0, 4fr) minmax(0, 8fr); gap: 0.6rem 2rem; align-items: baseline; padding: 1.5rem 0; }
+.jobs > li + li { border-top: 1px solid var(--line); }
+.jobs .dates { font-size: var(--step--1); }
+.jobs h3 { font-size: var(--step-1); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.jrole { margin: 0.3rem 0 0; font-size: 0.92rem; line-height: 1.45; color: var(--muted); }
+.creds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; }
+.creds > div { display: grid; gap: 0.7rem; align-content: start; }
+@media (max-width: 860px) {
+  .jobs { padding: 0.25rem 1.25rem; }
+  .jobs > li { grid-template-columns: minmax(0, 1fr); padding: 1.25rem 0; }
+  .creds { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Table of contents: a sticky strip of section links under the intro */
 .toc {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
@@ -432,6 +449,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
     <ul>
       <li><a href="#workshops">CollabAI workshops</a></li>
       <li><a href="#org-design">Org design training</a></li>
+      <li><a href="#career">Career</a></li>
       <li><a href="#build-log">Build log</a></li>
       <li><a href="#stack">How we build</a></li>
       <li><a href="#apps">Apps</a></li>
@@ -522,6 +540,82 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.
         <figure class="quote"><blockquote>We should focus more on forming feature teams and driving them instead of component teams.</blockquote><figcaption>Participant, DNA</figcaption></figure>
         <figure class="quote"><blockquote>Learn that queues are bad, bad, bad, bad!</blockquote><figcaption><b>Outi Koskela</b>, DNA Corporate Business <span class="tr">translated from Finnish</span></figcaption></figure>
         <figure class="quote"><blockquote>I went home both days feeling very energized.</blockquote><figcaption><b>Marte</b>, participant</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="career-title" id="career">
+    <div class="section-head">
+      <h2 id="career-title">Career</h2>
+      <p class="eyebrow">Researcher, founder, coach</p>
+    </div>
+    <div class="career">
+      <p class="ws-lead">I have studied agile methods and tools and put them into practice since 1999, in dozens of companies. I don't favour any one framework: I pick what suits the situation.</p>
+      <ol class="jobs">
+        <li>
+          <span class="dates">2026 → now</span>
+          <div><h3>Agilefant.org</h3><p class="jrole">Founder</p></div>
+          <ul class="points">
+            <li>Rebuilt my old company's product as <a href="#agilefant">Agilefant²</a>, and develop it daily.</li>
+            <li>Run the <a href="#workshops">CollabAI workshops</a> and organise the <a href="#less">LeSS meetups</a> in Helsinki.</li>
+          </ul>
+        </li>
+        <li>
+          <span class="dates">2020 → 2026</span>
+          <div><h3>DNA</h3><p class="jrole">Part of Telenor Group. Agile and DevOps coach, then Development Portfolio Manager</p></div>
+          <ul class="points">
+            <li>Helped the executives follow up DNA's key transformation programmes, and reported their progress to Telenor's management.</li>
+            <li>Wrote the first version of DNA's new agile operating model, supported its roll-out and co-wrote the OKR playbook.</li>
+            <li>Trained more than 300 people in <a href="#org-design">organisation design and systems thinking</a>, and about 200 in SAFe and DevOps.</li>
+            <li>Facilitated AI-powered teamwork for more than ten teams, and began building a network of facilitators.</li>
+          </ul>
+        </li>
+        <li>
+          <span class="dates">2017 → 2020</span>
+          <div><h3>Nitor</h3><p class="jrole">Agile coach</p></div>
+          <ul class="points">
+            <li>Led agile transformations at two financial institutions, a government agency and a global elevator and escalator company.</li>
+            <li>Designed a multi-year training programme for the elevator company's IT, based on a study of its current state.</li>
+          </ul>
+        </li>
+        <li>
+          <span class="dates">2012 → 2018</span>
+          <div><h3>Agilefant Oy</h3><p class="jrole">Founder and chairman of the board</p></div>
+          <ul class="points">
+            <li>Turned a research project's tool into a company: the founding team, funding, product ownership, sales and customer implementations.</li>
+            <li>The first company to come out of Aalto's “From research to business” projects and enter the next stage of Tekes' business development programmes.</li>
+          </ul>
+        </li>
+        <li>
+          <span class="dates">2002 → 2012</span>
+          <div><h3>Aalto University</h3><p class="jrole">Helsinki University of Technology until 2010. Research project manager</p></div>
+          <ul class="points">
+            <li>Raised the funding for the <a href="#research">SEMS, SHAPE and ATMAN projects</a> and led them, with 23 companies taking part. Supervised ten researchers.</li>
+            <li>Product owner of the <a href="#agilefant-classic">original Agilefant</a>.</li>
+            <li>The Software Business and Engineering Institute's Science Award, 2010.</li>
+          </ul>
+        </li>
+      </ol>
+      <div class="creds">
+        <div>
+          <p class="eyebrow">Education</p>
+          <ol class="pubs">
+            <li><span class="yr">2012</span><div>Doctor of Science (Technology), software engineering<span class="by">Aalto University · <a href="#research">Towards agile product and portfolio management</a></span></div></li>
+            <li><span class="yr">2006</span><div>Licentiate of Science (Technology)<span class="by">Helsinki University of Technology · Do small software companies need portfolio management, too?</span></div></li>
+            <li><span class="yr">2003</span><div>Master of Science (Technology), with honours<span class="by">Helsinki University of Technology · Business strategy and international business, with software engineering</span></div></li>
+          </ol>
+        </div>
+        <div>
+          <p class="eyebrow">Certifications</p>
+          <ol class="pubs">
+            <li><span class="yr">2020</span><div>SAFe Release Train Engineer</div></li>
+            <li><span class="yr">2018</span><div>Certified LeSS Practitioner</div></li>
+            <li><span class="yr">2018</span><div>SAFe Program Consultant</div></li>
+            <li><span class="yr">2018</span><div>Atlassian Certified Jira Project Administrator</div></li>
+            <li><span class="yr">2015</span><div>Brain-Based Coach</div></li>
+            <li><span class="yr">2009</span><div>Certified Scrum Master and Product Owner, Scrum Alliance</div></li>
+          </ol>
+        </div>
       </div>
     </div>
   </section>
