@@ -1,5 +1,5 @@
 /**
- * A new account starts with one tree, two lists and no items, and the list
+ * An account with no items (the bare start, or one emptied since): the list
  * panel asks for a first item instead of "Select a list to view work items"
  * (2026-11-16: 15 of 34 new users never changed anything).
  */
@@ -107,15 +107,6 @@ describe("the starter content", () => {
     expect(starterContent.workItems).toEqual({});
   });
 
-  it("is what a new organisation is given", async () => {
-    const source = await import("@/store/orgStore?raw").then((m) => m.default as string);
-    expect(source).toContain("if (withStarter) await resetOrgData(orgId, structuredClone(starterContent))");
-  });
-
-  it("is left out of an account made to copy a public list, which shows only the copy", async () => {
-    const source = await import("@/pages/Onboarding?raw").then((m) => m.default as string);
-    expect(source).toContain("createOrganization(attempt.name, attempt.slug, currentUser.id, !hasListToCopy())");
-  });
 });
 
 describe("the first-item prompt", () => {
@@ -383,7 +374,7 @@ describe("the getting-started steps of an account made from the job list", () =>
     expect(
       screen.getByText(/Drag it on to “Applied, waiting”, “Ongoing processes” or “Rejected” as the application goes/),
     ).toBeTruthy();
-    expect(screen.queryByText("Add a few more items")).toBeNull();
+    expect(screen.queryByText("Add a few items of your own")).toBeNull();
   });
 });
 
@@ -550,7 +541,7 @@ describe("the start", () => {
   beforeEach(() => seed({ changeLog: [] }));
 
   // "Who is it for? Just me / A team" was asked from 2026-11-16 to 11-26.
-  it("asks nothing about who it is for: a new account starts as My work › Now / Later", () => {
+  it("asks nothing about who it is for: the bare start is My work › Now / Later", () => {
     renderPanel();
     expect(screen.getByRole("heading", { name: "Add your first item" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Who is it for?" })).toBeNull();

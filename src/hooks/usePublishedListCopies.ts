@@ -5,34 +5,38 @@ import { useAppStore } from "@/store/appStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { useListSortStore } from "@/store/listSortStore";
 import { starterShape } from "@/components/listPanel/startPresets";
-import { noItems } from "@/components/listPanel/useOrgIsEmpty";
 import { addApplicationsTree } from "@/lib/jobApplicationsTree";
 import { starterContent } from "@/store/starterContent";
+import { onlyExamples, untouchedExampleTrees } from "@/store/exampleContent";
 import { resetOrgData } from "@/store/supabaseSync";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * The starter tree of an account that has nothing else (startPresets.ts):
- * one tree, two empty lists, under the names it was given. Someone who
- * signed up to copy a list came for that list, and an empty "My work" beside
- * it only asks what it is for (2026-11-24).
+ * The starting trees of an account that has nothing else: the empty one
+ * (startPresets.ts) or the examples (exampleContent.ts), under the names they
+ * were given. Someone who signed up to copy a list came for that list, and an
+ * empty "My work" beside it only asks what it is for (2026-11-24).
  */
-function untouchedStarter(): string | null {
+function untouchedStart(): string[] {
   const { workItems, backlogTrees, backlogs } = useAppStore.getState();
-  if (!noItems(workItems)) return null;
-  return starterShape(backlogTrees, backlogs)?.treeId ?? null;
+  if (!onlyExamples(workItems)) return [];
+  const starter = starterShape(backlogTrees, backlogs);
+  return starter ? [starter.treeId] : untouchedExampleTrees(backlogTrees, backlogs);
 }
 
 /**
- * Removes that starter once the copy is open, if it is still empty: taken
- * off the undo stack too, since nobody removed it by hand.
+ * Removes those trees once the copy is open, if they still hold nothing but
+ * examples: taken off the undo stack too, since nobody removed them by hand.
  */
-function dropStarter(treeId: string) {
-  const state = useAppStore.getState();
-  if (!state.backlogTrees[treeId]) return;
-  if (Object.values(state.workItems).some((wi) => wi.backlogAssignments[treeId])) return;
-  const undoStack = state.undoStack;
-  state.deleteBacklogTree(treeId);
+function dropStart(treeIds: string[]) {
+  if (treeIds.length === 0) return;
+  const { undoStack, workItems } = useAppStore.getState();
+  for (const treeId of treeIds) {
+    if (!useAppStore.getState().backlogTrees[treeId]) continue;
+    const inTree = Object.entries(workItems).filter(([, wi]) => wi.backlogAssignments[treeId]);
+    if (!onlyExamples(Object.fromEntries(inTree))) continue;
+    useAppStore.getState().deleteBacklogTree(treeId);
+  }
   useAppStore.setState({ undoStack });
 }
 
@@ -57,9 +61,13 @@ async function starterIfBare(orgId: string) {
 
 /** Opens a list once the reload has brought it in, then does what follows. */
 function openWhenLoaded(backlogId: string, treeId: string, then?: () => void) {
+  // Once only: what it does changes the store, which calls it again.
+  let opened = false;
   const open = () => {
+    if (opened) return true;
     const state = useAppStore.getState();
     if (!state.backlogs[backlogId]) return false;
+    opened = true;
     state.selectBacklog(backlogId, treeId);
     then?.();
     return true;
@@ -91,9 +99,9 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
       useListCopyStore.setState({ copying: true });
       const opened = () => useListCopyStore.setState({ copying: false });
       // Looked at before the copy arrives, which makes a second tree.
-      const starter = untouchedStarter();
+      const start = untouchedStart();
       // A new account: nothing of its own yet, so it came for the ads.
-      const fresh = noItems(useAppStore.getState().workItems);
+      const fresh = onlyExamples(useAppStore.getState().workItems);
       // What follows the copy runs to the end even if this effect has re-run
       // or the page has gone meanwhile. The request is taken, so nothing
       // would do it again: a new account's loading state flips while a long
@@ -124,7 +132,7 @@ export function usePublishedListCopies(orgId: string | null, loaded: boolean): v
           // the public page shows them (migration 20261219180000), so the
           // settings are read again with the items.
           await Promise.all([useAppStore.getState().loadFromSupabase(), useOrgSettingsStore.getState().loadSettings(orgId)]);
-          openWhenLoaded(res.backlogId, res.treeId, starter && !res.existing && starter !== res.treeId ? () => dropStarter(starter) : undefined);
+          openWhenLoaded(res.backlogId, res.treeId, res.existing ? undefined : () => dropStart(start.filter((id) => id !== res.treeId)));
           opened();
           if (res.more) {
             toast({ title: "Copying the list…", description: `The first ${ads(added)} are here; the rest follow in a moment.` });

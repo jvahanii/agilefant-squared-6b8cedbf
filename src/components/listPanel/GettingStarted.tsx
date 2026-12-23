@@ -14,6 +14,8 @@ import {
 } from "./startSteps";
 import { OrgNameLine } from "./OrgNameLine";
 import { useInstallWay } from "@/lib/installPrompt";
+import { removableExamples } from "@/store/exampleContent";
+import { toast } from "@/hooks/use-toast";
 
 interface StepText {
   title: string;
@@ -22,7 +24,7 @@ interface StepText {
 
 const TEXT: Record<GeneralStepKey, StepText> = {
   more: {
-    title: "Add a few more items",
+    title: "Add a few items of your own",
     how: "Use + at the top of the list. The clipboard button next to it adds one item per copied line.",
   },
   nest: {
@@ -115,6 +117,7 @@ export function GettingStarted({
     [workItems, closed, jobs],
   );
   const install = useInstallWay();
+  const examples = useMemo(() => (closed ? [] : removableExamples(orgId, workItems)), [orgId, workItems, closed]);
   if (!steps || closed) return null;
 
   // Closing used to ask "what were you hoping Agilefant would do?" first
@@ -123,6 +126,11 @@ export function GettingStarted({
   const close = () => {
     closeSteps(orgId);
     setClosed(true);
+  };
+
+  const removeExamples = () => {
+    useAppStore.getState().deleteWorkItemsBulk(examples);
+    toast({ title: "The examples are gone", description: "The lists stay, ready for your own items. Undo brings the examples back." });
   };
 
   const doneCount = steps.filter((s) => s.done).length;
@@ -155,6 +163,19 @@ export function GettingStarted({
         <div className="mt-2 space-y-2 border-b pb-2.5">
           <OrgNameLine name={org.name} onRename={org.onRename} />
         </div>
+      )}
+      {examples.length > 0 && (
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          The items here are examples: try things on them, or{" "}
+          <button
+            type="button"
+            className="text-primary underline underline-offset-2 hover:no-underline"
+            onClick={removeExamples}
+          >
+            remove the examples
+          </button>{" "}
+          and start with your own.
+        </p>
       )}
       <ol className="mt-1.5 space-y-1.5">
         {steps.map((s) => {

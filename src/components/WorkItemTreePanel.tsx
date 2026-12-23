@@ -33,6 +33,7 @@ import { FirstItemPrompt } from "./listPanel/FirstItemPrompt";
 import { GettingStarted } from "./listPanel/GettingStarted";
 import { firstList } from "./listPanel/firstList";
 import { useOrgIsEmpty } from "./listPanel/useOrgIsEmpty";
+import { useOpenOnExamples } from "./listPanel/useOpenOnExamples";
 import { countNodes, takeTriedList } from "@/lib/tryList";
 import { hasListToCopy, useListCopyStore } from "@/lib/listCopy";
 import { toast } from "@/hooks/use-toast";
@@ -154,6 +155,7 @@ export function WorkItemTreePanel() {
   // since. The panel then asks for a first item, for the selected list or,
   // with none selected, the first list of the first tree.
   const orgIsEmpty = useOrgIsEmpty();
+  useOpenOnExamples();
   const firstItemPlace = orgIsEmpty
     ? selectedBacklogId && selectedTreeId && backlogs[selectedBacklogId]
       ? { treeId: selectedTreeId, backlogId: selectedBacklogId }

@@ -33,6 +33,7 @@ import { useAppStore } from "@/store/appStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { useListSortStore } from "@/store/listSortStore";
 import { starterContent } from "@/store/starterContent";
+import { exampleContent } from "@/store/exampleContent";
 import { scopeMockDataToOrganization } from "@/store/sync/writes";
 
 const TOKEN = "test-token-000000000000000000000";
@@ -306,6 +307,23 @@ describe("in the app", () => {
       expect(useAppStore.getState().selectBacklog).toHaveBeenCalledWith("b", "t");
       // The re-run left the new items to the copy rather than asking alongside it.
       expect(rpc.mock.calls.filter(([n]) => n === "sync_published_list_copies")).toEqual([]);
+    });
+
+    it("removes the example trees of an account that only holds those, and makes the applications tree", async () => {
+      const examples = scopeMockDataToOrganization(ORG, structuredClone(exampleContent));
+      const undoStack = await signUpAndCopy(examples, { data: { treeId: "t", backlogId: "b", added: 1, existing: false }, error: null });
+      expect(deleteBacklogTree.mock.calls.map(([id]) => id)).toEqual(Object.keys(examples.backlogTrees));
+      expect(addApplicationsTree).toHaveBeenCalledWith(ORG);
+      expect(useAppStore.getState().undoStack).toBe(undoStack);
+    });
+
+    it("keeps the example trees once an item there is the person's own", async () => {
+      const examples = scopeMockDataToOrganization(ORG, structuredClone(exampleContent));
+      const [first] = Object.values(examples.workItems);
+      const workItems = { ...examples.workItems, [first.id]: { ...first, title: "Plan our own workshop" } };
+      await signUpAndCopy({ ...examples, workItems }, { data: { treeId: "t", backlogId: "b", added: 1, existing: false }, error: null });
+      expect(deleteBacklogTree).not.toHaveBeenCalled();
+      expect(addApplicationsTree).not.toHaveBeenCalled();
     });
 
     it("keeps the starter when the copy fails", async () => {

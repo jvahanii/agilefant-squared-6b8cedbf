@@ -1,8 +1,11 @@
 import type { MockDataSnapshot } from "./sync/writes";
 
 /**
- * What a new organisation starts with: one tree and two lists, and no items,
- * so the first thing on screen is the prompt to add an item of one's own.
+ * The bare start: one tree and two lists, and no items, so the first thing on
+ * screen is the prompt to add an item of one's own. Since 2026-12-23 a new
+ * account opens on examples instead (exampleContent.ts); this is for someone
+ * who brings a list from the try-out, for a further organisation made by
+ * someone who has one already, and for a job-ad copy that failed.
  *
  * Until 2026-11-16 a new organisation got the tutorial set in mockData.ts
  * (2 trees, 9 lists named "It", "Can", "Contain"… and 4 tip items). Of the 34

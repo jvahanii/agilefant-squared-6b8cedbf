@@ -4,6 +4,10 @@ import { withSupabaseRetry } from '@/lib/supabaseRetry';
 import { getCurrentUser } from "@/lib/currentUser";
 import { resetOrgData } from './supabaseSync';
 import { starterContent } from './starterContent';
+import { exampleContent } from './exampleContent';
+
+/** What a new organisation holds: the examples, two empty lists, or nothing at all. */
+export type OrgStart = 'examples' | 'lists' | 'nothing';
 
 
 export interface Organization {
@@ -40,8 +44,8 @@ interface OrgState {
   roleOverride: 'owner' | 'admin' | 'member' | null;
   loadMemberships: (userId: string) => Promise<void>;
   setActiveOrg: (orgId: string, orgName?: string) => void;
-  /** With the starter tree unless `withStarter` is false (Onboarding.tsx). */
-  createOrganization: (name: string, slug: string, userId: string, withStarter?: boolean) => Promise<string>;
+  /** With two empty lists unless told otherwise (Onboarding.tsx). */
+  createOrganization: (name: string, slug: string, userId: string, start?: OrgStart) => Promise<string>;
   /** A new name for an organisation, for its owners and admins. The slug stays. */
   renameOrganization: (orgId: string, name: string) => Promise<void>;
   getActiveOrg: () => Membership | null;
@@ -201,7 +205,7 @@ export const useOrgStore = create<OrgState>()((set, get) => ({
     if (cached) writeCachedMemberships(cached.userId, memberships);
   },
 
-  createOrganization: async (name: string, slug: string, userId: string, withStarter = true) => {
+  createOrganization: async (name: string, slug: string, userId: string, start = 'lists') => {
     await ensureProfileExists(userId);
 
     const { data, error } = await supabase.rpc('create_organization_with_owner', {
@@ -211,7 +215,7 @@ export const useOrgStore = create<OrgState>()((set, get) => ({
     });
     if (error) throw error;
     const orgId = data as string;
-    if (withStarter) await resetOrgData(orgId, structuredClone(starterContent));
+    if (start !== 'nothing') await resetOrgData(orgId, structuredClone(start === 'examples' ? exampleContent : starterContent));
     return orgId;
   },
 

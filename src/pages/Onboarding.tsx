@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
-import { useOrgStore } from '@/store/orgStore';
+import { useOrgStore, type OrgStart } from '@/store/orgStore';
 import { acceptPendingInvite, pendingInvite } from '@/lib/invites';
 import { supabase } from '@/integrations/supabase/client';
 import { PLANS, type PlanKey } from '@/hooks/useSubscription';
 import { toast } from '@/hooks/use-toast';
 import { hasListToCopy } from '@/lib/listCopy';
+import { loadTryList } from '@/lib/tryList';
 
 function slugify(value: string): string {
   return value
@@ -18,6 +19,18 @@ function slugify(value: string): string {
 }
 
 const DUPLICATE_KEY_CODE = '23505';
+
+/**
+ * What the new account opens on: examples, unless the person brings content
+ * of their own. Signed up to copy a public list of job ads: nothing, since a
+ * starter showed as My work › Now / Later until the copy replaced it
+ * (2026-12-21); the copy puts one in if it fails (hooks/usePublishedListCopies.ts).
+ * Made a list in the try-out: the empty lists, the first of which it goes into.
+ */
+function startFor(): OrgStart {
+  if (hasListToCopy()) return 'nothing';
+  return loadTryList() ? 'lists' : 'examples';
+}
 
 export default function Onboarding() {
   useWebAnalytics();
@@ -76,10 +89,7 @@ export default function Onboarding() {
 
       for (const attempt of attempts) {
         try {
-          // Signed up to copy a public list: no starter, which showed as
-          // My work › Now / Later until the copy replaced it (2026-12-21).
-          // The copy puts it in if it fails (hooks/usePublishedListCopies.ts).
-          const orgId = await createOrganization(attempt.name, attempt.slug, currentUser.id, !hasListToCopy());
+          const orgId = await createOrganization(attempt.name, attempt.slug, currentUser.id, startFor());
           await loadMemberships(currentUser.id);
 
           const pendingPlan = localStorage.getItem('pendingPlan') as PlanKey | null;

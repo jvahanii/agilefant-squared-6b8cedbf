@@ -1,6 +1,7 @@
 import { toIsoDate } from "@/lib/deadlineFormat";
 import type { Backlog, BacklogTree, WorkItem } from "@/types/models";
 import { APPLICATIONS } from "@/lib/jobApplicationsTree";
+import { exampleOf } from "@/store/exampleContent";
 
 /** How long after its first item an organisation still counts as new. */
 export const NEW_ORG_DAYS = 14;
@@ -53,6 +54,9 @@ let settledBy: string | null = null;
  * the tree's first list, and on through its others as applications go
  * (2026-12-11). Finding is seen in what follows it, a rating or a move.
  *
+ * The examples a new account opens on (exampleContent.ts) tick nothing off by
+ * being there, only by what the person does with them.
+ *
  * Asked at every change to any item. For an organisation in use one old item
  * settles it, so the one found last time is looked up first: going through
  * thousands of items took a few milliseconds of every key press.
@@ -71,7 +75,7 @@ export function gettingStartedSteps(
     if (known && isOld(known)) return null;
   }
   const all = Array.isArray(items) ? items : Object.values(items);
-  let count = 0;
+  let own = 0;
   let nested = false;
   let done = false;
   let rated = false;
@@ -83,9 +87,10 @@ export function gettingStartedSteps(
       settledBy = i.id;
       return null;
     }
-    count++;
-    nested ||= !!i.parentId;
-    done ||= i.status === "done";
+    const example = exampleOf(i.id);
+    if (!example || i.title !== example.title) own++;
+    nested ||= !!i.parentId && !(example?.parentId && i.parentId.endsWith(`::${example.parentId}`));
+    done ||= i.status === "done" && example?.status !== "done";
     if (jobs) {
       rated ||= (i.rating ?? 0) > 0;
       const list = i.backlogAssignments[jobs.treeId];
@@ -93,7 +98,7 @@ export function gettingStartedSteps(
       advanced ||= list !== undefined && list !== firstJobList;
     }
   }
-  if (count === 0) return null;
+  if (all.length === 0) return null;
   if (jobs) {
     return [
       { key: "find", done: rated || picked },
@@ -104,7 +109,7 @@ export function gettingStartedSteps(
     ];
   }
   return [
-    { key: "more", done: count >= 3 },
+    { key: "more", done: own >= 3 },
     { key: "nest", done: nested },
     { key: "done", done },
   ];

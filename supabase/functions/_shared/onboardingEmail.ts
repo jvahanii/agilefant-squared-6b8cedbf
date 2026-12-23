@@ -51,7 +51,7 @@ export function buildReminder({ fullName, itemsAdded, appUrl, unsubscribeUrl }: 
       ]
     : [
         "Yesterday you signed up for Agilefant. Your account is ready for the first thing you want to keep track of: a task, an idea, a job ad.",
-        "It takes a few seconds: open Agilefant, type it and press Enter.",
+        "It takes a few seconds: open Agilefant, press + at the top of a list, type it and press Enter.",
       ];
   const tips = hasItems
     ? [
