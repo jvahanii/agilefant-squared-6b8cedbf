@@ -425,7 +425,7 @@ export default function Landing() {
           {/* What Agilefant is, first and biggest (2026-12-02); what it does
               for you comes right under it. */}
           <h1 className="max-w-5xl text-balance text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
-            Agilefant is an open source, free <span className="text-primary">Jira alternative</span>.
+            Agilefant is an open source, free <span className="text-primary">alternative to Jira and Linear</span>.
           </h1>
           <p className="mt-5 max-w-4xl text-balance text-2xl font-semibold leading-snug tracking-tight text-muted-foreground sm:text-3xl">
             Every list you have, in one app.
