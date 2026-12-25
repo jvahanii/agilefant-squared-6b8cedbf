@@ -19,6 +19,7 @@ import { sortTopLevel } from "@/lib/listSort";
 import { topLevelItems } from "@/lib/workItemRows";
 import { listNameUpdates, treeNameUpdates } from "@/lib/treeNameCount";
 import { waitForItems } from "@/lib/waitForItems";
+import { tidyOpenJobs } from "./tidyOpenJobs";
 
 /** The search being imported from, and by whom. */
 export interface ImportContext {
@@ -48,23 +49,28 @@ function importInto(ctx: ImportContext, backlogId: string, links: PreviewLink[])
   });
 }
 
-type ClosedCheckResult = Awaited<ReturnType<ReturnType<typeof useClosedPostingsStore.getState>["check"]>>;
+type ClosedCheckResult = Awaited<ReturnType<ReturnType<typeof useClosedPostingsStore.getState>["check"]>> & {
+  /** What was done with the closed ads, as a sentence; nothing on most lists. */
+  tidied?: string | null;
+};
 
 /**
  * Check the job ads in these lists for closed ones, leaving out `exclude`.
  * Same check as the backlog header's "Check for closed ads", so a superuser's
  * only: it spends a burst of server requests. Closed ads are marked on their
- * rows; nothing is changed. Null when there is nothing to check, or when a
+ * rows, and those of the open-jobs list are cleared away (tidyOpenJobs);
+ * nothing else is changed. Null when there is nothing to check, or when a
  * check is already going.
  */
-function checkClosed(ctx: ImportContext, backlogIds: string[], exclude: string[]): Promise<ClosedCheckResult | null> {
-  if (!ctx.canCheckClosed) return Promise.resolve(null);
+async function checkClosed(ctx: ImportContext, backlogIds: string[], exclude: string[]): Promise<ClosedCheckResult | null> {
+  if (!ctx.canCheckClosed) return null;
   const closedStore = useClosedPostingsStore.getState();
-  if (closedStore.checking) return Promise.resolve(null);
+  if (closedStore.checking) return null;
   const app = useAppStore.getState();
   const items = linkedItemsIn(app.workItems, app.hyperlinks, ctx.search.tree_id, new Set(backlogIds), new Set(exclude));
-  if (items.length === 0) return Promise.resolve(null);
-  return closedStore.check(items);
+  if (items.length === 0) return null;
+  const result = await closedStore.check(items);
+  return { ...result, tidied: tidyOpenJobs(backlogIds, items.map((item) => item.id)) };
 }
 
 /**
@@ -81,6 +87,8 @@ export interface ClosedCheckWhileSearching {
   result: Promise<ClosedCheckResult | null>;
   /** The result once it is in; undefined until then. */
   settled?: ClosedCheckResult | null;
+  /** An import has taken the check up, and reports what came of it. */
+  takenUp?: boolean;
 }
 
 /**
@@ -102,13 +110,17 @@ export function startClosedCheck(
   };
   void check.result.then((result) => {
     check.settled = result;
+    // Items leaving the list are worth saying at once, import or no import.
+    if (result?.tidied && !check.takenUp) {
+      toast({ title: "Closed job ads cleared away", description: `${result.tidied} Undo takes it back.`, duration: AUTO_PLACE_TOAST_MS });
+    }
   });
   return check;
 }
 
 /** A check's answer, as a sentence for the import's summary. */
 function existingAdsLine(result: ClosedCheckResult): string {
-  const message = closedCheckMessage(result);
+  const message = closedCheckMessage(result, result.tidied);
   return `Existing ads: ${message.title.charAt(0).toLowerCase()}${message.title.slice(1)}. ${message.description}`;
 }
 
@@ -133,7 +145,7 @@ async function checkExistingForClosed(
 ) {
   const result = (running ? await running : null) ?? (await checkClosed(ctx, backlogIds, createdIds));
   if (!result) return;
-  const message = closedCheckMessage(result);
+  const message = closedCheckMessage(result, result.tidied);
   const wait = after ? after.notBefore - Date.now() : 0;
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
   toast({
@@ -390,6 +402,7 @@ export async function importJobs(
     // would.
     const early = closedCheck?.treeId === search.tree_id && closedCheck.backlogId === importList ? closedCheck : null;
     const checkedAlready = early?.settled ?? null;
+    if (early) early.takenUp = true;
     toast({
       title: `Imported ${created} work item${created === 1 ? "" : "s"} into ${backlogName(importList)}`,
       description:

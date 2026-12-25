@@ -359,6 +359,12 @@ describe("closedCheckMessage", () => {
     });
   });
 
+  it("says what was done with the closed ones, where something was", () => {
+    expect(closedCheckMessage({ closed: 2, checked: 10, unknown: 0, fromTitle: 0 }, "2 moved to Skipped.").description).toBe(
+      "8 still open. Of 10 checked. 2 moved to Skipped.",
+    );
+  });
+
   it("warns when most could not be reached, and when the run stopped", () => {
     expect(closedCheckMessage({ closed: 0, checked: 4, unknown: 3, fromTitle: 0 }).variant).toBe("destructive");
     expect(closedCheckMessage({ closed: 0, checked: 0, unknown: 0, fromTitle: 0, error: "boom" })).toEqual({

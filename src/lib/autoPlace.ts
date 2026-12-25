@@ -132,9 +132,19 @@ export function findSecondMirrorTarget(
  */
 export const APPLIED_BACKLOG_ID = "227ff1d1-36df-4f46-b97e-483ada92ccfb::bl-68b369f2";
 
+/** The list of open job ads the importer fills and, once checked, clears of closed ones (jobSearch/tidyOpenJobs.ts). */
+export const OPEN_JOBS_BACKLOG_ID = "227ff1d1-36df-4f46-b97e-483ada92ccfb::bl-eb2c6f3f";
+
+/**
+ * "Skipattu" — the jobs not applied for, in the same tree as the shortlist.
+ * Where the closed ads of the open-jobs list go. By id, like the others.
+ */
+export const SKIPPED_BACKLOG_ID = "227ff1d1-36df-4f46-b97e-483ada92ccfb::bl-40dd3b84";
+
 /**
  * The lists outside the import tree that the picker says a posting is already
- * in: the ones it mirrors to, in order, then the applied-for list. Each only if
+ * in: the ones it mirrors to, in order, then the applied-for list and the
+ * skipped one — or a closed job moved there would come back as new. Each only if
  * it is in this organisation's data and not in the tree being imported into —
  * where a posting is in that tree, the search itself says. An item holds one
  * list per tree, so where two of these share a tree a posting is in at most one.
@@ -145,9 +155,11 @@ export function listsShownInPicker(
   mirrors: (ListInTree | null)[],
 ): ListInTree[] {
   const lists = mirrors.filter((m): m is ListInTree => !!m);
-  const applied = backlogs?.[APPLIED_BACKLOG_ID];
-  if (applied && applied.treeId !== importTreeId && !lists.some((l) => l.backlogId === applied.id)) {
-    lists.push({ backlogId: applied.id, treeId: applied.treeId });
+  for (const id of [APPLIED_BACKLOG_ID, SKIPPED_BACKLOG_ID]) {
+    const list = backlogs?.[id];
+    if (list && list.treeId !== importTreeId && !lists.some((l) => l.backlogId === list.id)) {
+      lists.push({ backlogId: list.id, treeId: list.treeId });
+    }
   }
   return lists;
 }

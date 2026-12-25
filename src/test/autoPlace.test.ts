@@ -13,6 +13,7 @@ import {
   findSecondMirrorTarget,
   hasClosingDate,
   APPLIED_BACKLOG_ID,
+  SKIPPED_BACKLOG_ID,
   importListOrder,
   listsShownInPicker,
   postingUrlsIn,
@@ -252,6 +253,9 @@ describe("the lists the picker says a posting is already in", () => {
   it("are the list mirrored to, then the list of jobs applied for — each by its id", () => {
     expect(listsShownInPicker(lists(), TREE, [mirror])).toEqual([mirror, { backlogId: APPLIED_BACKLOG_ID, treeId: NEXT }]);
     // Renamed, it is still the same list.
+    // The skipped list too, or a closed job moved there would come back as new.
+    const skipped = lists({ [SKIPPED_BACKLOG_ID]: backlog(SKIPPED_BACKLOG_ID, "Skipped", NEXT) });
+    expect(listsShownInPicker(skipped, TREE, [mirror])[2]).toEqual({ backlogId: SKIPPED_BACKLOG_ID, treeId: NEXT });
     const renamed = lists({ [APPLIED_BACKLOG_ID]: backlog(APPLIED_BACKLOG_ID, "Waiting to hear", NEXT) });
     expect(listsShownInPicker(renamed, TREE, [mirror])[1]).toEqual({ backlogId: APPLIED_BACKLOG_ID, treeId: NEXT });
   });

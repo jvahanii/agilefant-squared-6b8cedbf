@@ -37,11 +37,12 @@ const loadFromSupabase = vi.fn().mockResolvedValue(undefined);
 const applySiblingOrder = vi.fn();
 const runBulk = vi.fn((fn: () => void) => fn());
 const moveWorkItemsToBacklog = vi.fn();
+const removeWorkItemsFromTreeBulk = vi.fn();
 const setWorkItemRating = vi.fn();
 const setWorkItemDeadline = vi.fn();
 /** The slice of the store the picker reads; backlogs decide auto-placing. */
 let storeState: Record<string, unknown> = {};
-const appStoreState = () => ({ loadFromSupabase, applySiblingOrder, runBulk, moveWorkItemsToBacklog, setWorkItemRating, setWorkItemDeadline, workItems: {}, backlogs: {}, ...storeState });
+const appStoreState = () => ({ loadFromSupabase, applySiblingOrder, runBulk, moveWorkItemsToBacklog, removeWorkItemsFromTreeBulk, setWorkItemRating, setWorkItemDeadline, workItems: {}, backlogs: {}, ...storeState });
 vi.mock("@/store/appStore", () => ({
   useAppStore: Object.assign(
     (select: (s: ReturnType<typeof appStoreState>) => unknown) => select(appStoreState()),
@@ -80,7 +81,7 @@ let closedIds = new Set<string>();
 let checkingNow = false;
 vi.mock("@/store/closedPostingsStore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/store/closedPostingsStore")>()),
-  useClosedPostingsStore: { getState: () => ({ checking: checkingNow, check: checkClosed, closed: closedIds }) },
+  useClosedPostingsStore: { getState: () => ({ checking: checkingNow, check: checkClosed, closed: closedIds, forget: vi.fn() }) },
 }));
 let readerInstalled = false;
 const readPostingFacts = vi.fn();
@@ -110,6 +111,7 @@ vi.mock("@/store/orgStore", () => ({
 }));
 
 import { SavedSearchPicker } from "@/components/SavedSearchPicker";
+import { OPEN_JOBS_BACKLOG_ID, SKIPPED_BACKLOG_ID } from "@/lib/autoPlace";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { JobSearchRunButton } from "@/components/JobSearchRunButton";
 
@@ -650,6 +652,37 @@ describe("SavedSearchPicker", () => {
       // Before anything is imported: nothing waits for it afterwards.
       await waitFor(() => expect(checkClosed).toHaveBeenCalledTimes(1));
       expect(checkClosed.mock.calls[0][0]).toEqual([{ id: "old", title: "old", urls: ["https://x/old"] }]);
+    });
+
+    it("clears the open-jobs list of closed ads once checked, without an import, and says so", async () => {
+      lists();
+      const list = (id: string, name: string, treeId: string) => ({ id, name, parentId: null, childrenIds: [], treeId, rank: 0 });
+      storeState = {
+        backlogs: {
+          [OPEN_JOBS_BACKLOG_ID]: list(OPEN_JOBS_BACKLOG_ID, "Open jobs", "tree-1"),
+          [SKIPPED_BACKLOG_ID]: list(SKIPPED_BACKLOG_ID, "Skipped", "tree-2"),
+          "bl-next": list("bl-next", "Next", "tree-2"),
+        },
+        workItems: {
+          gone: existing("gone", OPEN_JOBS_BACKLOG_ID),
+          open: existing("open", OPEN_JOBS_BACKLOG_ID),
+          goneNext: { ...existing("goneNext", OPEN_JOBS_BACKLOG_ID), backlogAssignments: { "tree-1": OPEN_JOBS_BACKLOG_ID, "tree-2": "bl-next" } },
+        },
+        hyperlinks: { gone: [{ url: "https://x/1" }], open: [{ url: "https://x/2" }], goneNext: [{ url: "https://x/3" }] },
+      };
+      autoPlaceRow = { auto_place_backlog_id: OPEN_JOBS_BACKLOG_ID };
+      closedIds = new Set(["gone", "goneNext"]);
+      await show();
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: "Closed job ads cleared away",
+            description: "1 moved to Skipped. 1 taken off Open jobs and kept in its other list. Undo takes it back.",
+          }),
+        ),
+      );
+      expect(moveWorkItemsToBacklog.mock.calls).toEqual([[["gone"], SKIPPED_BACKLOG_ID, "tree-2", "move", "tree-1"]]);
+      expect(removeWorkItemsFromTreeBulk.mock.calls).toEqual([[[{ workItemId: "goneNext", treeId: "tree-1" }]]]);
     });
 
     it("puts an answer that is in by the import into the import's summary, with no report of its own", async () => {

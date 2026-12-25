@@ -274,12 +274,14 @@ export function linkedItemsIn(
  */
 export function closedCheckMessage(
   result: Awaited<ReturnType<ClosedPostingsState["check"]>>,
+  /** What was done with the closed ones, where something was; otherwise they are only marked. */
+  tidied?: string | null,
 ): { title: string; description: string; variant?: "destructive" } {
   const { closed, checked, unknown, fromTitle, error } = result;
   if (error) {
     return {
       title: checked > 0 ? `Stopped after ${checked} item${checked !== 1 ? "s" : ""}` : "Could not check the ads",
-      description: error,
+      description: [error, tidied].filter(Boolean).join(" "),
       variant: "destructive",
     };
   }
@@ -290,8 +292,10 @@ export function closedCheckMessage(
   return {
     title: closed === 0 ? "No closed ads found" : `${closed} closed ad${closed !== 1 ? "s" : ""}`,
     description:
-      `${parts.join(", ")}. Of ${checked} checked; nothing was changed` +
-      (closed > 0 ? " — the closed ones are shown first, on this device only." : "."),
+      `${parts.join(", ")}. Of ${checked} checked` +
+      (tidied
+        ? `. ${tidied}`
+        : `; nothing was changed${closed > 0 ? " — the closed ones are shown first, on this device only." : "."}`),
     ...(unknown > checked / 2 ? { variant: "destructive" as const } : {}),
   };
 }
