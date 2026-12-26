@@ -23,7 +23,7 @@ describe("Landing", () => {
   it("says what Agilefant is in one heading", () => {
     renderLanding();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Agilefant is an open source, free alternative to Jira and Linear.",
+      "Agilefant is an open source, free Jira alternative.",
     );
     expect(screen.getByText(/every list you have, in one app/i)).toBeTruthy();
   });
