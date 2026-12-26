@@ -963,6 +963,7 @@ export const useAppStore = create<AppState>()((set, get) => {
     userId: null,
     userEmail: null,
     searchQuery: "",
+    listOpenings: 0,
 
     setOrganizationId: (orgId) => set((state) => state.organizationId === orgId ? state : { organizationId: orgId }),
     setUser: (userId, userEmail) => set((state) =>

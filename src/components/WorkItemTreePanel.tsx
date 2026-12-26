@@ -256,7 +256,8 @@ export function WorkItemTreePanel() {
   const timelineAvailable = useStartEndDatesEnabled();
   const showTimeline = timelineAvailable && viewMode === "timeline";
 
-  // Clear search query when switching backlogs
+  // Clear the search when the list changes in some other way than being
+  // opened, which clears it itself (selectBacklog).
   useEffect(() => {
     setSearchQuery("");
   }, [selectedBacklogId, setSearchQuery]);

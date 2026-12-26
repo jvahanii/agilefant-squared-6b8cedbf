@@ -47,6 +47,7 @@ import { useBacklogStatusesStore } from "@/store/backlogStatusesStore";
 import { useOrgStore } from "@/store/orgStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
 import { useSearchSortStore } from "@/lib/searchSort";
+import { useTeamStore } from "@/store/teamStore";
 import { handleShortcut } from "@/lib/shortcuts";
 import type { WorkItem } from "@/types/models";
 
@@ -148,6 +149,29 @@ describe("the search box", () => {
     });
     expect(useAppStore.getState().searchQuery).toBe("");
     expect(useAppStore.getState().selectedWorkItemIds).toEqual(["b"]);
+  });
+
+  it("gives way to the list when it is opened, also when it was the selected one", async () => {
+    seed([item("a", "Budget plan"), item("b", "Uusi työpaikka")]);
+    const input = renderPanel();
+    await type(input, "budget");
+    expect(screen.getByText("Search results")).toBeInTheDocument();
+    act(() => useAppStore.getState().selectBacklog(LIST, TREE));
+    expect(screen.queryByText("Search results")).toBeNull();
+    expect(input).toHaveValue("");
+    expect(useAppStore.getState().selectedBacklogIds).toEqual([LIST]);
+  });
+
+  it("drops the team filter too when the selected list is opened again", async () => {
+    seed([item("a", "Budget plan")]);
+    useTeamStore.setState({ teams: [{ id: "t1", name: "Red team" }], workItemTeams: { a: ["t1"] } } as never);
+    const input = renderPanel();
+    await act(async () => { fireEvent.focus(input); });
+    fireEvent.click(screen.getByRole("button", { name: "Red team" }));
+    expect(screen.getByText("Team filter results")).toBeInTheDocument();
+    act(() => useAppStore.getState().selectBacklog(LIST, TREE));
+    expect(screen.queryByText("Team filter results")).toBeNull();
+    useTeamStore.setState({ teams: [], workItemTeams: {} } as never);
   });
 
   it("lists every command on one press of /, until something is typed", async () => {

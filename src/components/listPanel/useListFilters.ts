@@ -36,11 +36,12 @@ export function useListFilters(selectedBacklogId: string | null) {
   const [labelIds, setLabelIds] = useState<Set<string>>(new Set());
   const [teamIds, setTeamIds] = useState<Set<string>>(new Set());
 
-  // Another list starts unfiltered.
+  // A list starts unfiltered each time it is opened, the selected one again too.
+  const listOpenings = useAppStore((s) => s.listOpenings);
   useEffect(() => {
     setLabelIds(new Set());
     setTeamIds(new Set());
-  }, [selectedBacklogId]);
+  }, [selectedBacklogId, listOpenings]);
 
   // The items that match the chosen labels and teams: any of either. Null when
   // nothing is chosen.

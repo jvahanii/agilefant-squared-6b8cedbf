@@ -48,6 +48,9 @@ export interface AppState extends DataSnapshot {
   userEmail: string | null;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
+  /** Goes up each time a list is opened, the one already selected too: the
+   *  list panel then drops its label and team filters and shows the list. */
+  listOpenings: number;
   setOrganizationId: (orgId: string) => void;
   setUser: (userId: string, userEmail: string) => void;
   loadFromSupabase: () => Promise<void>;

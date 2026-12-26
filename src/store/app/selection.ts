@@ -143,7 +143,15 @@ export function selectionActions(set: SetState, get: GetState): SelectionActions
           localStorage.setItem(keptAs(orgId, "treeId"), treeId);
           localStorage.removeItem(keptAs(orgId, "workItemIds"));
         }
-        return { selectedBacklogIds: ids, selectedTreeId: treeId, selectedWorkItemIds: [] };
+        // Opening a list closes a search over it, also when the list was
+        // already the selected one and nothing else here changes.
+        return {
+          selectedBacklogIds: ids,
+          selectedTreeId: treeId,
+          selectedWorkItemIds: [],
+          searchQuery: "",
+          listOpenings: state.listOpenings + 1,
+        };
       }),
 
     selectWorkItem: (workItemId, ctrlKey) =>
