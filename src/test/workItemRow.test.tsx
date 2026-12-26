@@ -677,7 +677,9 @@ describe("what each menu entry opens", () => {
 });
 
 describe("what the row's own controls open", () => {
-  const controls: Array<[string, () => HTMLElement | null]> = [
+  // The third says which row is selected, where it matters: the attributes
+  // button is a phone's, and on the selected row only.
+  const controls: Array<[string, () => HTMLElement | null, string?]> = [
     ["the deadline", () => within(rowOf("A")).queryByRole("button", { name: /Deadline/ })],
     ["the created date", () => within(rowOf("A")).queryByRole("button", { name: /Created/ })],
     ["the start and end dates", () => within(rowOf("A")).queryByRole("button", { name: /^Started/ })],
@@ -688,11 +690,11 @@ describe("what the row's own controls open", () => {
     ["the hyperlinks button", () => rowOf("A").querySelector("[title^='Manage hyperlinks']")],
     ["the log time button", () => rowOf("A").querySelector("[title='Log time']")],
     ["the delete button", () => rowOf("A").querySelector("[title^='Delete item']")],
-    ["the attributes button", () => rowOf("A").querySelector("[aria-label^='Edit attributes']")],
+    ["the attributes button", () => rowOf("A").querySelector("[aria-label^='Edit attributes']"), "A"],
   ];
-  for (const [name, find] of controls) {
+  for (const [name, find, selected = "B"] of controls) {
     it(name, async () => {
-      seed({ selected: ["B"] });
+      seed({ selected: [selected] });
       const el = find();
       if (!el) {
         expect("not drawn").toMatchSnapshot();

@@ -1127,7 +1127,7 @@ function buildSections(): Section[] {
           <div className="space-y-2">
             <ActionRow action="Connect a space" how="An owner or admin enters the Jira address and the API token owner's Atlassian email, chooses Choose spaces, picks a tree for a space and chooses its Sync now. The space gets a new list named after it." labelWidth="sm:w-40" />
             <ActionRow action="Send a list to Jira" how="Right-click a list that is not synced yet and choose Sync with Jira… A new Jira space is made for it and its items are sent there." labelWidth="sm:w-40" />
-            <ActionRow action="Sync now" how="Sync now on the Jira card, or Sync Jira in the header, goes through every space both ways and reports what changed. Otherwise changes travel on their own within seconds." labelWidth="sm:w-40" />
+            <ActionRow action="Sync now" how="Sync now on the Jira card, or Sync Jira in the header (on a phone, in its ⋮ menu), goes through every space both ways and reports what changed. Otherwise changes travel on their own within seconds." labelWidth="sm:w-40" />
             <ActionRow action="Stop one item" how="Right-click a synced item and choose Stop syncing with Jira; Resume syncing with Jira brings it back in step." labelWidth="sm:w-40" />
           </div>
           <FullGuideLink href="/user-guide/jira">Read the full Jira integration guide</FullGuideLink>

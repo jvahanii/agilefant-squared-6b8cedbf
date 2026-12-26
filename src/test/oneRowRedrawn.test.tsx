@@ -64,7 +64,7 @@ vi.mock("@/components/BacklogTreePanel", () => ({ BacklogTreePanel: () => null }
 vi.mock("@/components/ActionPrompt", () => ({ ActionPrompt: () => null }));
 vi.mock("@/components/JobSearchRunButton", () => ({ JobSearchRunButton: () => null }));
 vi.mock("@/components/OrgSwitcher", () => ({ OrgSwitcher: () => null }));
-vi.mock("@/components/RoleSimulator", () => ({ RoleSimulator: () => null }));
+vi.mock("@/components/RoleSimulator", () => ({ RoleSimulator: () => null, RoleSimulatorMenuItems: () => null }));
 vi.mock("@/components/UserGuideDialog", () => ({ UserGuideDialog: () => null }));
 Element.prototype.scrollIntoView ??= () => {};
 

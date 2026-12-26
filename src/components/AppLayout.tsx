@@ -34,7 +34,7 @@ import { ActionPrompt } from "@/components/ActionPrompt";
 import { DeleteGuardHost } from "@/components/DeleteGuardHost";
 import { RerankGuardHost } from "@/components/RerankGuardHost";
 import { JobSearchRunButton } from "@/components/JobSearchRunButton";
-import { JiraSyncHeaderButton } from "@/components/JiraSyncHeaderButton";
+import { JiraSyncHeaderButton, JiraSyncMenuItem } from "@/components/JiraSyncHeaderButton";
 import { MobileAddWorkItemButton } from "@/components/MobileAddWorkItemButton";
 import { PatternTrainerHeaderButton } from "@/components/PatternTrainerHeaderButton";
 import { handleShortcut, isSymbolKey, shortcutRowsByGroup } from "@/lib/shortcuts";
@@ -62,7 +62,7 @@ import { checkDataIntegrity, formatIssueReport } from "@/store/dataIntegrity";
 import { exportChangeLogAsCsv } from "@/store/changeLog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { OrgSwitcher } from "@/components/OrgSwitcher";
-import { RoleSimulator } from "@/components/RoleSimulator";
+import { RoleSimulator, RoleSimulatorMenuItems } from "@/components/RoleSimulator";
 import { UserGuideDialog } from "@/components/UserGuideDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStep } from "@/lib/onboardingSteps";
@@ -587,7 +587,7 @@ function AppLayoutInner({ banner, tryOut }: { banner?: ReactNode; tryOut: boolea
         <header className="h-8 md:h-10 border-b flex items-center px-2 md:px-4 gap-2 md:gap-3 bg-[#f5f5f5] shrink-0 shadow-sm z-10">
           <img
             alt="Agilefant"
-            className="h-5 md:h-6 w-auto"
+            className="h-5 md:h-6 w-auto shrink-0"
             src="/lovable-uploads/0c81b1b5-dc1d-489d-a1c4-51656484d393.png"
           />
           <h1 className="text-sm font-bold tracking-tight hidden sm:block">
@@ -609,8 +609,10 @@ function AppLayoutInner({ banner, tryOut }: { banner?: ReactNode; tryOut: boolea
           <PatternTrainerHeaderButton />
           <RoleSimulator />
 
-          <div className="ml-auto flex items-center gap-1 md:gap-2">
-            <span className="text-xs md:text-sm text-muted-foreground truncate max-w-[100px] md:max-w-none md:mr-2 md:border-r md:pr-3">
+          <div className="ml-auto flex shrink-0 md:shrink items-center gap-1 md:gap-2">
+            {/* Not on a phone: the width goes to the organization and the
+                buttons, which otherwise ran off the edge. */}
+            <span className="hidden md:inline text-sm text-muted-foreground truncate mr-2 border-r pr-3">
               {user?.user_metadata?.full_name || user?.email || ""}
             </span>
 
@@ -792,6 +794,8 @@ function AppLayoutInner({ banner, tryOut }: { banner?: ReactNode; tryOut: boolea
                       </DropdownMenuItem>
                     </>
                   )}
+                  <JiraSyncMenuItem />
+                  <RoleSimulatorMenuItems />
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

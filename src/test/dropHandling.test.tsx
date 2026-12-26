@@ -70,7 +70,7 @@ vi.mock("@/components/RerankGuardHost", () => ({ RerankGuardHost: () => null }))
 vi.mock("@/components/JobSearchRunButton", () => ({ JobSearchRunButton: () => null }));
 vi.mock("@/components/PersistDebugOverlay", () => ({ PersistDebugOverlay: () => null }));
 vi.mock("@/components/OrgSwitcher", () => ({ OrgSwitcher: () => null }));
-vi.mock("@/components/RoleSimulator", () => ({ RoleSimulator: () => null }));
+vi.mock("@/components/RoleSimulator", () => ({ RoleSimulator: () => null, RoleSimulatorMenuItems: () => null }));
 vi.mock("@/components/UserGuideDialog", () => ({ UserGuideDialog: () => null }));
 // Every save succeeds at once: a save left failing against the real client
 // would show its "Failed to save" toast in whichever test happens to be running.

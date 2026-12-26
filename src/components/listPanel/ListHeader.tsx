@@ -476,15 +476,17 @@ export function ListHeader({
     <>
       <ContextMenu>
         <ContextMenuTrigger asChild>
-          <div className="p-0.5 pb-0 md:p-1 md:pb-0.5 border-b flex items-start justify-between shrink-0">
-            <div className="min-w-0 flex-1">
+          {/* On a phone the name and the count have a line of their own and the
+              buttons one below: side by side, the buttons lay over the name. */}
+          <div className="px-2 py-1 md:p-1 md:pb-0.5 border-b flex flex-col gap-1 md:flex-row md:gap-0 md:items-start md:justify-between shrink-0">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 md:block md:flex-1">
               <EditableBacklogName backlogId={backlogId} isScrambled={isScrambled} />
               <p className="text-xs text-foreground mt-0.5">
                 {`${itemCount} item${itemCount !== 1 ? "s" : ""}`}
                 {selectedCount > 0 && <span className="text-primary font-medium"> · {selectedCount} selected</span>}
               </p>
             </div>
-            <div className="flex items-center gap-1 shrink-0 ml-2">
+            <div className="flex flex-wrap items-center gap-1 shrink-0 md:flex-nowrap md:ml-2">
               {(view.boardsVisible || view.timelineAvailable) && <ViewButtons view={view} />}
               {snoozedInBacklog.length > 0 && (
                 <button
@@ -496,7 +498,10 @@ export function ListHeader({
                   title={`${snoozedInBacklog.length} item${snoozedInBacklog.length !== 1 ? "s" : ""} hidden by snooze — click to unsnooze all`}
                 >
                   <BellOff className="w-4 h-4" />
-                  <span className="text-xs font-medium tabular-nums">Snoozed: {snoozedInBacklog.length}</span>
+                  <span className="text-xs font-medium tabular-nums">
+                    <span className="hidden sm:inline">Snoozed: </span>
+                    {snoozedInBacklog.length}
+                  </span>
                 </button>
               )}
               {closedAds.linkedItems.length > 0 && (
@@ -518,11 +523,19 @@ export function ListHeader({
                       press is not, so it steps aside on a phone the way the
                       list/board labels do. */}
                   <span className={`text-xs font-medium tabular-nums ${closedAds.checking || closedAds.closedCount > 0 ? "" : "hidden sm:inline"}`}>
-                    {closedAds.checking
-                      ? `Checking ${closedAds.progress?.done ?? 0}/${closedAds.progress?.total ?? 0}`
-                      : closedAds.closedCount > 0
-                        ? `Closed: ${closedAds.closedCount}`
-                        : "Check for closed ads"}
+                    {closedAds.checking ? (
+                      <>
+                        <span className="hidden sm:inline">Checking </span>
+                        {closedAds.progress?.done ?? 0}/{closedAds.progress?.total ?? 0}
+                      </>
+                    ) : closedAds.closedCount > 0 ? (
+                      <>
+                        <span className="hidden sm:inline">Closed: </span>
+                        {closedAds.closedCount}
+                      </>
+                    ) : (
+                      "Check for closed ads"
+                    )}
                   </span>
                 </button>
               )}

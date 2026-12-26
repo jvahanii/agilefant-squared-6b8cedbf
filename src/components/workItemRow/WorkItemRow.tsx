@@ -496,6 +496,14 @@ function WorkItemNodeContent({
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {/* On a phone the title has the row's width to itself, points beside
+              it, and all else goes on a line below, starting where the title
+              does: one line for everything left the title a word wide. The
+              negative orders are that first line and the break after it. On
+              desktop this box is not there, and the row is one line. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-1.5 md:contents">
+          <div className="-order-1 h-0 basis-full md:hidden" aria-hidden="true" />
+
           {/* Stars before the title, where they can be read and set down a
               list at a glance. Only where the organization rates its items. */}
           {ratingsVisible && (
@@ -537,7 +545,7 @@ function WorkItemNodeContent({
             <textarea
               ref={titleRef}
               rows={1}
-              className="flex-1 text-sm bg-transparent border-b border-primary/40 outline-none px-1 py-0 resize-none overflow-hidden min-h-[1.25rem]"
+              className="max-md:-order-3 max-md:min-w-0 flex-1 text-sm bg-transparent border-b border-primary/40 outline-none px-1 py-0 resize-none overflow-hidden min-h-[1.25rem]"
               value={editTitle}
               onChange={(e) => {
                 setEditTitle(e.target.value);
@@ -555,7 +563,7 @@ function WorkItemNodeContent({
               onClick={(e) => e.stopPropagation()}
             />
           ) : (
-            <span className="flex-1 text-sm break-words whitespace-normal py-0.5">
+            <span className="max-md:-order-3 max-md:min-w-0 max-md:[overflow-wrap:anywhere] flex-1 text-sm break-words whitespace-normal py-0.5">
               <span
                 className="cursor-text"
                 onDoubleClick={(e) => {
@@ -605,7 +613,7 @@ function WorkItemNodeContent({
             isScrambled={isScrambled}
           />
 
-          <div className="flex items-start gap-1 mt-0.5">
+          <div className="contents md:flex items-start gap-1 mt-0.5">
             {pointsVisible && (
               <RowPoints
                 item={item}
@@ -624,32 +632,6 @@ function WorkItemNodeContent({
               />
             )}
 
-            {/* Mobile actions: add a child, or open the item's attributes
-                (deadline, dates, points and the rest). The long-press context
-                menu is unreliable on touch — the row is user-select:none,
-                which suppresses the contextmenu event on Android Chrome — so
-                the sheet is the dependable way to everything else. */}
-            <div className={`flex md:hidden items-center gap-0.5 shrink-0 ${!isSelected ? "invisible" : ""}`}>
-              <button
-                className="w-6 h-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-                aria-label={`Edit attributes of ${item.title}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  show("attributes");
-                }}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-              </button>
-              <button
-                className="w-6 h-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  actions.addChild();
-                }}
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
             {/* Desktop hover actions */}
             <div className="hidden md:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
               <button
@@ -729,10 +711,42 @@ function WorkItemNodeContent({
               </button>
             </div>
             {hasChildren && (
-              <span className="text-xs text-muted-foreground tabular-nums min-w-[12px] text-right">
+              <span className="max-md:-order-2 max-md:mt-1 text-xs text-muted-foreground tabular-nums min-w-[12px] text-right">
                 {shownChildCount}
               </span>
             )}
+          </div>
+
+          {/* Mobile actions, on the selected row only: add a child, or open
+              the item's attributes (deadline, dates, points and the rest).
+              The long-press context menu is unreliable on touch — the row is
+              user-select:none, which suppresses the contextmenu event on
+              Android Chrome — so the sheet is the dependable way to
+              everything else. */}
+          {isSelected && (
+            <div className="ml-auto flex md:hidden items-center gap-2 shrink-0">
+              <button
+                className="w-7 h-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                aria-label={`Edit attributes of ${item.title}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  show("attributes");
+                }}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+              </button>
+              <button
+                className="w-7 h-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                aria-label={`Add an item under ${item.title}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  actions.addChild();
+                }}
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           </div>
         </div>
         </ContextMenuTrigger>

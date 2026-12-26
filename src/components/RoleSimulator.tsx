@@ -45,13 +45,10 @@ const ROLES: Array<{ value: 'owner' | 'admin' | 'member'; label: string; hint: s
   { value: 'member', label: 'Member', hint: 'Standard collaborator' },
 ];
 
-export function RoleSimulator() {
-  const { isSuperuser } = useScramble();
+/** The role being simulated, and changing it, with a word on what it does. */
+function useRoleSimulation() {
   const roleOverride = useOrgStore((s) => s.roleOverride);
   const setRoleOverride = useOrgStore((s) => s.setRoleOverride);
-
-  if (!isSuperuser) return null;
-
   const handleSelect = (role: 'owner' | 'admin' | 'member' | null) => {
     setRoleOverride(role);
     toast({
@@ -61,6 +58,39 @@ export function RoleSimulator() {
         : 'Restored to your real superuser permissions.',
     });
   };
+  return { roleOverride, handleSelect };
+}
+
+/**
+ * The same choice in the ⋮ menu, on a phone. The header shows its button there
+ * only while a role is being simulated, so that it is seen and can be ended.
+ */
+export function RoleSimulatorMenuItems() {
+  const { isSuperuser } = useScramble();
+  const { roleOverride, handleSelect } = useRoleSimulation();
+  if (!isSuperuser) return null;
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+        <IlluminatiIcon className="w-4 h-4" />
+        Simulate role
+      </DropdownMenuLabel>
+      {[{ value: null, label: 'Superuser (real)' }, ...ROLES].map((r) => (
+        <DropdownMenuItem key={r.value ?? 'real'} onClick={() => handleSelect(r.value)}>
+          <span className="flex-1 pl-6">{r.label}</span>
+          {roleOverride === r.value && <Check className="w-4 h-4 ml-2" />}
+        </DropdownMenuItem>
+      ))}
+    </>
+  );
+}
+
+export function RoleSimulator() {
+  const { isSuperuser } = useScramble();
+  const { roleOverride, handleSelect } = useRoleSimulation();
+
+  if (!isSuperuser) return null;
 
   const activeLabel = roleOverride
     ? roleOverride.charAt(0).toUpperCase() + roleOverride.slice(1)
@@ -73,7 +103,7 @@ export function RoleSimulator() {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className={`px-1.5 md:px-2 py-1 rounded-md border transition-colors flex items-center gap-1.5 text-xs font-medium ${
+              className={`px-1.5 md:px-2 py-1 rounded-md border transition-colors shrink-0 ${roleOverride ? 'flex' : 'hidden md:flex'} items-center gap-1.5 text-xs font-medium ${
                 roleOverride
                   ? 'bg-primary/10 border-primary/40 text-primary hover:bg-primary/15'
                   : 'bg-background hover:bg-accent border-border text-foreground'

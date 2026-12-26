@@ -74,8 +74,8 @@ export function OrgSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="gap-1.5 text-sm font-medium max-w-48 truncate">
-            <Building2 className="w-4 h-4 shrink-0" />
+          <Button variant="ghost" size="sm" className="gap-1.5 px-1 md:px-3 text-sm font-medium max-w-48 min-w-0 truncate">
+            <Building2 className="hidden md:block w-4 h-4 shrink-0" />
             <span className="truncate">{activeOrg?.organization_name ?? activeOrgName ?? "Select org"}</span>
             <ChevronDown className="w-3 h-3 shrink-0 text-muted-foreground" />
           </Button>

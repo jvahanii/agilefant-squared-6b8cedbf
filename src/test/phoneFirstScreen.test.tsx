@@ -27,7 +27,7 @@ vi.mock("@/components/RerankGuardHost", () => ({ RerankGuardHost: () => null }))
 vi.mock("@/components/JobSearchRunButton", () => ({ JobSearchRunButton: () => null }));
 vi.mock("@/components/PersistDebugOverlay", () => ({ PersistDebugOverlay: () => null }));
 vi.mock("@/components/OrgSwitcher", () => ({ OrgSwitcher: () => null }));
-vi.mock("@/components/RoleSimulator", () => ({ RoleSimulator: () => null }));
+vi.mock("@/components/RoleSimulator", () => ({ RoleSimulator: () => null, RoleSimulatorMenuItems: () => null }));
 vi.mock("@/components/UserGuideDialog", () => ({ UserGuideDialog: () => null }));
 vi.mock("@/components/TimesheetBrowserDialog", () => ({ TimesheetBrowserDialog: () => null }));
 

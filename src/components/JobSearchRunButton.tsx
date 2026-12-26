@@ -89,7 +89,7 @@ export function JobSearchRunButton() {
   };
 
   const buttonClass =
-    "flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border bg-background hover:bg-accent transition-colors";
+    "flex shrink-0 items-center gap-1 px-2 py-1 text-xs font-medium rounded-md border bg-background hover:bg-accent transition-colors";
   const label = (
     <>
       <BriefcaseBusiness className="w-3.5 h-3.5 text-primary" />
