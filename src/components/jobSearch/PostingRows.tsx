@@ -55,7 +55,8 @@ export function GroupHeading({
 }) {
   const fromPage = isCareerPageRow(group);
   return (
-    <div className="flex items-start gap-2 border-b bg-muted px-2 py-2">
+    // On a phone the link out goes below the text, which needs the width.
+    <div className="flex flex-wrap items-start gap-2 border-b bg-muted px-2 py-2 sm:flex-nowrap">
       <Checkbox
         checked={allChecked}
         onCheckedChange={(c) => onTickAll(!!c)}
@@ -92,7 +93,7 @@ export function GroupHeading({
             href={page.url}
             target="_blank"
             rel="noreferrer"
-            className="text-xs underline shrink-0 text-muted-foreground hover:text-foreground"
+            className="text-xs underline shrink-0 text-muted-foreground hover:text-foreground max-sm:w-full max-sm:pl-12"
             title="Open this career page"
           >
             Open page
@@ -103,7 +104,7 @@ export function GroupHeading({
           href={gmailMessageUrl(group.messageId)}
           target="_blank"
           rel="noreferrer"
-          className="text-xs underline shrink-0 text-muted-foreground hover:text-foreground"
+          className="text-xs underline shrink-0 text-muted-foreground hover:text-foreground max-sm:w-full max-sm:pl-12"
           title="Open this email in Gmail"
         >
           Open in Gmail
@@ -192,11 +193,13 @@ export function PostingRow({
             rel="noopener noreferrer"
             // Opening the posting is not choosing it.
             onClick={(e) => e.stopPropagation()}
-            className="break-words underline decoration-muted-foreground/50 hover:text-primary hover:decoration-primary"
+            className="min-w-0 [overflow-wrap:anywhere] underline decoration-muted-foreground/50 hover:text-primary hover:decoration-primary"
           >
             {l.title}
           </a>
-          <span className="flex shrink-0 items-baseline gap-2">
+          {/* Together on a line of their own when the name leaves no room; on a
+              phone one label can be wider than the row, and wraps too. */}
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
             {extras.deadline ? (
               <DeadlineEditor
                 title={l.title || l.url}
@@ -212,14 +215,14 @@ export function PostingRow({
               // Its own colour: which list a posting is already in is the
               // thing worth spotting while scanning, and it read as one more
               // grey label.
-              <span className="align-middle text-[10px] font-normal uppercase tracking-wide rounded px-1 py-0.5 border border-primary/40 bg-primary/10 text-primary">
+              <span className="min-w-0 [overflow-wrap:anywhere] align-middle text-[10px] font-normal uppercase tracking-wide rounded px-1 py-0.5 border border-primary/40 bg-primary/10 text-primary">
                 {l.alreadyIn ? `already in ${l.alreadyIn}` : "already imported"}
               </span>
             )}
             {l.alsoIn && (
               // A colour of its own again: on the shortlist, or applied for,
               // is not the same news as filed somewhere in the tree.
-              <span className="align-middle text-[10px] font-normal uppercase tracking-wide rounded px-1 py-0.5 border border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+              <span className="min-w-0 [overflow-wrap:anywhere] align-middle text-[10px] font-normal uppercase tracking-wide rounded px-1 py-0.5 border border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                 {l.alreadyImported ? "also in" : "already in"} {l.alsoIn}
               </span>
             )}

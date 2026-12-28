@@ -134,11 +134,14 @@ export function JobSearchRunButton() {
       <Dialog open={!!running} onOpenChange={(open) => !open && setRunning(null)}>
         {/* Wide: a job ad's employer and title are what the decision rests on,
             and they are never cut short, so the rows need the room. */}
+        {/* Never taller than the screen: the list of job ads gives up the height
+            (SavedSearchPicker), so the title and the way out stay in view. */}
         {/* Up and down scroll the list of job ads, wherever focus is in the dialog. */}
-        <DialogContent className="max-w-4xl" onKeyDown={scrollListWithArrows}>
+        <DialogContent className="flex max-h-dvh max-w-4xl flex-col overflow-y-auto p-4 sm:p-6" onKeyDown={scrollListWithArrows}>
           <DialogHeader>
             <DialogTitle>{running?.name ?? "Job search"}</DialogTitle>
-            <DialogDescription className="break-all text-xs">{running?.query}</DialogDescription>
+            {/* Not on a phone, where the list needs the height more. */}
+            <DialogDescription className="break-all text-xs max-sm:sr-only">{running?.query}</DialogDescription>
           </DialogHeader>
           {running && (
             <Suspense fallback={<p className="py-6 text-sm text-muted-foreground">Loading…</p>}>

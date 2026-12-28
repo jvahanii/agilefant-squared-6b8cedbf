@@ -42,6 +42,9 @@ import {
 } from "@/components/jobSearch/jobImport";
 import { GroupHeading, PostingRow, type RowExtras } from "@/components/jobSearch/PostingRows";
 
+/** A button whose words name a list or count emails: they wrap where they do not fit, as on a phone. */
+const WRAPPING_BUTTON = "h-auto min-h-9 max-w-full whitespace-normal py-1.5";
+
 /**
  * Run a saved Gmail search and choose what to import from it.
  *
@@ -372,7 +375,9 @@ export function SavedSearchPicker({
     // URL, overflowed the dialog, and left the list's scrollbar outside the
     // dialog box — where the dialog blocks scrolling, so it looked as if the
     // list would not scroll at all.
-    <div className="min-w-0 space-y-2">
+    // The column lets the list give up height, and only the list: on a phone the
+    // rest fills most of the screen (see the list below).
+    <div className="flex min-h-0 min-w-0 flex-col space-y-2">
       {/* The list is already here; this is what is still being added to it. */}
       {progress !== null && <SearchProgress stage={stage} value={progress} />}
       <div className="flex items-center gap-2">
@@ -414,9 +419,10 @@ export function SavedSearchPicker({
           Reading Jobly postings through your browser… {reading.done}/{reading.total}
         </p>
       )}
-      {/* At most half the window, so on a short screen the dialog still fits
-          with Import selected in reach — the dialog itself does not scroll. */}
-      <div data-scroll-with-arrows className="max-h-[min(24rem,50vh)] overflow-y-auto space-y-4 pr-1">
+      {/* At most half the window, and less where the dialog would not fit
+          otherwise, so Import selected stays in reach. Never less than a row
+          or two: on a screen too short for that, the dialog itself scrolls. */}
+      <div data-scroll-with-arrows className="min-h-32 max-h-[min(24rem,50vh)] overflow-y-auto space-y-4 pr-1">
         {onlyTicked && shownPreview.length === 0 && (
           <p className="py-6 text-center text-xs text-muted-foreground">
             No ads are ticked{filterKeyword ? " among those matching the filter" : ""}. Turn off Only ticked to see them all.
@@ -458,14 +464,14 @@ export function SavedSearchPicker({
           {/* The one list every chosen posting goes into. Saved on the search
               by id, so renaming the list changes what this shows and nothing
               else. */}
-          <label className="flex min-w-0 items-center gap-1.5">
-            <span className="font-medium text-foreground">Import into</span>
+          <label className="flex min-w-0 max-w-full items-center gap-1.5 max-sm:w-full">
+            <span className="shrink-0 font-medium text-foreground max-sm:w-20">Import into</span>
             <select
               value={importList ?? ""}
               onChange={(e) => e.target.value && e.target.value !== importList && void choosePlaceInto("list", e.target.value)}
               disabled={importing}
               aria-label="Import into"
-              className="h-7 max-w-[16rem] truncate rounded-md border border-input bg-background px-1.5 text-xs text-foreground"
+              className="h-7 min-w-0 max-w-[16rem] truncate max-sm:max-w-none max-sm:flex-1 rounded-md border border-input bg-background px-1.5 text-xs text-foreground"
             >
               {/* Shown only while the list in use is not one of this tree's:
                   deleted, or not loaded yet. */}
@@ -480,14 +486,14 @@ export function SavedSearchPicker({
           {/* Where the rows switched to mirror go as well. Shows the default
               until the search chooses another; only lists in other trees,
               since an item holds one list per tree. */}
-          <label className="flex min-w-0 items-center gap-1.5">
-            Mirror to
+          <label className="flex min-w-0 max-w-full items-center gap-1.5 max-sm:w-full">
+            <span className="shrink-0 max-sm:w-20">Mirror to</span>
             <select
               value={mirrorTarget?.backlogId ?? ""}
               onChange={(e) => void choosePlaceInto("mirror", e.target.value || null)}
               disabled={importing}
               aria-label="Mirror to"
-              className="h-7 max-w-[16rem] truncate rounded-md border border-input bg-background px-1.5 text-xs text-foreground"
+              className="h-7 min-w-0 max-w-[16rem] truncate max-sm:max-w-none max-sm:flex-1 rounded-md border border-input bg-background px-1.5 text-xs text-foreground"
             >
               {!mirrorTarget && <option value="">Choose a list…</option>}
               {mirrorBacklogs.map((b) => (
@@ -504,14 +510,14 @@ export function SavedSearchPicker({
               outside this tree and the first list's tree, since an item holds
               one list per tree. Offered once there is a first list. */}
           {(mirrorTarget || secondMirrorTarget) && (
-            <label className="flex min-w-0 items-center gap-1.5">
-              and to
+            <label className="flex min-w-0 max-w-full items-center gap-1.5 max-sm:w-full">
+              <span className="shrink-0 max-sm:w-20">and to</span>
               <select
                 value={secondMirrorTarget?.backlogId ?? ""}
                 onChange={(e) => void choosePlaceInto("secondMirror", e.target.value || null)}
                 disabled={importing}
                 aria-label="Also mirror to"
-                className="h-7 max-w-[16rem] truncate rounded-md border border-input bg-background px-1.5 text-xs text-foreground"
+                className="h-7 min-w-0 max-w-[16rem] truncate max-sm:max-w-none max-sm:flex-1 rounded-md border border-input bg-background px-1.5 text-xs text-foreground"
               >
                 <option value="">Nowhere</option>
                 {secondMirrorBacklogs.map((b) => (
@@ -533,6 +539,7 @@ export function SavedSearchPicker({
           <Button
             size="sm"
             variant="destructive"
+            className={`${WRAPPING_BUTTON} max-sm:flex-1`}
             onClick={importIntoList}
             disabled={importing || progress !== null}
             title={
@@ -544,8 +551,11 @@ export function SavedSearchPicker({
                   : "")
             }
           >
-            {importing && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
-            Import selected into {backlogName(importList)}
+            {importing && <Loader2 className="w-3.5 h-3.5 mr-1 shrink-0 animate-spin" />}
+            {/* The list is named right above, which will do on a phone. */}
+            <span>
+              Import selected<span className="max-sm:hidden"> into {backlogName(importList)}</span>
+            </span>
           </Button>
         ) : (
           <Button size="sm" variant="secondary" onClick={importSelected} disabled={importing || progress !== null}>
@@ -557,6 +567,8 @@ export function SavedSearchPicker({
           <Button
             size="sm"
             variant={noNewJobs ? "destructive" : "secondary"}
+            // On a phone below the other two, so Cancel sits beside the import.
+            className={`${WRAPPING_BUTTON} max-sm:order-1 max-sm:w-full`}
             onClick={markAllRead}
             disabled={importing || progress !== null}
             title={
@@ -566,7 +578,7 @@ export function SavedSearchPicker({
                 : "")
             }
           >
-            <MailCheck className="w-3.5 h-3.5 mr-1" />
+            <MailCheck className="w-3.5 h-3.5 mr-1 shrink-0" />
             {declineLabel(emailCount, pageJobCount)}
           </Button>
         )}
