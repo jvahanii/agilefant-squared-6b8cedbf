@@ -124,8 +124,8 @@ header img{display:block;margin:0 auto 18px;border-radius:50%}
 .site-title{margin:0;font-size:38px;line-height:1.2;font-weight:700}
 .site-title a{color:#333332}
 .tagline{margin:4px 0 0;font-size:17px;line-height:1.4;color:#6b6b6b}
-nav{margin-top:28px;font-size:16px;font-weight:700}
-nav a+a{margin-left:24px}
+header nav{margin-top:28px;font-size:16px;font-weight:700}
+header nav a+a{margin-left:24px}
 main{max-width:780px;margin:0 auto;padding:72px 20px 24px}
 h1,h2,h3,h4{color:#333332;line-height:1.2;margin:1.6em 0 .6em}
 main h1.title,h2.title{margin:0;font-size:47px;line-height:1.3}
@@ -143,6 +143,11 @@ h2.title a{color:inherit}
 .content table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.5}
 .content td,.content th{padding:8px;border:1px solid #ddd;text-align:left;vertical-align:top}
 @media(min-width:1140px){.content img.wide{width:1100px;max-width:none;margin-left:-180px}}
+.contents{margin:0 0 64px;padding:24px 28px 20px;background:#f7f7f7;border-radius:4px;font-size:17px;line-height:1.4}
+.contents h2{margin:0 0 14px;font-size:20px}
+.contents ol{list-style:none;margin:0;padding:0}
+.contents li{display:flex;gap:16px;padding:6px 0}
+.contents time{flex:0 0 74px;font-weight:400;font-size:15px;line-height:24px;color:#6b6b6b}
 .excerpt{margin:0 0 56px;padding-bottom:56px;border-bottom:1px solid #e6e6e6}
 .excerpt:last-child{border:0}
 .excerpt .meta{margin-bottom:16px}
@@ -162,7 +167,7 @@ h2.title a{color:inherit}
 .neighbours a+a{text-align:right}
 .neighbours small{display:block;font-weight:400;color:#6b6b6b}
 footer{padding:40px 20px 56px;text-align:center;font-size:14px;color:#6b6b6b}
-@media(max-width:600px){header{padding-top:28px}main{padding-top:44px}.site-title{font-size:30px}main h1.title{font-size:32px}h2.title{font-size:26px}.content{font-size:18px}.content h1{font-size:28px}.content h2{font-size:26px}.content h3{font-size:22px}.content [style*="padding-left"]{padding-left:12px!important}.comments ol ol{margin-left:14px}.content table,.content tbody,.content tr,.content td,.content th{display:block;border:0}.content tr{padding:10px 0;border-bottom:1px solid #ddd}.content td,.content th{padding:2px 0}}
+@media(max-width:600px){header{padding-top:28px}main{padding-top:44px}.site-title{font-size:30px}main h1.title{font-size:32px}h2.title{font-size:26px}.contents{margin-bottom:48px;padding:20px 18px 14px}.contents li{gap:10px}.content{font-size:18px}.content h1{font-size:28px}.content h2{font-size:26px}.content h3{font-size:22px}.content [style*="padding-left"]{padding-left:12px!important}.comments ol ol{margin-left:14px}.content table,.content tbody,.content tr,.content td,.content th{display:block;border:0}.content tr{padding:10px 0;border-bottom:1px solid #ddd}.content td,.content th{padding:2px 0}}
 `.trim();
 
 function page(options: {
@@ -254,7 +259,7 @@ function frontPage(posts: BlogPost[]): string {
     path: "/blog/",
     lang: "en",
     onFrontPage: true,
-    body: posts
+    body: `${contents(posts)}\n${posts
       .map((post, i) => {
         const image = firstImage(post);
         return `<article class="excerpt" lang="${post.lang}">
@@ -265,8 +270,22 @@ ${image ? `<a href="${post.path}" tabindex="-1" aria-hidden="true"><img src="${i
 <a class="more" href="${post.path}" lang="en" aria-label="Read more: ${escape(post.title)}">Read more</a>
 </article>`;
       })
-      .join("\n"),
+      .join("\n")}`,
   });
+}
+
+/** Every post by month and title, newest first: the front page's table of contents. */
+function contents(posts: BlogPost[]): string {
+  const month = (date: string) =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
+  return `<nav class="contents" aria-labelledby="contents">
+<h2 id="contents">Contents</h2>
+<ol>
+${posts
+  .map((p) => `<li><time datetime="${p.date}">${month(p.date)}</time><a href="${p.path}" lang="${p.lang}">${escape(p.title)}</a></li>`)
+  .join("\n")}
+</ol>
+</nav>`;
 }
 
 /** The feed, whole posts in it, with addresses a reader elsewhere can follow. */

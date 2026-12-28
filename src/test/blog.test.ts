@@ -33,6 +33,14 @@ describe("the blog", () => {
     }
   });
 
+  it("opens with a table of contents: every post once, newest first", () => {
+    const page = parse(files.get("blog/index.html")!);
+    const links = [...page.querySelectorAll("main nav.contents a")];
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(posts.map((p) => p.path));
+    expect(links.map((a) => a.textContent)).toEqual(posts.map((p) => p.title));
+    expect(page.querySelector("main")?.firstElementChild?.className).toBe("contents");
+  });
+
   it("makes a feed and a sitemap that are well-formed XML", () => {
     for (const name of ["blog/feed.xml", "blog/sitemap.xml"]) {
       const xml = new DOMParser().parseFromString(files.get(name)!, "application/xml");
