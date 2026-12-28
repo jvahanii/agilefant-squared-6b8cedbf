@@ -5,7 +5,7 @@
  * blog should fail here instead.
  */
 import { describe, it, expect } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadPosts, parsePost, renderBlog } from "../../blog/blog";
 
@@ -59,6 +59,15 @@ describe("the blog", () => {
         expect(files.has(`${href.slice(1).split("#")[0]}index.html`), `${name}: ${href}`).toBe(true);
       }
     }
+  });
+
+  it("is where the portfolio page's blog links lead, every post among them", () => {
+    const portfolio = parse(readFileSync(join(root, "public", "portfolio.html"), "utf8"));
+    const hrefs = [...portfolio.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")!);
+    expect(hrefs.filter((h) => h.includes("dragilefant.com"))).toEqual([]);
+    const toBlog = hrefs.filter((h) => h.startsWith("/blog/"));
+    for (const href of toBlog) expect(files.has(`${href.slice(1)}index.html`), href).toBe(true);
+    expect(toBlog).toEqual(expect.arrayContaining(posts.filter((p) => p.date < "2026-12-28").map((p) => p.path)));
   });
 
   it("runs no script: the site's policy would block it", () => {

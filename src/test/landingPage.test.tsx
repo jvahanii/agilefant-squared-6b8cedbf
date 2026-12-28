@@ -50,9 +50,10 @@ describe("Landing", () => {
         expect(href, href).toMatch(/^mailto:[^@\s]+@[^@\s.]+\.[^@\s]+$/);
         continue;
       }
-      // /portfolio is a stand-alone page in public/, served as it is, not a route.
+      // /portfolio is a stand-alone page in public/, served as it is, not a route;
+      // /blog/ is pages made by the build (blog/blog.ts).
       // /p/<token> is the public list of open jobs.
-      expect(href, href).toMatch(/^\/(auth(\/sign-up)?|try|user-guide|terms|portfolio|p\/[A-Za-z0-9]{32})$/);
+      expect(href, href).toMatch(/^\/(auth(\/sign-up)?|try|user-guide|terms|portfolio|blog\/|p\/[A-Za-z0-9]{32})$/);
     }
   });
 

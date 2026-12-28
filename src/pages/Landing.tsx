@@ -407,6 +407,10 @@ export default function Landing() {
             <Link to="/user-guide" className="hidden text-muted-foreground hover:text-foreground md:inline">
               User guide
             </Link>
+            {/* Not a Link: the blog is pages of its own (blog/blog.ts), not the app's. */}
+            <a href="/blog/" className="hidden text-muted-foreground hover:text-foreground md:inline">
+              Blog
+            </a>
             <Link to="/auth" className="rounded-md px-3 py-1.5 font-medium hover:bg-muted">
               Sign in
             </Link>
@@ -642,6 +646,9 @@ export default function Landing() {
             <Link to="/user-guide" className="hover:text-foreground">
               User guide
             </Link>
+            <a href="/blog/" className="hover:text-foreground">
+              Blog
+            </a>
             <a href="/portfolio" className="hover:text-foreground">
               Portfolio
             </a>
