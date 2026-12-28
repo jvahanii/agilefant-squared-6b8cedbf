@@ -1,1 +1,6 @@
+# The blog's feed under the address WordPress gave it.
+/blog/feed /blog/feed.xml 301
+/blog/feed/ /blog/feed.xml 301
+# A post that WordPress moved to a new date when it was rewritten.
+/blog/2018/02/21/scaling-agile-safe-and-sound/ /blog/2023/12/17/scaling-agile-safe-and-sound/ 301
 /* /index.html 200

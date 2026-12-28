@@ -1,0 +1,68 @@
+---
+title: SAFe with Vanilla Jira Reloaded
+lang: en
+---
+<p>So you still want to use Jira in your SAFe-going organization? Here’s another, an even simpler way to do it.</p>
+<p><img src="/blog/images/safe-with-vanilla-jira-reloaded-1.webp" alt="bird flying under blue cloudy sky" width="740" height="494"></p>
+<p style="text-align:right"><i>– Any intelligent fool can make things bigger, more complex, and more violent. It takes a touch of genius, and a lot of courage to move in the opposite direction<br>
+– E.F. Schumacher</i></p>
+<p>Back in May 2018, I posted about the <a href="/blog/2018/02/16/the-simplest-way-to-run-safe-with-jira/">The simplest way to run SAFe with Jira</a>. After that, I’ve at clients as well as in attending other Jira-spouting companies’ breakfast seminars run into more set-ups which attempt the same – some better, some worse, but definitely more complicated. </p>
+<p>Now, I don’t here intend to go into the details of why you would want to run SAFe with Jira and the fundamental challenges which lie in that direction – these are quite thoroughly described <a href="https://www.nitor.com/en/news-and-blogs/simplest-way-run-safe-jira">in my previous post</a>.</p>
+<p>But alas, there is an even simpler way to run SAFe with Jira, which may be too obvious to notice at first. </p>
+<h1>Confusion in the plugin land</h1>
+<p>I’ve had the set-up described below in my mind for some time already, but it took something I read this very morning on the <a href="https://groups.google.com/forum/#!topic/structure-cloud/ZCkI2Lu2bq0">ALMWorks’ Structure for Cloud Google discussion group</a> which got me sparked about returning to the topic. </p>
+<p>This is what I saw:</p>
+<p><i>[Structure’s] customers split into two camps to deal with the discrepancy of how Jira does things and how SAFe prescribes it.</i></p>
+<ol>
+<li><i> Some customers adapt the wording in their process to adapt to Jira’s […] They reason that a feature by any other name, is still a feature. […] They also work diligently to make sure everyone knows that instead of Epic -&gt; Feature -&gt; Story, their hierarchy is […].</i></li>
+<li><i> A more common case is to adapt Jira to [match SAFe’s terminology]. They will link their Epics to Features and have Features link to Stories. They will define a specific issue link that reflects this relationship and will not use Jira’s built-in Jira of Stories under Epics. For example, they will use an issue link called “Implements”, so in their hierarchy, an Epic is implemented by Features, and in turn Features in implemented by Stories.</i></li>
+</ol>
+<p>Now, as you might have guessed, I don’t recommend either of these approaches. There are simpler set-ups.</p>
+<h1>Another Simplest Way – The SuperVanilla</h1>
+<p>This set-up – let’s call it “SuperVanilla” is so obvious that was bound to be overlooked. Let’s walk through how to set up in terms of <b>issue types</b>, <b>workflows</b>, <b>boards </b>and <b>progress metrics</b>.</p>
+<p>The set-up is such that for each SAFe portfolio, you can create a separate project using the steps below. However, do first consider whether you really have many separate portfolios <a href="https://www.scaledagileframework.com/portfolio-level/">as defined in SAFe</a> – in all but the very largest of companies, you really don’t. </p>
+<p>I also don’t suggest that you’d take this model as the prescription you follow until the end of time. What I definitely am saying is that only start complicating things when you are really, persistently, in pain without doing so.</p>
+<p>Also, if you have teams which prefer their own way of keeping track of their Sprint level work, I would not impose Jira on them. What matters is keeping the Features’ progress up to date.</p>
+<p>Furthermore, since in this set-up everything is in the same Jira project, if you want to restrict the visibility of certain issues, you can apply issue-level security. But I would not suggest going that way either.</p>
+<p>OK, let’s get started!</p>
+<h2>Issue types</h2>
+<p>SAFe has a three-level hierarchy of Epics, Features and Stories. Never mind here the special terms they’ve cooked up for &nbsp;“Epics that can be completed by a single program / a single value stream”. </p>
+<p>Jira, too, has a three-level hierachy – at least sort of – Epics, Stories and Sub-tasks.</p>
+<p>If we forget about the <a href="/blog/2018/09/11/a-three-level-requirements-hierarchy-drives-batch-size-up/">problems that come from having a fixed-level requirements taxonomy with named levels</a> – most practitioner audiences I’ve spoken to do so as well – we get SAFe’s levels by simply removing the extra issue types and renaming the rest. </p>
+<p>The end result should look like this:</p>
+<p><img src="/blog/images/safe-with-vanilla-jira-reloaded-2.webp" alt="1" width="482" height="588" loading="lazy"></p>
+<p>I usually recommend to keep Bug as a separate issue type.</p>
+<h2>Workflows</h2>
+<p>Then, let’s look at the workflow configurations. Here, I’ve gone with the simplest solution that could possibly work – the same workflow for all issue types:</p>
+<p>FUNNEL for ‘everything that comes up’, BACKLOG for things which are understood well-enough so that we can work on them, and an ANALYSIS stage to separate those. </p>
+<p><img src="/blog/images/safe-with-vanilla-jira-reloaded-3.webp" alt="2.PNG" width="301" height="427" loading="lazy"></p>
+<p>Program Increments (PI) are modeled using the states THIS TIMEBOX and IN PROGRESS. Those Features which are in a PI which yet have no stories ongoing are in the THIS TIMEBOX stage, while those which have work ongoing are in the IN PROGRESS stage.</p>
+<p>Another thing to consider – which I have not added here for the sake of simplicity – is that you will want to have a REJECTED stage to keep FUNNEL clean and to a manageable size.</p>
+<h2>Boards</h2>
+<p>The simplest solution is of course to use a single Jira Kanban board. Don’t use a Scrum board – Jira’s sprint functionality is very much glued-on-afterwards and thus rather convoluted. Definitely, it will not make things simpler. </p>
+<p>And furthermore, with set-up there is no need to use Jira’s sprint functionality it at all.</p>
+<p>The first step there is to set up columns that match the workflow. The result will look like this:</p>
+<p><img src="/blog/images/safe-with-vanilla-jira-reloaded-4.webp" alt="3.PNG" width="1100" height="266" loading="lazy" class="wide"></p>
+<p>The general filter simply looks up all the issues in the project. On top of that, we create three quick filters to discern between Epics, Features, Stories and Bugs. Here are the filters for the three first mentioned, doing the Bug filter is left as an exercise for the reader:</p>
+<p><img src="/blog/images/safe-with-vanilla-jira-reloaded-5.webp" alt="4.PNG" width="444" height="229" loading="lazy"></p>
+<h2>Teams and trains</h2>
+<p>In addition, since all the teams’ work is in a single project, we need some way to discern and possibly also filter what issues – if any, belong to which team and train.</p>
+<p>I discourage using components to denote teams or trains – those are best used to model – surprise – components. </p>
+<p>Also, using a single login to denote an entire team like I suggested in <a href="https://www.nitor.com/en/news-and-blogs/simplest-way-run-safe-jira">my previous post</a> is both <a href="https://www.atlassian.com/legal/cloud-terms-of-service?_ga=2.193785066.692354595.1552465767-1371501790.1548678645">forbidden</a> as well as a tad too radical for most organizations. &nbsp;</p>
+<p>While we could configure groups to denote different teams, <b>using labels is the simplest route to take</b>. They can easily be seen on virtually any Jira screen and are quite easy to use. </p>
+<p>In the case when there are several teams (or trains) who need to collaborate on a story, applying several labels is easy, and using labels can also be applied when there are multiple trains who work on the same solution. So, now we have the following quick filters:</p>
+<p><img src="/blog/images/safe-with-vanilla-jira-reloaded-6.webp" alt="5.PNG" width="501" height="240" loading="lazy"></p>
+<p>And the board itself looks like this; just use different filters to look up only those items you are interested in.</p>
+<p><img src="/blog/images/safe-with-vanilla-jira-reloaded-7.webp" alt="6.PNG" width="1100" height="481" loading="lazy" class="wide"></p>
+<h2>Progress metrics</h2>
+<p>The most obvious metric you might want to have is to follow an Epic’s progress over time. To make that possible, create another quick filter which looks up the Epic’s Features using the following JQL</p>
+<p><b>“Epic Link” = [issue key of the Epic] AND type = Feature</b></p>
+<p>Note, that without the type limitation, the query will also bring up also the Stories under the Feature – which we do not want.</p>
+<p>Then, look up the cumulative flow diagram, and apply the quick filter. Since Jira’s cumulative flow diagram counts the issues and does not weigh them with e.g. story points, it’s best to strive for Features of a uniform size.&nbsp;But then again, <a href="https://ronjeffries.com/xprog/articles/the-noestimates-movement/">that’s what you should pursue anyhow</a>.</p>
+<p>While you have to a quick filter for each individual Epic whose progress you wish to monitor, the configuration is not a huge effort. You probably don’t have that many Epics simultaneously launching – or if you do, looking up a particular Epic’s progress is not your most pressing problem. </p>
+<p>Anyhow, once you’ve created the first one, it’s a simple copy-paste operation in the quick filters where you simply replace the key of the Epic.</p>
+<p>Looking up a Feature’s progress is also fairly straightforward – look up the related stories directly from the Feature itself, and discuss with the team(s) involved. Since Features should not span that long, there is probably not a need for explicit progress tracking as a function of time. </p>
+<p>But, if you want to, the steps to create a progress metric for Features are exactly the same as for Epics.</p>
+<p>As for Sprint burn-ups, pick your team, filter based on label, look up the cumulative flow diagram and there you have it.</p>
+<h2>Anything else?</h2>
+<p>So there you have it – possibly the simplest possible way to run SAFe with Plain Vanilla Jira. If you think I have overlooked something important, feel free to drop me a note and I’ll try to accommodate it. </p>

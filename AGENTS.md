@@ -5,3 +5,4 @@
 - Jira ADF documents must put `version: 1` at the document root; test the API document shape, since text round trips alone do not establish Jira accepts it.
 - Remember deleted lists and trees in `src/store/deletedContainers.ts` and skip them in every list/tree save; queued item saves otherwise write deleted containers back. Only undo may forget them.
 - Sync external web links through the shared Jira reconciliation baseline, merging by safe URL; never alter Jira application-owned remote links, and preserve existing links on first adoption.
+- The blog at /blog is static pages built from `blog/posts` by `blog/blog.ts` (a plugin in vite.config.ts): a new post is one HTML file there, named date-address, with its pictures in `public/blog/images`. Keep existing post addresses: dragilefant.com links map to them one to one. No scripts or embeds; the site's policy blocks them.

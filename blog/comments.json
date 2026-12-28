@@ -1,0 +1,94 @@
+{
+  "a-three-level-requirements-hierarchy-drives-batch-size-up": [
+    {
+      "id": 13,
+      "name": "bradapp",
+      "date": "2018-10-03",
+      "html": "<p>FYI – note that the tri-level Epic-&gt;Feature-&gt;Story breakdown *predates* SAFe/Leffingwell by several years. It came about during the days of XP, Scrum, FDD, sometime between 2004-2008 as a result of the three main different backlogs: product backlog, release backlog, sprint backlog. The basic definition was as follows:<br>\n– Stories fit into a sprint<br>\n– Features fit into a release (not into a sprint, tho a team might be able to “swarm” around a feature within a single sprint)<br>\n– Epics were too vague/big for a sprint or a release, and might even span multiple releases, but the main use of them was as “unrefined” product backlog-items that needed to further breakdown (preferably splitting) and weren’t considered “concrete” enough to size or estimate even for a release.</p>\n<p>So it was really just a two-level (concrete) hierarchy, and epics were just placeholders for PBIs needing more clarification before attempting release-planning (much less sprint-planning). Sometime later they started being equated with portfolio-level and/or system-level entities (larger than a single application/product) and that is when the become a 3rd-level (top-level) breakdown. And that was usually the limit until other agile-scaling attempts started introducing larger-than-epic entities like “saga”, “initiative”, and (core) capabilities to go more than 3 levels deep. (SAFe didn’t do this until v3.0 in 2016 when it expanded to epic–&gt;capability–&gt;feature–&gt;story)</p>"
+    },
+    {
+      "id": 14,
+      "replyTo": 13,
+      "name": "Dr. Agilefant",
+      "date": "2018-10-03",
+      "html": "<p>Thanks! Would you have a reference to where it first appeared? I do not recall that kind of explicit definition (that is, typing the items according to where they ’fit’ pre-dating Leffingwell’s blog writings around 07-08. Always good to get one’s history straight 🙂</p>"
+    },
+    {
+      "id": 1695,
+      "replyTo": 13,
+      "name": "Dr. Agilefant",
+      "date": "2026-04-12",
+      "html": "<p>No reference, didn’t happen? 🙂</p>"
+    }
+  ],
+  "safe-with-vanilla-jira-reloaded": [
+    {
+      "id": 158,
+      "name": "calpoy",
+      "date": "2019-04-10",
+      "html": "<p>I have enjoyed both of your approaches to using JIRA outright to implement SAFe. A vanilla approach to a SAFe implementation using more of the products from Atlassian’s suite (Confluence + JIRA + Portfolio) would be great.</p>"
+    },
+    {
+      "id": 505,
+      "name": "Johan",
+      "date": "2020-03-11",
+      "html": "<p>Is there a trick to using Jira’s WIP limit on these kinds of board which many teams use? For instance in SAFe Program Management might have a WIP limit on features and the teams have different WIP limits on stories. Is there a way to visualize that in your approach?<br>\nI feel that one of the biggest problems is that we (as humans) tend to skip the WIP limit, at least in the beginning.</p>"
+    },
+    {
+      "id": 506,
+      "replyTo": 505,
+      "name": "Dr. Agilefant",
+      "date": "2020-03-11",
+      "html": "<p>I believe using Jira’s WiP limits is something this kind of setup has to live without :-/</p>"
+    }
+  ],
+  "the-impossible-battle": [
+    {
+      "id": 1326,
+      "name": "Boring Norm",
+      "date": "2022-08-15",
+      "html": "<p>You can kill a rakshasa instantly by hitting it with a blessed crossbow bolt.<br>\nAlso, backstabbing with thieves can take out one thing per turn – a backstab with a magic longsword and decent strength does over 100 damage by that point.</p>"
+    },
+    {
+      "id": 1327,
+      "replyTo": 1326,
+      "name": "Dr. Agilefant",
+      "date": "2022-08-16",
+      "html": "<p>Wow, did not know the blessed crossbow bolt thing! Where in the game you can get those?</p>"
+    },
+    {
+      "id": 1358,
+      "name": "Korgz",
+      "date": "2023-01-14",
+      "html": "<p>Hey, something doesn’t sound right. Half-elves have the following maximum levels: 5 for cleric, 8 for fighter and 8 for mage. Your characters are well above these limits. This would give them longer spell durations, more HP, better Thac0 etc.</p>"
+    },
+    {
+      "id": 1359,
+      "replyTo": 1358,
+      "name": "Dr. Agilefant",
+      "date": "2023-01-14",
+      "html": "<p>You’re right. I disregarded the level limitations using the gold box companion:  <a href=\"https://gbc.zorbus.net/\">https://gbc.zorbus.net/</a></p>\n<p>So I did cheat there. Have to add that to the post itself. Thanks! I think that 5-8-8 levels might be enough to pull off the same trick, though. I only later (after this) learned that Rakshasas get instakilled from silver arrows, so that the lower levels might be compensated by that. The most important things are the bombing rounds, I think.</p>"
+    },
+    {
+      "id": 1694,
+      "name": "Raz Campbell",
+      "date": "2025-07-26",
+      "html": "<p>I’m massively impressed!! That was NEVER an easy fight. Even with the dust.</p>"
+    }
+  ],
+  "please-install-the-spotify-model-for-me": [
+    {
+      "id": 1692,
+      "name": "ilbale",
+      "date": "2024-11-23",
+      "html": "<p>Thank you for this insightful and well written article. My favourite quote:  “And just like with SAFe, these additional details provide the legacy organization a scaffolding with places to hide in,&nbsp;<strong>so you really don’t have to change all that much.</strong>&nbsp;”</p>\n<p>I’ve seen this first-hand, but never seen it described so concisely. </p>"
+    },
+    {
+      "id": 1693,
+      "replyTo": 1692,
+      "name": "Dr. Agilefant",
+      "date": "2024-11-23",
+      "html": "<p>Thanks for the comment. I’d imagine most of us have seen that, and only that, first hand 🙂 </p>"
+    }
+  ]
+}

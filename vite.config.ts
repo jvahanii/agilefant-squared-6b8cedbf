@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { execSync } from "node:child_process";
 import { componentTagger } from "lovable-tagger";
+import { renderBlog } from "./blog/blog";
 
 /**
  * The build's identity: which commit it came from, and when it was made.
@@ -49,6 +50,30 @@ function emitVersionFile(build: ReturnType<typeof resolveBuild>): Plugin {
   };
 }
 
+/**
+ * Dr. Agilefant's Blog at /blog: plain pages made from blog/posts (blog/blog.ts).
+ * Written beside the app by a build; in development, made afresh for each visit.
+ */
+function blogPages(): Plugin {
+  return {
+    name: "blog-pages",
+    generateBundle() {
+      for (const [fileName, source] of renderBlog(__dirname)) this.emitFile({ type: "asset", fileName, source });
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? "").split("?")[0];
+        if (path !== "/blog" && !path.startsWith("/blog/")) return next();
+        const file = path === "/blog" ? "blog/index.html" : path.slice(1).replace(/\/$/, "/index.html");
+        const source = renderBlog(__dirname).get(file);
+        if (source === undefined) return next();
+        res.setHeader("Content-Type", file.endsWith(".xml") ? "application/xml" : "text/html; charset=utf-8");
+        res.end(source);
+      });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const build = resolveBuild();
@@ -66,7 +91,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_BUILD__: JSON.stringify(build),
     },
-    plugins: [react(), emitVersionFile(build), mode === "development" && componentTagger()].filter(Boolean),
+    plugins: [react(), emitVersionFile(build), blogPages(), mode === "development" && componentTagger()].filter(Boolean),
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),

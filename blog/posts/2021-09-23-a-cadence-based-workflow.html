@@ -1,0 +1,109 @@
+---
+title: The cadence-based workflow
+lang: en
+---
+<p>So you still, even after all this time, need to use Jira in your SAFe-going organization? Or are you using Trello? Or any other tool (even if it’s a wall and some post-its) that has “workflow” as a big the visible key element? There may be a better way of leveraging it, read on…</p>
+
+<figure><img src="/blog/images/a-cadence-based-workflow-1.webp" alt="" width="740" height="493"><figcaption><br><em>“<em>“Get rhythm when you get the blues” – Johnny </em>Cash</em> <br>(Photo by&nbsp;<a href="https://unsplash.com/@matthijssm?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Matthijs Smit</a>&nbsp;on&nbsp;<a href="https://unsplash.com/s/photos/rhythm?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>)</figcaption></figure>
+
+<p>This post is a continuation and refinement of the series where I’ve examined simpler ways of using Jira to run a SAFe-like model (see the <a href="/blog/2020/03/11/safe-with-vanilla-jira-reloaded/">2020 version</a> and <a href="/blog/2018/02/16/the-simplest-way-to-run-safe-with-jira/">the 2018 version</a>). They also explain the problematics of using Jira to run SAFe in detail.</p>
+
+<p>Re-examining this topic was spurred both two things: by the good experiences I’ve had applying the model at my current employer, <a href="https://www.dna.fi/">DNA</a>, and a recent <a href="https://almworks.com/safe">page of (IMO bad) workarounds</a> to run SAFe with Jira put together by <a href="https://almworks.com/">ALM Works</a> (the creators of e.g. <a href="https://almworks.com/structure/overview.html">Jira Structure</a>).</p>
+
+<p>Everything I wrote about in the <a href="/blog/2020/03/11/safe-with-vanilla-jira-reloaded/">2020 version</a> regarding <strong>issue types</strong>, <strong>number of boards</strong> and <strong>progress metrics</strong> still applies here, so I’ll head right into the “new” juicy bit: <strong>the planning cadence based workflow</strong> – as opposed <strong>less-than-optimal barrel-riding the waterfall type workflows you tend to encounter in the wild</strong>.</p>
+
+<p>Let’s start with the latter</p>
+
+<h2>Riding the waterfall in the barrel workflows</h2>
+
+<p>Often, the workflows you see in your local Jira resemble something like this:</p>
+
+<figure><img src="/blog/images/a-cadence-based-workflow-2.webp" alt="" width="740" height="87" loading="lazy"></figure>
+
+<p>It is an example workflow from SAFe that’s been around since SAFe 3.0 (I think). For the above pic, I’ve combined the <a href="https://www.scaledagileframework.com/portfolio-kanban/">portfolio</a> and the <a href="https://www.scaledagileframework.com/program-and-solution-kanbans/">program</a> kanban workflows from SAFe 5.1. There’ the stages have clear definitions.</p>
+
+<p>But when you encounter it in the wild, the definitions of the various stages may be or may not be documented somewhere in the depths of the local Confluence. If they are, theytypically have been written years ago by SAFe-consultants who have already left the building.  </p>
+
+<p>But at least you can be sure that everyone – even the teams aboard the same “agile release train” using the board tend to understand the stages in their own special ways. As a result, it’s hard to assess whether the work items are actually up-to-date – and even if they weren’t, even less guidance on where they should reside. </p>
+
+<p>Also take note of the embedded stage-gate and waterfall flavors in the model.</p>
+
+<p>Another, even more common workflow you see out there is something like this:</p>
+
+<figure><img src="/blog/images/a-cadence-based-workflow-3.webp" alt="" width="705" height="81" loading="lazy"></figure>
+
+<p>A true waterfall, combined with relay-race handovers from business analysts to coders to testers and integrators, nicely cemented as the de-facto mode of working in your favourite “agile” tool. It also both <a href="https://www.keystepstosuccess.com/wp-content/uploads/2019/08/scrum_blind_date-1.jpg">separates the&nbsp;concerns of different specialists</a> (as opposed to working as a team) as well as caters to the <a href="https://www.youtube.com/watch?v=CostXs2p6r0">resource utilization optimization</a> needs of your <a href="https://www.keystepstosuccess.com/wp-content/uploads/2020/04/triple_taxation.jpg">favorite big offshore delivery center</a>.</p>
+
+<p>The planning cadence based workflow</p>
+
+<p>In the teams and multi-team settings I’ve coached during the past few years, I have come to suggest a workflow which is based on the planning cadence the team or organization strives to adhere to.&nbsp; </p>
+
+<p>Here is an example of a such a workflow devised as the starting point for a multi-team Scrum organization; the columns before <em>This sprint</em> represent (their best guess at) the roadmap, while the columns to the right of it represent the contents and status of the ongoing sprint.</p>
+
+<figure><img src="/blog/images/a-cadence-based-workflow-4.webp" alt="" width="740" height="222" loading="lazy"></figure>
+
+<p>While sometimes this kind of worklow at first raises eyebrows and even the occasional WTF from even those who are really agile savvy, I’ve yet to meet people who have tried it out in practice and want to go back. </p>
+
+<p>The rumour has it that in the Fall of 2021, even the highly skilled agile coaches at Nitor Delta adopted this style of workflow to manage their operational work as one of them had seen it work at DNA.</p>
+
+<p>As this approach at designing the workflow seems at first to be a bit out-of-the box, I know I’m bound to encounter some setbacks. The level of transparency – and the requirements for splitting work and keeping the items up to date – admittedly can be too much for some situations. But at the time of writing this, such setbacks have not yet happened.</p>
+
+<p>Note, that all the work items – be it <strong>Epics, Features, Stories, Sub-tasks, Bugs</strong> – whatever you have, <strong>are using exactly the same workflow</strong>. As in my previous Jira usage posts, you use quick filters to see what work items you’re interested in (you can even devise filters to see all the items under a particular Epic or sets of Epics), and in a similar matter, separate teams by using labels and quick filters.</p>
+
+<p>The first question that people usually have how does one interpret putting an Epic into a particular column. <strong>That denotes when we expect it to be ready</strong>. For example, an Epic might reside in the Next quarter column – that is when we believe it would be ready – and all the while Stories from it are being worked on in this sprint, the next sprint and so on. Or, if we believe a Feature is supposed to be ready for release during this Sprint, it can go into the Sprint level columns. And as with my previous posts, there’s no need to use Jira’s rather convoluted and glued-on sprint functionality.  </p>
+
+<p>Here’s another example, used by a multi-team team organization working without a sprint cadence:</p>
+
+<figure><img src="/blog/images/a-cadence-based-workflow-5.webp" alt="" width="733" height="211" loading="lazy"></figure>
+
+<p>As there are no sprints, the teams use the Month and Week slots to plan their near term future. They even have a “now” column to help visualize and plan what each of them is actually working on right now.&nbsp;</p>
+
+<p>Then, an example workflow built in the style of SAFe :<br><img src="/blog/images/a-cadence-based-workflow-6.webp" alt="" width="624" height="156" loading="lazy"></p>
+
+<p>Here, we have the Next PI and This PI columns to denote the roadmap and the current plan. Newly added work items go to the Refinement column. That column should be kept empty, and as items come, it is decided where they should go to. A critical bug could go directly into the sprint and the top of the <em>In progress</em> column, while some discovered enhancements or important business hypotheses to be tested might go to some of the left-hand columns.</p>
+
+<p>In this example, the deployment decision is something this particular agile release train cannot do it on its own, and thus that stage is not considered a part of the sprint, but rather “undone work” (a <a href="https://less.works/less/framework/definition-of-done#UndoneWork-RiskandDelay">concept from LeSS</a> that <a href="https://www.scaledagileframework.com/accelerating-flow-with-devsecops-and-the-software-factory/">SAFe also has since then adopted</a>).</p>
+
+<p>Frequently asked questions</p>
+
+<p>Every now and then, when people I work with encounter this rather unorthodox way of laying out the Jira workflow, they have questions regarding how does this model handle the things they were used to do with their previous, waterfallish workflow.&nbsp;</p>
+
+<p>I’ve collected some questions and answers below, and will keep updating them as I run into them.</p>
+
+<p><strong>Q: How can we know whether an Epic will be completed and which column should it go to?</strong> Well, it’s an Epic, so you can’t know. But you can guess: put it to the column that you think best fits. Could be the next PI, later, or maybe someday. The aim is to communicate your guess to other parties, and the possible hard questions that follow may help you define and split the items further.</p>
+
+<p><strong>Q: If you’re using only a single board for many teams, how can the teams see and plan only their own work?</strong> Label the work per team (apply more labels if more teams are responsible) and use quick filter. And anyway, Jira doesn’t support the concept of the team, so with any workflow you’ll have to tackle this somehow.</p>
+
+<p><strong>Q: Will the board be really slow as it contains all the work items from all the teams?</strong> Yes, the board does get slower with really many items. But in my experience it will not get too slow (compared to the general sluggishness of Jira).</p>
+
+<p><strong>Q: Surely, bugs will need a different workflow?</strong> Well, fixing bugs is work, just like your stories and features. So far I’ve seen no good reasons to model the life of bugs any differently. In my opinion, the decisions when to fix which bugs are spelled out in this model rather clearly.</p>
+
+<p><strong>Q: Surely, we will need more columns to denote how the work proceeds inside a sprint? And if we add them, there will be really many columns.</strong> Certainly, if your team does not work as a team, and work gets passed around from analysts to coders to testers, additional steps to just <em>In progress</em> will prove useful. You can either model these things as sub-tasks, or then just add the columns. In one setting I encountered we ended up adding <em>development</em>, <em>ready for integration testing</em>, <em>integration testing</em>, and <em>acceptance testing</em> as separate columns, as the matureness of the organization in question needed it. But still, a clear win is that here, these all meant to happen and get done inside a single sprint.</p>
+
+<p><strong>Q: In our stage-gate model, we have a phase where we get a formal sign-off from the customer that the requirements are OK and we can proceed with design and development. How do you handle it in this model? </strong>My suggestion is to create sub-tasks (e.g. Signoff with customer) for such things to leave the trace. I guess I don’t have to find you references that formal sign-offs such as these can be a sign of dysfunction. Customer collaboration over contract sign-offs and so on.</p>
+
+<p><strong>Q: It’s really hard to use the columns beyond This month, as we need to split the items so small.</strong> Learning to split the work into end to end slices is hard. But gets easier as you are forced to practice it applying this model.</p>
+
+<p><strong>Q: We are using the </strong><a href="https://www.getxray.app/test-management?utm_term=xray%20for%20jira&amp;utm_campaign=Search+-+Xray+WW+-+Branded+-+Xray&amp;utm_source=adwords&amp;utm_medium=ppc&amp;hsa_acc=9970092548&amp;hsa_cam=9413622708&amp;hsa_grp=119513873037&amp;hsa_ad=540677883080&amp;hsa_src=g&amp;hsa_tgt=kwd-336935776200&amp;hsa_kw=xray%20for%20jira&amp;hsa_mt=e&amp;hsa_net=adwords&amp;hsa_ver=3&amp;gclid=CjwKCAjwy7CKBhBMEiwA0Eb7auTPi5zIs3qNAiOFGgO_8DGnoQFA2pFMlGPaiBPYXAfKiQ3LNk-KDRoC1_MQAvD_BwE"><strong>Xray plugin</strong></a><strong> for supporting quality assurance; surely the Test Plan, Test Set, Test and Test Execution will need a different workflow?</strong> This is more complicated than most of the questions I’ve run into.</p>
+
+<p>As a side note, with my history as a recovering tool vendor, I find myself questioning whether XRay is some form of specialists-cementing-their-importance-and/or-separation-of-concerns (as opposed to going for fast-paced close collaboration where everyone has the title of ‘team member’) with additional tooling. Does XRay just adds buttons, knobs and other moving parts of questionable usefulness, with the the spirit of the waterfall being ever watchful…</p>
+
+<p>But my biases aside, let’s take this apart.</p>
+
+<p>I’ve taken the following issue type definitions from <a href="https://www.eficode.com/blog/the-ultimate-guide-test-management-for-atlassian-jira">Eficode’s xRay page</a>:</p>
+
+<ul><li><strong>Precondition:</strong> Defines what must be</li><li>&nbsp;done before test steps can be executed</li><li><strong>Test Plan:</strong> Defines what tests should be executed for what version</li><li><strong>Test Set:</strong> A group of tests, for example all tests related to some application functionality. One test can belong to multiple test sets.</li><li><strong>Test:</strong> A test case and it includes test steps, actions and expected results from those</li><li><strong>Test execution:</strong> Represents a single execution of the test. Test executions can be created directly via Jenkins integration</li></ul>
+
+<p>Clearly, executing tests is work. If we are doing that in this sprint, they would go there; if in the next sprint, they would go there. Designing tests, test sets and test plans is work as well, so I can’t see a reason it could not be handled just like any other work.</p>
+
+<p>However, one case I see where an additional workflow step could be warranted is in creating more visibility into the the case of tests which fail. While putting a failed test into a done column would clearly not work, some visibility could be lost by returning it into a previous step as well.</p>
+
+<p>This might be resolved by adding a column inside a sprint: something along the lines of <em>Failed / Could not test / Broken</em><strong><em>. </em></strong>If a test is failed, it goes into that column. If a Story is found broken, it will go to that column. Like this:<br></p>
+
+<figure><img src="/blog/images/a-cadence-based-workflow-7.webp" alt="" width="740" height="265" loading="lazy"></figure>
+
+<p>For fixing, the the Story goes back into the This sprint column, along with the failed tests, and the cycle repeats until either the test is passed (and is Done), or it is decided that the Story is postponed.</p>
+
+<p>Now, I have not used XRay in practice, so I’ll return to this after further discussing with the experts who were interested in this question.</p>
+
+<p>EDIT: in the end, we decided to omit the XRay items from the common board, and put a separate board for them, with a different flow. They were just “too different”.</p>
