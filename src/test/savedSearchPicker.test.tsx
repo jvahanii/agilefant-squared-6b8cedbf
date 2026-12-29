@@ -54,8 +54,10 @@ let superuser = true;
 vi.mock("@/contexts/ScrambleContext", () => ({ useScramble: () => ({ isSuperuser: superuser }) }));
 let savedSearches: unknown[] = [];
 /** The saved search's import-list and mirror columns, as the picker reads them. */
-let autoPlaceRow: Record<string, string | null> | null = null;
+let autoPlaceRow: Record<string, string | boolean | null> | null = null;
 const updates: Record<string, unknown>[] = [];
+/** The applications queued, and what the database answers. */
+const queueRows = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: () => {
@@ -68,6 +70,7 @@ vi.mock("@/integrations/supabase/client", () => ({
           updates.push(values);
           return chain;
         },
+        upsert: (rows: Record<string, unknown>[], options: unknown) => ({ select: () => Promise.resolve(queueRows(rows, options)) }),
       };
       return chain;
     },
@@ -153,6 +156,8 @@ beforeEach(() => {
   savedSearches = [];
   autoPlaceRow = null;
   updates.length = 0;
+  queueRows.mockReset();
+  queueRows.mockImplementation((rows: unknown[]) => ({ data: rows.map((_, i) => ({ id: String(i) })), error: null }));
   readerInstalled = false;
   readPostingFacts.mockReset();
   applySiblingOrder.mockReset();
@@ -1418,6 +1423,69 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ description: expect.stringContaining("1 also mirrored to Hae näitä seuraavaksi.") }),
     );
+  });
+
+  describe("writing applications", () => {
+    const APPLY = "Write applications";
+    const withShortlist = { [SHORTLIST]: backlog(SHORTLIST, "Hae näitä seuraavaksi", NEXT_TREE) };
+
+    it("is off until switched on, and is saved on the search", async () => {
+      await openPicker(null, withShortlist);
+      const sw = screen.getByRole("switch", { name: APPLY });
+      expect(sw).not.toBeChecked();
+      fireEvent.click(sw);
+      expect(sw).toBeChecked();
+      expect(updates).toContainEqual({ write_applications: true });
+    });
+
+    it("queues only the jobs put in the first mirror list", async () => {
+      await openPicker(null, withShortlist);
+      fireEvent.click(screen.getByRole("switch", { name: APPLY }));
+      fireEvent.click(screen.getByRole("switch", { name: "Mirror Alma to Hae näitä seuraavaksi" }));
+      await importAndAutoPlace();
+      await waitFor(() => expect(queueRows).toHaveBeenCalledTimes(1));
+      expect(queueRows.mock.calls[0][0]).toEqual([
+        expect.objectContaining({
+          organization_id: "org-1", work_item_id: "alma-item", tree_id: NEXT_TREE, backlog_id: SHORTLIST, url: "https://x/alma",
+        }),
+      ]);
+      expect(queueRows.mock.calls[0][1]).toEqual({ onConflict: "organization_id,url", ignoreDuplicates: true });
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith(
+          expect.objectContaining({ description: expect.stringContaining("1 application queued to be written.") }),
+        ),
+      );
+    });
+
+    it("queues nothing while it is off", async () => {
+      await openPicker(null, withShortlist);
+      fireEvent.click(screen.getByRole("switch", { name: "Mirror Alma to Hae näitä seuraavaksi" }));
+      await importAndAutoPlace();
+      await waitFor(() => expect(toast).toHaveBeenCalled());
+      expect(queueRows).not.toHaveBeenCalled();
+    });
+
+    it("says so when the queue cannot be saved, the import standing", async () => {
+      queueRows.mockReturnValue({ data: null, error: { message: "no connection" } });
+      await openPicker(null, withShortlist);
+      fireEvent.click(screen.getByRole("switch", { name: APPLY }));
+      fireEvent.click(screen.getByRole("switch", { name: "Mirror Alma to Hae näitä seuraavaksi" }));
+      await importAndAutoPlace();
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: expect.stringContaining("Imported"),
+            description: expect.stringContaining("The applications could not be queued: no connection."),
+          }),
+        ),
+      );
+    });
+
+    it("is not offered to anyone but a superuser", async () => {
+      superuser = false;
+      await openPicker(null, withShortlist);
+      expect(screen.queryByRole("switch", { name: APPLY })).not.toBeInTheDocument();
+    });
   });
 
   describe("a posting already in the list mirrored to", () => {

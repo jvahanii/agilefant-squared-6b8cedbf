@@ -27,12 +27,14 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
    * the closed-ads check started with the search goes by.
    */
   const [placementKnown, setPlacementKnown] = useState(false);
+  /** Whether an application is queued for each job put in the first mirror list, as saved on the search. */
+  const [writeApplications, setWriteApplications] = useState(false);
   useEffect(() => {
     if (mode !== "jobs") return;
     let cancelled = false;
     void supabase
       .from("gmail_import_queries")
-      .select("auto_place_backlog_id, auto_place_mirror_backlog_id, auto_place_second_mirror_backlog_id")
+      .select("auto_place_backlog_id, auto_place_mirror_backlog_id, auto_place_second_mirror_backlog_id, write_applications")
       .eq("id", search.id)
       .maybeSingle()
       .then(({ data }) => {
@@ -43,6 +45,7 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
             mirror: data.auto_place_mirror_backlog_id ?? null,
             secondMirror: data.auto_place_second_mirror_backlog_id ?? null,
           });
+          setWriteApplications(data.write_applications ?? false);
         }
         setPlacementKnown(true);
       });
@@ -126,6 +129,16 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
     }
   };
 
+  /** Saved on the search straight away, like the lists; a failure puts it back. */
+  const chooseWriteApplications = async (on: boolean) => {
+    setWriteApplications(on);
+    const { error } = await supabase.from("gmail_import_queries").update({ write_applications: on }).eq("id", search.id);
+    if (error) {
+      setWriteApplications(!on);
+      toast({ title: "Could not save the setting", description: error.message, variant: "destructive" });
+    }
+  };
+
   const backlogName = (id: string) => backlogs?.[id]?.name ?? "?";
 
   return {
@@ -137,6 +150,8 @@ export function useImportPlacement(search: RunnableSearch, mode: ImportMode) {
     secondMirrorTarget,
     secondMirrorBacklogs,
     choosePlaceInto,
+    writeApplications,
+    chooseWriteApplications,
     backlogName,
   };
 }

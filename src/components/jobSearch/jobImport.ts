@@ -19,6 +19,7 @@ import { sortTopLevel } from "@/lib/listSort";
 import { topLevelItems } from "@/lib/workItemRows";
 import { listNameUpdates, treeNameUpdates } from "@/lib/treeNameCount";
 import { waitForItems } from "@/lib/waitForItems";
+import { queueApplications, queuedLine } from "@/lib/applicationQueue";
 import { tidyOpenJobs } from "./tidyOpenJobs";
 
 /** The search being imported from, and by whom. */
@@ -261,6 +262,7 @@ export async function importJobs(
     preview,
     visiblePreview,
     mirrors,
+    applyFrom,
     backlogName,
     closedCheck,
     onDone,
@@ -276,6 +278,8 @@ export async function importJobs(
      * that list — whose items are filed there too.
      */
     mirrors: { target: ListInTree; keys: Set<string> }[];
+    /** The mirror list whose new jobs get an application queued; none when that is switched off. */
+    applyFrom?: ListInTree | null;
     backlogName: (id: string) => string;
     /** The closed-ads check started with the search, if there was one. */
     closedCheck?: ClosedCheckWhileSearching | null;
@@ -387,6 +391,29 @@ export async function importJobs(
       }
     });
 
+    // The jobs just put on the shortlist, queued for their applications.
+    // Best-effort: the import has gone through whatever comes of this.
+    let applications = "";
+    const shortlisted = applyFrom ? mirrors.find(({ target }) => target.backlogId === applyFrom.backlogId) : undefined;
+    if (shortlisted) {
+      const jobs = new Map(
+        preview
+          .filter((l) => shortlisted.keys.has(rowKey(l)))
+          .flatMap((l) => {
+            const workItemId = res.createdByUrl?.[l.url];
+            return workItemId ? [[workItemId, { workItemId, url: l.url, title: l.title }] as const] : [];
+          }),
+      );
+      if (jobs.size > 0) {
+        try {
+          const queued = await queueApplications(organizationId, shortlisted.target, [...jobs.values()]);
+          applications = ` ${queuedLine(queued, jobs.size)}`;
+        } catch (e) {
+          applications = ` The applications could not be queued: ${(e as Error).message}.`;
+        }
+      }
+    }
+
     // A tree that carries a count of its lists in its name (lib/treeNameCount),
     // and its lists that carry their own, get them brought up to date, the import being when those lists change.
     // Its own undo step, apart from the ranking's.
@@ -413,6 +440,7 @@ export async function importJobs(
           .filter(({ ids }) => ids.length > 0)
           .map(({ target, ids }) => ` ${ids.length} also mirrored to ${backlogName(target.backlogId)}.`)
           .join("") +
+        applications +
         (markedRead > 0 ? ` ${markedRead} email${markedRead === 1 ? "" : "s"} marked as read.` : "") +
         (pagesRemembered && leftOnPages > 0
           ? ` ${leftOnPages} career page job${leftOnPages === 1 ? "" : "s"} left out will not be offered again.`

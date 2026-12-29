@@ -31,3 +31,8 @@ verify_jwt = false
 # and no sign-in.
 [functions.onboarding-reminder]
 verify_jwt = false
+
+# Called by the program that writes applications on a superuser's own computer.
+# It has no sign-in, only a key for its own queue, checked in the database.
+[functions.application-runner]
+verify_jwt = false

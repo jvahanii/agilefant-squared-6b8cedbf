@@ -26,7 +26,7 @@ import {
   type PreviewLink,
 } from "@/lib/gmailPreview";
 import type { ImportMode, RunnableSearch } from "@/lib/gmailConnector";
-import { listsShownInPicker, postingUrlsIn } from "@/lib/autoPlace";
+import { listsShownInPicker, postingUrlsIn, type ListInTree } from "@/lib/autoPlace";
 import { useScramble } from "@/contexts/ScrambleContext";
 import { useOrgStore } from "@/store/orgStore";
 import { useOrgSettingsStore } from "@/store/orgSettingsStore";
@@ -40,6 +40,7 @@ import {
   type ClosedCheckWhileSearching,
   type ImportContext,
 } from "@/components/jobSearch/jobImport";
+import { queueApplications, queuedLine } from "@/lib/applicationQueue";
 import { GroupHeading, PostingRow, type RowExtras } from "@/components/jobSearch/PostingRows";
 
 /** A button whose words name a list or count emails: they wrap where they do not fit, as on a phone. */
@@ -82,6 +83,8 @@ export function SavedSearchPicker({
     secondMirrorTarget,
     secondMirrorBacklogs,
     choosePlaceInto,
+    writeApplications,
+    chooseWriteApplications,
     backlogName,
   } = useImportPlacement(search, mode);
   // Which postings are already in a list mirrored to — the shortlist of jobs
@@ -216,6 +219,9 @@ export function SavedSearchPicker({
     { target: mirrorTarget, on: mirrorByKey, setOn: setMirrorByKey },
     { target: secondMirrorTarget, on: secondMirrorByKey, setOn: setSecondMirrorByKey },
   ].flatMap(({ target, ...rest }) => (target ? [{ target, ...rest }] : []));
+  // The applications are written on the superuser's own computer, so the
+  // switch for them is theirs alone.
+  const applyFrom = canReadInBrowser && writeApplications ? mirrorTarget : null;
   const mirrorNames = mirrorLists.map(({ target }) => backlogName(target.backlogId));
 
   // The ads already in the list imported into are checked for closed ones
@@ -283,11 +289,22 @@ export function SavedSearchPicker({
           target,
           keys: new Set(preview.map(rowKey).filter((key) => selected[key] && on[key])),
         })),
+        applyFrom,
         backlogName,
         closedCheck: closedCheck.current,
         onDone: onClose,
       }),
     );
+  };
+
+  /** A job already in the tree, just put on the shortlist from its row: queue its application. */
+  const applyForExisting = async (list: ListInTree, workItemId: string, l: PreviewLink) => {
+    try {
+      const queued = await queueApplications(organizationId, list, [{ workItemId, url: l.url, title: l.title }]);
+      toast({ title: `Added to ${backlogName(list.backlogId)}`, description: queuedLine(queued, 1) });
+    } catch (e) {
+      toast({ title: "Could not queue the application", description: (e as Error).message, variant: "destructive" });
+    }
   };
 
   /** A row's stars and mirror switches, for the item it will make or the one already in the tree. */
@@ -332,6 +349,7 @@ export function SavedSearchPicker({
               useAppStore
                 .getState()
                 .moveWorkItemsToBacklog([existing.id], target.backlogId, target.treeId, "mirror", search.tree_id);
+              if (applyFrom?.backlogId === target.backlogId) void applyForExisting(target, existing.id, l);
             }
           },
         };
@@ -526,6 +544,22 @@ export function SavedSearchPicker({
                   </option>
                 ))}
               </select>
+            </label>
+          )}
+          {/* Queues an application for each job put in the first mirror list,
+              for the program on the superuser's own computer to write. */}
+          {canReadInBrowser && mirrorTarget && (
+            <label
+              className="flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 max-sm:w-full"
+              title={`Each job put in ${backlogName(mirrorTarget.backlogId)} gets an application written on your computer, the best rated first. Nothing is sent to an employer.`}
+            >
+              <Switch
+                checked={writeApplications}
+                onCheckedChange={(on) => void chooseWriteApplications(on)}
+                disabled={importing || !placementKnown}
+                aria-label="Write applications"
+              />
+              <span className="min-w-0">Write applications for these</span>
             </label>
           )}
         </div>

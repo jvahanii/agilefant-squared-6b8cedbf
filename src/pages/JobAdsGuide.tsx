@@ -412,6 +412,13 @@ export default function JobAdsGuide() {
           one, and at <Em>Nowhere</Em> where it has not; the switches for it start off, like the first. Whatever is
           chosen — <Em>Nowhere</Em> included — is saved on the search like the others.
         </P>
+        <P>
+          Superusers also have <Em>Write applications for these</Em>, off to begin with and saved on the
+          search. With it on, every job this dialog puts in the <Em>Mirror to</Em> list is queued, and a program on
+          the superuser&apos;s own computer writes an application for each: the best rated first, then the one that
+          closes soonest. A job moved off the list before its turn is not written, and each job is queued only once.
+          Nothing is sent to an employer.
+        </P>
         <SubHeading id="rating">Rating postings</SubHeading>
         <P>
           Each ticked posting has a row of stars beside its <Em>Mirror</Em> switch. Click one to rate the posting from

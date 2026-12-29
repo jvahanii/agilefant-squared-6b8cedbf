@@ -14,6 +14,73 @@ export type Database = {
   }
   public: {
     Tables: {
+      application_runs: {
+        Row: {
+          attempts: number
+          backlog_id: string
+          created_at: string
+          finished_at: string | null
+          id: string
+          note: string | null
+          organization_id: string
+          requested_by: string
+          started_at: string | null
+          status: string
+          title: string
+          tree_id: string
+          url: string
+          work_item_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          backlog_id: string
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          note?: string | null
+          organization_id: string
+          requested_by?: string
+          started_at?: string | null
+          status?: string
+          title: string
+          tree_id: string
+          url: string
+          work_item_id: string
+        }
+        Update: {
+          attempts?: number
+          backlog_id?: string
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          note?: string | null
+          organization_id?: string
+          requested_by?: string
+          started_at?: string | null
+          status?: string
+          title?: string
+          tree_id?: string
+          url?: string
+          work_item_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "application_runs_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       backlog_scrambles: {
         Row: {
           backlog_id: string
@@ -517,6 +584,7 @@ export type Database = {
           tree_id: string
           updated_at: string
           user_id: string
+          write_applications: boolean
         }
         ComputedFields: never
         Insert: {
@@ -542,6 +610,7 @@ export type Database = {
           tree_id: string
           updated_at?: string
           user_id: string
+          write_applications?: boolean
         }
         Update: {
           auto_place_backlog_id?: string | null
@@ -566,6 +635,7 @@ export type Database = {
           tree_id?: string
           updated_at?: string
           user_id?: string
+          write_applications?: boolean
         }
         Relationships: [
           {
