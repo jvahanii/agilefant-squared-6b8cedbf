@@ -8,6 +8,7 @@ import {
   effectiveSearchSort,
   searchSortModes,
   sortSearchResults,
+  statusPositionInList,
   useSearchSortStore,
 } from "@/lib/searchSort";
 import type { WorkItem, WorkItemStatus } from "@/types/models";
@@ -73,8 +74,7 @@ describe("/status", () => {
 });
 
 describe("sorting search results", () => {
-  const POSITION: Record<string, number> = { not_started: 0, in_progress: 1, blocked: 3, done: 4 };
-  const statusPosition = (i: WorkItem) => POSITION[i.status] ?? null;
+  const statusPosition = statusPositionInList;
   const result = (title: string, extra: Partial<WorkItem> = {}) =>
     ({ kind: "workitem" as const, item: item(title, extra), backlogId: "bl" });
   const list = { kind: "backlog" as const, backlogName: "A list" };
@@ -94,9 +94,9 @@ describe("sorting search results", () => {
     expect(titles(sortSearchResults(results, "match", statusPosition, NOW))).toEqual(titles(results));
   });
 
-  it("by status: in the order of the list's statuses, best match first among equals, unknown statuses and lists last", () => {
+  it("by status: in progress first and done last, best match first among equals, unknown statuses and lists last", () => {
     expect(titles(sortSearchResults(results, "status", statusPosition, NOW))).toEqual([
-      "third", "second", "fourth", "best", "odd status", "(list)",
+      "second", "fourth", "third", "best", "odd status", "(list)",
     ]);
   });
 

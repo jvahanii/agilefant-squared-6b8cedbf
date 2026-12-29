@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import type { WorkItem } from "@/types/models";
-import { atTopFirst, isListSortMode, sortTopLevel, type ListSortContext } from "@/lib/listSort";
+import { atTopFirst, isListSortMode, sortTopLevel, statusSortPositions, type ListSortContext } from "@/lib/listSort";
 
 const T = "tree";
 const BL = "backlog";
@@ -21,15 +21,12 @@ const item = (id: string, title: string, rank: number, status = "not_started"): 
     ranks: { [BL]: rank },
   }) as WorkItem;
 
-const STATUS_ORDER = ["not_started", "in_progress", "blocked", "done"];
+const STATUSES = ["not_started", "in_progress", "pending", "blocked", "done"].map((key) => ({ key }));
 
 const ctx = (over: Partial<ListSortContext> = {}): ListSortContext => ({
   teamsByItem: {},
   teamNames: {},
-  statusPosition: (wi) => {
-    const i = STATUS_ORDER.indexOf(wi.status);
-    return i === -1 ? null : i;
-  },
+  statusPosition: (wi) => statusSortPositions(STATUSES).get(wi.status) ?? null,
   ...over,
 });
 
@@ -59,14 +56,16 @@ describe("sortTopLevel", () => {
     expect(ids(sortTopLevel(twins, "name-desc", T, ctx()))).toEqual(["first", "second"]);
   });
 
-  it("sorts by the status list's own order, with an unknown status last", () => {
+  it("sorts by status: in progress, pending, blocked, not started, done, with an unknown status last", () => {
     const mixed = [
       item("done", "D", 0, "done"),
       item("odd", "O", 1, "custom_retired"),
       item("new", "N", 2, "not_started"),
-      item("wip", "W", 3, "in_progress"),
+      item("stuck", "S", 3, "blocked"),
+      item("waiting", "P", 4, "pending"),
+      item("wip", "W", 5, "in_progress"),
     ];
-    expect(ids(sortTopLevel(mixed, "status", T, ctx()))).toEqual(["new", "wip", "done", "odd"]);
+    expect(ids(sortTopLevel(mixed, "status", T, ctx()))).toEqual(["wip", "waiting", "stuck", "new", "done", "odd"]);
   });
 
   it("sorts by team name, by the first team alphabetically, with no team last", () => {
@@ -84,6 +83,31 @@ describe("sortTopLevel", () => {
     const copy = [...items];
     sortTopLevel(items, "name-asc", T, ctx());
     expect(items).toEqual(copy);
+  });
+});
+
+describe("statusSortPositions", () => {
+  const sorted = (...keys: string[]) =>
+    [...statusSortPositions(keys.map((key) => ({ key })))].sort((a, b) => a[1] - b[1]).map(([key]) => key);
+
+  it("is the same whatever order the list's board has its statuses in", () => {
+    const order = ["in_progress", "pending", "blocked", "not_started", "done"];
+    expect(sorted("not_started", "in_progress", "pending", "blocked", "done")).toEqual(order);
+    expect(sorted("done", "blocked", "not_started", "pending", "in_progress")).toEqual(order);
+  });
+
+  it("puts a list's own statuses between blocked and not started, or after done where the list has them there", () => {
+    expect(sorted("not_started", "review", "in_progress", "qa", "blocked", "done", "no_go", "dropped")).toEqual([
+      "in_progress", "blocked", "review", "qa", "not_started", "done", "no_go", "dropped",
+    ]);
+  });
+
+  it("compares across lists with different statuses", () => {
+    const short = statusSortPositions([{ key: "not_started" }, { key: "in_progress" }, { key: "done" }]);
+    const full = statusSortPositions(STATUSES);
+    expect(short.get("done")).toBe(full.get("done"));
+    expect(short.get("in_progress")!).toBeLessThan(full.get("pending")!);
+    expect(short.get("not_started")!).toBeGreaterThan(full.get("blocked")!);
   });
 });
 

@@ -81,10 +81,40 @@ export interface ListSortContext {
   /** Team name per team id. */
   teamNames: Record<string, string>;
   /**
-   * An item's status position in its own backlog's status list, or null when
-   * the status is not in that list.
+   * Where an item's status sorts (statusSortPositions), or null when the
+   * status is not in its own backlog's status list.
    */
   statusPosition: (item: WorkItem) => number | null;
+}
+
+/** What is being worked on first, what is finished last. */
+const STATUS_SORT_POSITION: Record<string, number> = {
+  in_progress: 0,
+  pending: 1,
+  blocked: 2,
+  // 3 up to 4: a list's own statuses.
+  not_started: 4,
+  done: 5,
+};
+
+/**
+ * Where each of a list's statuses comes when sorting by status: In progress,
+ * Pending, Blocked, Not started, Done (2026-12-29), whatever the list calls
+ * them and in whatever order its board has them. A list's own statuses keep
+ * their order among themselves, between Blocked and Not started — or after
+ * Done, where the list has them after Done. The numbers compare across lists,
+ * so search results from several lists sort by the same rule.
+ *
+ * `statuses` is in the list's own order.
+ */
+export function statusSortPositions(statuses: ReadonlyArray<{ key: string }>): Map<string, number> {
+  const doneAt = statuses.findIndex((s) => s.key === "done");
+  return new Map(
+    statuses.map(({ key }, i) => {
+      const own = i / statuses.length;
+      return [key, STATUS_SORT_POSITION[key] ?? (doneAt >= 0 && i > doneAt ? 6 + own : 3 + own)];
+    }),
+  );
 }
 
 // Natural order, so "Item 2" comes before "Item 10", and case is ignored.

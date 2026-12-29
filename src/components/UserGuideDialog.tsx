@@ -253,7 +253,7 @@ function buildSections(): Section[] {
               { action: "Add hyperlinks", how: "Press H or Ctrl/Cmd+K to open the hyperlinks dialog." },
               {
                 action: "Sort the list",
-                how: "Click the sort icon in the list header and choose Rank, Name A→Z, Name Z→A, Status or Team A→Z. Only the top-level items are resorted; children stay in rank order. Any order other than Rank is a view: it is remembered for that list in this browser, changes nothing for anyone else, and the icon shows which order is on. To keep it, choose Save current order as rank (Ctrl+Z undoes it).",
+                how: "Click the sort icon in the list header and choose Rank, Name A→Z, Name Z→A, Status or Team A→Z. Status puts the items in the order In progress, Pending, Blocked, Not started, Done; statuses of the list's own come between Blocked and Not started, or after Done if the list has them there. Only the top-level items are resorted; children stay in rank order. Any order other than Rank is a view: it is remembered for that list in this browser, changes nothing for anyone else, and the icon shows which order is on. To keep it, choose Save current order as rank (Ctrl+Z undoes it).",
               },
               {
                 action: "Move items in a sorted list",
@@ -829,7 +829,7 @@ function buildSections(): Section[] {
               },
               {
                 action: "Sort the results",
-                how: "The sort button beside Search results orders them by best match, by status (in the order of the item's list's statuses), by deadline, soonest first, or by created date, newest or oldest first; deadline and created date where your organization uses them. Sorted by created date, each result shows its date. The choice stays for every search in this browser, and the label and team filter results take it too (by name when nothing else is chosen).",
+                how: "The sort button beside Search results orders them by best match, by status (In progress, Pending, Blocked, Not started, Done), by deadline, soonest first, or by created date, newest or oldest first; deadline and created date where your organization uses them. Sorted by created date, each result shows its date. The choice stays for every search in this browser, and the label and team filter results take it too (by name when nothing else is chosen).",
               },
               {
                 action: "Show only leaf items",

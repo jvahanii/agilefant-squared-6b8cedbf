@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { WorkItem } from "@/types/models";
-import { atTopFirst, isCreatedSort, isListSortMode, sortTopLevel, type ListSortContext, type ListSortMode } from "@/lib/listSort";
+import { atTopFirst, isCreatedSort, isListSortMode, sortTopLevel, statusSortPositions, type ListSortContext, type ListSortMode } from "@/lib/listSort";
 import { topLevelItems } from "@/lib/workItemRows";
 import { useTeamStore } from "@/store/teamStore";
 import { getEffectiveStatuses } from "@/store/backlogStatusesStore";
@@ -117,9 +117,7 @@ export function currentListSortContext(treeId: string): ListSortContext {
       if (!backlogId) return null;
       let positions = positionsByBacklog.get(backlogId);
       if (!positions) {
-        positions = new Map(
-          [...getEffectiveStatuses(backlogId)].sort((a, b) => a.rank - b.rank).map((s, i) => [s.key, i]),
-        );
+        positions = statusSortPositions([...getEffectiveStatuses(backlogId)].sort((a, b) => a.rank - b.rank));
         positionsByBacklog.set(backlogId, positions);
       }
       return positions.get(item.status) ?? null;

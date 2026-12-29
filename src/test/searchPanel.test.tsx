@@ -290,7 +290,7 @@ describe("finding by status and sorting the results", () => {
     expect(screen.getByRole("button", { name: "Sort search results" })).toBeInTheDocument();
 
     act(() => useSearchSortStore.getState().setMode("status"));
-    expect(resultTitles()).toEqual(["Apply to Cee", "Apply to Beta", "Apply to Acme"]);
+    expect(resultTitles()).toEqual(["Apply to Beta", "Apply to Cee", "Apply to Acme"]);
     expect(screen.getByRole("button", { name: "Search results sorted by Status" })).toBeInTheDocument();
 
     act(() => useSearchSortStore.getState().setMode("deadline"));

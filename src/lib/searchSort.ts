@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { statusSortPositions } from "@/lib/listSort";
 import { dueDay } from "@/lib/searchFilters";
 import { getEffectiveStatuses } from "@/store/backlogStatusesStore";
 import type { WorkItem } from "@/types/models";
@@ -65,10 +66,9 @@ export const useSearchSortStore = create<{ mode: SearchSortMode; setMode: (mode:
   },
 }));
 
-/** The item's status's place in its list's statuses, as the list's status sort reads it. */
+/** Where the item's status sorts, by the same rule as a list's status sort; null when its list has no such status. */
 export function statusPositionInList(item: Pick<WorkItem, "status">, backlogId: string): number | null {
-  const at = getEffectiveStatuses(backlogId).findIndex((s) => s.key === item.status);
-  return at >= 0 ? at : null;
+  return statusSortPositions(getEffectiveStatuses(backlogId)).get(item.status) ?? null;
 }
 
 type Sortable = { kind: "workitem"; item: WorkItem; backlogId: string } | { kind: "backlog" };
@@ -85,8 +85,8 @@ const byText = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
 
 /**
  * `results`, already in best-match order, in the order `mode` puts them.
- * `statusPosition` is the item's status's place in its list's statuses, or
- * null when it is not among them. Returns a new array.
+ * `statusPosition` is where the item's status sorts (statusPositionInList), or
+ * null when its list has no such status. Returns a new array.
  */
 export function sortSearchResults<T extends Sortable>(
   results: readonly T[],
