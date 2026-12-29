@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Plus, Trash2, Clock, RotateCcw } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { followSelection } from "@/lib/followSelection";
 import { formatDuration } from "@/lib/formatDuration";
 import { parseDuration } from "@/lib/parseDuration";
 import { DurationReading } from "@/components/DurationReading";
@@ -197,7 +198,7 @@ export function TimeLogDialog({ workItemId, backlogId, treeId, open, onOpenChang
     const onWhat = displayTitle;
 
     if (workItemId && item?.status === "not_started") {
-      setWorkItemStatus(workItemId, "in_progress");
+      followSelection([workItemId], () => setWorkItemStatus(workItemId, "in_progress"));
     }
     setDurationInput("");
     setNoteInput("");

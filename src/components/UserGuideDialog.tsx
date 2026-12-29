@@ -253,7 +253,7 @@ function buildSections(): Section[] {
               { action: "Add hyperlinks", how: "Press H or Ctrl/Cmd+K to open the hyperlinks dialog." },
               {
                 action: "Sort the list",
-                how: "Click the sort icon in the list header and choose Rank, Name A→Z, Name Z→A, Status or Team A→Z. Status puts the items in the order In progress, Pending, Blocked, Not started, Done; statuses of the list's own come between Blocked and Not started, or after Done if the list has them there. Only the top-level items are resorted; children stay in rank order. Any order other than Rank is a view: it is remembered for that list in this browser, changes nothing for anyone else, and the icon shows which order is on. To keep it, choose Save current order as rank (Ctrl+Z undoes it).",
+                how: "Click the sort icon in the list header and choose Rank, Name A→Z, Name Z→A, Status or Team A→Z. Status puts the items in the order In progress, Pending, Blocked, Not started, Done; statuses of the list's own come between Blocked and Not started, or after Done if the list has them there. When you change the selected item's status and it moves to another place, it stays selected and the list scrolls to it. Only the top-level items are resorted; children stay in rank order. Any order other than Rank is a view: it is remembered for that list in this browser, changes nothing for anyone else, and the icon shows which order is on. To keep it, choose Save current order as rank (Ctrl+Z undoes it).",
               },
               {
                 action: "Move items in a sorted list",

@@ -41,6 +41,7 @@ import {
 import { useLabelsStore, type Label } from "@/store/labelsStore";
 import { statusKeysSharedBy } from "@/store/backlogStatusesStore";
 import type { WorkItem, WorkItemStatus } from "@/types/models";
+import { followSelection } from "@/lib/followSelection";
 import { scrambleName } from "@/lib/scramble";
 import { peekCurrentUser } from "@/lib/currentUser";
 import { ICON_MAP, ICON_SHORTCODES } from "@/lib/iconMap";
@@ -175,7 +176,8 @@ export function ItemMenu({
             value={item.status}
             onValueChange={(val) => {
               const { setWorkItemStatus } = useAppStore.getState();
-              changeEach(actOn(), (id) => setWorkItemStatus(id, val as WorkItemStatus));
+              const ids = actOn();
+              followSelection(ids, () => changeEach(ids, (id) => setWorkItemStatus(id, val as WorkItemStatus)));
             }}
           >
             {choosableStatuses.map((s) => (

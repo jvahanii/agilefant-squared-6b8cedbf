@@ -75,6 +75,7 @@ import { useScrambledItemsStore } from "@/store/scrambledItemsStore";
 import { useSnoozeStore } from "@/store/snoozeStore";
 import { useListSortStore } from "@/store/listSortStore";
 import { setCurrentUser } from "@/lib/currentUser";
+import { handleShortcut } from "@/lib/shortcuts";
 import type { WorkItem } from "@/types/models";
 
 const ORG = "org";
@@ -719,6 +720,73 @@ describe("what the row's own controls open", () => {
     fireEvent.doubleClick(rowOf("B"));
     const s = useAppStore.getState().workItems;
     expect([s.B.status, s.D.status, s.A.status]).toEqual(["done", "done", "not_started"]);
+  });
+
+  // Longer than the two frames a scroll to a row waits for.
+  const drawn = () => act(() => new Promise<void>((done) => setTimeout(done, 120)));
+
+  describe("in a list sorted by status, the view follows the selected item to its new place", () => {
+    const topRows = () => rowsAsDrawn().map((r) => r.id).filter((id) => id && !["A1", "A2"].includes(id));
+    /** The rows scrolled into view once the change has been drawn. */
+    async function scrolledTo(change: () => void): Promise<string[]> {
+      // The selected row scrolls into view as the list opens; let that pass.
+      await drawn();
+      const seen: string[] = [];
+      const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+        seen.push(this.getAttribute("data-work-item-id") ?? "?");
+      });
+      act(change);
+      await drawn();
+      spy.mockRestore();
+      return seen;
+    }
+    const press = (key: string) => {
+      const e = new KeyboardEvent("keydown", { key, cancelable: true });
+      handleShortcut(e, { dialogWasOpen: false, toggleShortcutsOverlay: () => {}, openTimesheet: () => {} });
+    };
+    const selected = () => useAppStore.getState().selectedWorkItemIds;
+    beforeEach(() => useListSortStore.getState().setMode(LIST, "status"));
+
+    it("after a status key", async () => {
+      seed({ selected: ["B"] });
+      expect(topRows()[topRows().length - 1]).not.toBe("B");
+      expect(await scrolledTo(() => press("d"))).toEqual(["B"]);
+      expect(topRows()[topRows().length - 1]).toBe("B");
+      expect(selected()).toEqual(["B"]);
+      expect(await scrolledTo(() => press("i"))).toEqual(["B"]);
+      expect(topRows()[0]).toBe("B");
+      expect(selected()).toEqual(["B"]);
+    });
+
+    it("after a double click", async () => {
+      seed({ selected: ["B"] });
+      expect(await scrolledTo(() => void fireEvent.doubleClick(rowOf("B")))).toEqual(["B"]);
+      expect(selected()).toEqual(["B"]);
+    });
+
+    it("but not when the change moves nothing, or was a colleague's, or was to another item", async () => {
+      seed({ selected: ["B"] });
+      const set = (id: string, status: WorkItem["status"]) => () => useAppStore.getState().setWorkItemStatus(id, status);
+      // Moves the selected item, but not from here.
+      expect(await scrolledTo(set("B", "done"))).toEqual([]);
+      // To the status it already has.
+      expect(await scrolledTo(() => press("d"))).toEqual([]);
+      // Another item leaves for the end, and the selected one shifts by a row.
+      expect(await scrolledTo(() => void fireEvent.doubleClick(rowOf("D")))).toEqual([]);
+      expect(selected()).toEqual(["B"]);
+    });
+  });
+
+  it("in rank order a status change leaves the item, and the view, where they are", async () => {
+    seed({ selected: ["B"] });
+    await drawn();
+    const spy = vi.spyOn(Element.prototype, "scrollIntoView");
+    const before = rowsAsDrawn().map((r) => r.id);
+    fireEvent.doubleClick(rowOf("B"));
+    await drawn();
+    expect(rowsAsDrawn().map((r) => r.id)).toEqual(before);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it("the chevron closes a branch, with Shift just the one level", () => {

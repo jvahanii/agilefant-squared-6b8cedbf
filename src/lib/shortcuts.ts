@@ -18,7 +18,6 @@ import { useOrgStore } from "@/store/orgStore";
 import { isPointsEnabled, isTimeLoggingEnabled } from "@/store/orgSettingsStore";
 import { computePointsVisible } from "@/lib/pointsVisibility";
 import { requestTopLevelRerank } from "@/store/rerankGuardStore";
-import { listSortModeFor, shownTopLevelOrder } from "@/store/listSortStore";
 import {
   visibleWorkItemIdsRef,
   visibleBacklogIdsRef,
@@ -26,8 +25,7 @@ import {
   pickedResultItemIdsRef,
 } from "@/store/navigationRefs";
 import { statusKeysSharedBy } from "@/store/backlogStatusesStore";
-import { rowAfterStatusMove } from "@/lib/statusSelection";
-import { topLevelItems } from "@/lib/workItemRows";
+import { followSelection, revealWorkItem } from "@/lib/followSelection";
 import { getEffectiveParentId, type WorkItemStatus } from "@/types/models";
 
 export type ShortcutGroup =
@@ -77,11 +75,6 @@ const dialogOpen = (ctx: ShortcutContext) => ctx.dialogWasOpen || !!document.que
 const send = (name: string, detail?: unknown) =>
   window.dispatchEvent(detail === undefined ? new CustomEvent(name) : new CustomEvent(name, { detail }));
 
-/** Ask the list showing this work item to scroll it into view (WorkItemTreePanel listens). */
-export function revealWorkItem(id: string) {
-  window.dispatchEvent(new CustomEvent("shortcut:reveal-work-item", { detail: { id } }));
-}
-
 /**
  * Scroll the backlog tree to a backlog's row. The tree is not virtualized, so
  * the row is already on the page; one frame lets the selection render first.
@@ -128,10 +121,8 @@ function setPickedStatus({ e, state }: ShortcutContext, ids: string[], status: W
 
 /**
  * Set the status of every selected work item, as one undo step — or, while
- * some search or filter results are picked, of those. In a list whose sort
- * the change reorders (sorted by status), the selection then moves to the row
- * below the old spot rather than following the item to its new group — see
- * lib/statusSelection.
+ * some search or filter results are picked, of those. The items stay selected,
+ * and in a list sorted by status the view follows them to their new place.
  */
 function setSelectedStatus(ctx: ShortcutContext, status: WorkItemStatus, label: string) {
   const picked = pickedResults();
@@ -140,48 +131,11 @@ function setSelectedStatus(ctx: ShortcutContext, status: WorkItemStatus, label: 
   if (state.selectedWorkItemIds.length === 0) return;
   e.preventDefault();
   const selectedIds = state.selectedWorkItemIds;
-  const backlogId = state.selectedBacklogIds[0];
-  const treeId = state.selectedTreeId;
-  const mode = listSortModeFor(backlogId);
-  const inList = !!backlogId && !!treeId && state.backlogs[backlogId]?.viewMode !== "board" && mode !== "rank";
-
-  // The backlogs the list shows: the selected one and everything under it.
-  const shown = new Set<string>();
-  const collect = (id: string) => {
-    shown.add(id);
-    state.backlogs[id]?.childrenIds.forEach(collect);
-  };
-  if (inList) collect(backlogId);
-  const topLevelOrder = (workItems: typeof state.workItems) =>
-    shownTopLevelOrder(topLevelItems(workItems, treeId!, shown), mode, treeId!).map((wi) => wi.id);
-  const visibleBefore = visibleWorkItemIdsRef.current;
-  const orderBefore = inList ? topLevelOrder(state.workItems) : [];
-
-  state.runBulk(() => {
-    selectedIds.forEach((id) => state.setWorkItemStatus(id, status));
-  });
-
-  if (inList) {
-    const after = useAppStore.getState();
-    const selected = new Set(selectedIds);
-    const next = rowAfterStatusMove({
-      visibleBefore,
-      selectedIds,
-      orderBefore,
-      orderAfter: topLevelOrder(after.workItems),
-      isInsideSelected: (id) => {
-        const seen = new Set<string>();
-        for (let p = getEffectiveParentId(after.workItems[id], treeId!); p && !seen.has(p); ) {
-          if (selected.has(p)) return true;
-          seen.add(p);
-          const parent = after.workItems[p];
-          p = parent ? getEffectiveParentId(parent, treeId!) : null;
-        }
-        return false;
-      },
-    });
-    if (next) after.selectWorkItem(next, false);
-  }
+  followSelection(selectedIds, () =>
+    state.runBulk(() => {
+      selectedIds.forEach((id) => state.setWorkItemStatus(id, status));
+    }),
+  );
   toast({ title: `Marked ${selectedIds.length} item(s) as ${label}` });
 }
 

@@ -23,6 +23,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "@/hooks/use-toast";
 import { useWorkItemFinancialTotals } from "@/hooks/useFinancialTotals";
 import { focusForEdit } from "@/lib/focusEdit";
+import { followSelection } from "@/lib/followSelection";
 import { cn } from "@/lib/utils";
 import { scrambleName } from "@/lib/scramble";
 import { peekCurrentUser } from "@/lib/currentUser";
@@ -352,7 +353,9 @@ function WorkItemNodeContent({
 
   const setStatus = (status: WorkItemStatus) => {
     const { setWorkItemStatus } = useAppStore.getState();
-    changeSelectionOrItem(workItemId, (id) => setWorkItemStatus(id, status));
+    followSelection(selectionOrItem(workItemId), () =>
+      changeSelectionOrItem(workItemId, (id) => setWorkItemStatus(id, status)),
+    );
   };
   const status = treeStatuses.find((s) => s.key === item.status);
 
