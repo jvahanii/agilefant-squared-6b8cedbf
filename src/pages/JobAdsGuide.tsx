@@ -413,7 +413,7 @@ export default function JobAdsGuide() {
           chosen — <Em>Nowhere</Em> included — is saved on the search like the others.
         </P>
         <P>
-          Superusers also have <Em>Write applications for these</Em>, off to begin with and saved on the
+          Superusers also have <Em>Write applications for mirrored</Em>, off to begin with and saved on the
           search. With it on, every job this dialog puts in the <Em>Mirror to</Em> list is queued, and a program on
           the superuser&apos;s own computer writes an application for each: the best rated first, then the one that
           closes soonest. A job moved off the list before its turn is not written, and each job is queued only once.

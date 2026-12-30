@@ -1426,7 +1426,7 @@ describe("Import into the chosen list: mirroring the rows switched on", () => {
   });
 
   describe("writing applications", () => {
-    const APPLY = "Write applications";
+    const APPLY = "Write applications for mirrored";
     const withShortlist = { [SHORTLIST]: backlog(SHORTLIST, "Hae näitä seuraavaksi", NEXT_TREE) };
 
     it("is off until switched on, and is saved on the search", async () => {

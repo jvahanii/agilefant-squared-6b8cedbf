@@ -557,9 +557,9 @@ export function SavedSearchPicker({
                 checked={writeApplications}
                 onCheckedChange={(on) => void chooseWriteApplications(on)}
                 disabled={importing || !placementKnown}
-                aria-label="Write applications"
+                aria-label="Write applications for mirrored"
               />
-              <span className="min-w-0">Write applications for these</span>
+              <span className="min-w-0">Write applications for mirrored</span>
             </label>
           )}
         </div>
