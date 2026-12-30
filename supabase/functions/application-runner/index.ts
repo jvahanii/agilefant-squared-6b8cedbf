@@ -1,10 +1,12 @@
 // The way in for the program that writes applications on a superuser's own
 // computer (see the migration 20261229120000_application_runs.sql). It has no
-// sign-in, only a key that can do these two things, in its owner's queue:
+// sign-in, only a key that can do these three things, for its owner:
 //
 //   POST with X-Runner-Key: <key>
 //     {"action": "claim"}                                   the next job, or null
 //     {"action": "finish", "id", "status", "note"}          how a job it took went
+//     {"action": "mark", "url"}                             the application is ready to send:
+//                                                         its item to in progress, once
 //
 // The key is checked in the database functions, which keep only its hash. No
 // CORS headers: no web page has business here.
@@ -20,7 +22,7 @@ Deno.serve(async (req) => {
   const key = req.headers.get("X-Runner-Key") ?? "";
   if (!/^[0-9a-f]{64}$/.test(key)) return json({ error: "Unauthorized" }, 401);
 
-  let body: { action?: unknown; id?: unknown; status?: unknown; note?: unknown } | null = null;
+  let body: { action?: unknown; id?: unknown; status?: unknown; note?: unknown; url?: unknown } | null = null;
   try {
     body = await req.json();
   } catch {
@@ -45,6 +47,11 @@ Deno.serve(async (req) => {
     const note = typeof body.note === "string" ? body.note : null;
     const { data, error } = await admin.rpc("finish_application_run", { _key: key, _id: body.id, _status: body.status, _note: note });
     return answer({ saved: data === true }, error);
+  }
+  if (body?.action === "mark") {
+    if (typeof body.url !== "string") return json({ error: "mark needs the ad's url" }, 400);
+    const { data, error } = await admin.rpc("mark_application_ready_to_send", { _key: key, _url: body.url });
+    return answer({ result: data ?? "unknown" }, error);
   }
   return json({ error: "Unknown action" }, 400);
 });

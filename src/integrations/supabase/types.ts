@@ -23,6 +23,7 @@ export type Database = {
           id: string
           note: string | null
           organization_id: string
+          ready_to_send_at: string | null
           requested_by: string
           started_at: string | null
           status: string
@@ -40,6 +41,7 @@ export type Database = {
           id?: string
           note?: string | null
           organization_id: string
+          ready_to_send_at?: string | null
           requested_by?: string
           started_at?: string | null
           status?: string
@@ -56,6 +58,7 @@ export type Database = {
           id?: string
           note?: string | null
           organization_id?: string
+          ready_to_send_at?: string | null
           requested_by?: string
           started_at?: string | null
           status?: string
