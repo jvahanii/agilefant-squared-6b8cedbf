@@ -14,8 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      application_lists: {
+        Row: {
+          applicant: string | null
+          backlog_id: string
+          created_at: string
+          tree_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applicant?: string | null
+          backlog_id: string
+          created_at?: string
+          tree_id: string
+          user_id: string
+        }
+        Update: {
+          applicant?: string | null
+          backlog_id?: string
+          created_at?: string
+          tree_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_lists_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_runs: {
         Row: {
+          applicant: string | null
           attempts: number
           backlog_id: string
           created_at: string
@@ -34,6 +68,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          applicant?: string | null
           attempts?: number
           backlog_id: string
           created_at?: string
@@ -51,6 +86,7 @@ export type Database = {
           work_item_id: string
         }
         Update: {
+          applicant?: string | null
           attempts?: number
           backlog_id?: string
           created_at?: string
