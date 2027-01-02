@@ -173,3 +173,69 @@ describe("UpdateBanner", () => {
     expect(window.location.search).toBe("");
   });
 });
+
+describe("The browser's saved copy of the page", () => {
+  /** A site running `live`, and a browser that has saved `saved` for this address. */
+  const browser = (live: BuildInfo, saved: string | null) => {
+    const reloaded: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init?: RequestInit) => {
+        if (input === "/version.json") return jsonResponse(live);
+        if (init?.cache === "only-if-cached") {
+          if (saved === null) throw new TypeError("Failed to fetch");
+          return new Response(saved);
+        }
+        if (init?.cache === "reload") reloaded.push(input);
+        return new Response("fresh");
+      }),
+    );
+    return reloaded;
+  };
+  const page = (script: string) => `<script type="module" crossorigin src="${script}"></script>`;
+
+  beforeEach(() => {
+    const script = document.createElement("script");
+    script.type = "module";
+    script.setAttribute("src", "/assets/index-new.js");
+    document.head.append(script);
+  });
+  afterEach(() => {
+    document.head.querySelectorAll('script[src^="/assets/"]').forEach((s) => s.remove());
+  });
+
+  it("is replaced after a reload, under the address without the marker", async () => {
+    window.history.replaceState(null, "", "/?item=7&v=2026-10-14T12%3A00%3A00.000Z");
+    const reloaded = browser(CURRENT, page("/assets/index-old.js"));
+    render(<UpdateBanner current={CURRENT} navigator={nav()} />);
+
+    await waitFor(() => expect(reloaded).toEqual(["/?item=7"]));
+  });
+
+  it("is left alone when it is this build's", async () => {
+    const reloaded = browser(CURRENT, page("/assets/index-new.js"));
+    render(<UpdateBanner current={CURRENT} navigator={nav()} />);
+    await settle();
+    await settle();
+
+    expect(reloaded).toEqual([]);
+  });
+
+  it("is not fetched when nothing is saved", async () => {
+    const reloaded = browser(CURRENT, null);
+    render(<UpdateBanner current={CURRENT} navigator={nav()} />);
+    await settle();
+    await settle();
+
+    expect(reloaded).toEqual([]);
+  });
+
+  it("is left alone while the app itself is behind", async () => {
+    const reloaded = browser(NEWER, page("/assets/index-old.js"));
+    render(<UpdateBanner current={CURRENT} navigator={nav()} />);
+    await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
+    await settle();
+
+    expect(reloaded).toEqual([]);
+  });
+});

@@ -8,7 +8,7 @@
  * (every development server), leaves the answer at `null` and the bar hidden.
  */
 import { useEffect, useState } from "react";
-import { APP_BUILD, fetchLiveBuild, isNewerBuild, stripBuildMarker, type BuildInfo } from "@/lib/appVersion";
+import { APP_BUILD, fetchLiveBuild, isNewerBuild, refreshSavedPage, stripBuildMarker, type BuildInfo } from "@/lib/appVersion";
 
 export const VERSION_CHECK_INTERVAL_MS = 60_000;
 
@@ -28,6 +28,8 @@ export function useAppVersion(current: BuildInfo = APP_BUILD): BuildInfo | null 
         return;
       }
       stripBuildMarker();
+      // Only where the site has said which build it runs and this is it.
+      if (fetched) void refreshSavedPage();
     };
 
     void check();

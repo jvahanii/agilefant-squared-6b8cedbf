@@ -134,3 +134,35 @@ export function stripBuildMarker(): void {
     // An address we cannot rewrite is not worth failing over.
   }
 }
+
+/** The script this page was started from; null where the app was not built (development). */
+function ownScript(): string | null {
+  return document.querySelector('script[type="module"][src^="/assets/"]')?.getAttribute("src") ?? null;
+}
+
+/**
+ * Replaces the browser's saved copy of this address when it is from another build.
+ *
+ * A browser that reopens a tab it had thrown out, or all its tabs when it
+ * starts, shows the saved copy without asking the site. The reload button
+ * fetches the new page under a marked address, so the copy saved under the
+ * plain one stayed old: every reopening brought the old build back, and the bar
+ * with it, though nothing had been deployed since (2027-01-02).
+ *
+ * Call only when the app on screen is up to date. Reads the cache alone, and
+ * asks the site only when what is there is another build's. Never throws.
+ */
+export async function refreshSavedPage(): Promise<void> {
+  const script = ownScript();
+  if (!script) return;
+  const address = window.location.pathname + window.location.search;
+  try {
+    const saved = await fetch(address, { cache: "only-if-cached", mode: "same-origin" });
+    if (saved.ok && (await saved.text()).includes(script)) return;
+    const fresh = await fetch(address, { cache: "reload" });
+    await fresh.text();
+  } catch {
+    // Nothing saved (only-if-cached fails then), or no network: a reopened tab
+    // asks the site itself, or the next check tries again.
+  }
+}
